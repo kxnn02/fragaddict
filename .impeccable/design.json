@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T16:15:00+08:00",
+  "title": "Design System: FragAddict",
+  "extensions": {
+    "colorMeta": {
+      "alabaster-ground": {
+        "role": "neutral",
+        "displayName": "Alabaster Ground",
+        "canonical": "#F7F6F3",
+        "tonalRamp": [
+          "#262522",
+          "#3F3D39",
+          "#5B5852",
+          "#78756E",
+          "#99968E",
+          "#BCB9B0",
+          "#DFDDD5",
+          "#F7F6F3"
+        ]
+      },
+      "paper-surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface",
+        "canonical": "#FCFBF9",
+        "tonalRamp": [
+          "#292826",
+          "#44423E",
+          "#615E59",
+          "#807D77",
+          "#A29F98",
+          "#C4C1BA",
+          "#E5E3DC",
+          "#FCFBF9"
+        ]
+      },
+      "stone-plinth": {
+        "role": "neutral",
+        "displayName": "Stone Plinth",
+        "canonical": "#ECEAE4",
+        "tonalRamp": [
+          "#262521",
+          "#403E38",
+          "#5C5951",
+          "#7A776D",
+          "#9B978C",
+          "#BCB8AC",
+          "#DBD8CE",
+          "#ECEAE4"
+        ]
+      },
+      "limestone-slab": {
+        "role": "neutral",
+        "displayName": "Limestone Slab",
+        "canonical": "#DFD9CC",
+        "tonalRamp": [
+          "#27241E",
+          "#423D34",
+          "#5F594C",
+          "#7E7767",
+          "#9F9785",
+          "#BEB7A5",
+          "#D6D0C2",
+          "#EFECE5"
+        ]
+      },
+      "hairline-rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#DDDAD1",
+        "tonalRamp": [
+          "#262420",
+          "#413E38",
+          "#5E5B52",
+          "#7D796F",
+          "#9E9A8F",
+          "#BEBAB0",
+          "#DDDAD1",
+          "#F2F0EB"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#C5C1B6",
+        "tonalRamp": [
+          "#25231F",
+          "#3F3D37",
+          "#5B5850",
+          "#79766C",
+          "#9A968B",
+          "#B8B4A9",
+          "#D6D3C9",
+          "#EFEDE8"
+        ]
+      },
+      "carbon-ink": {
+        "role": "primary",
+        "displayName": "Carbon Ink",
+        "canonical": "#141413",
+        "tonalRamp": [
+          "#141413",
+          "#2A2A28",
+          "#444441",
+          "#62625E",
+          "#83837E",
+          "#A7A7A2",
+          "#CDCDC9",
+          "#EFEFED"
+        ]
+      },
+      "slate-ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#52504B",
+        "tonalRamp": [
+          "#22211F",
+          "#3A3935",
+          "#52504B",
+          "#6F6D67",
+          "#8F8D86",
+          "#B1AFA8",
+          "#D4D2CC",
+          "#F1F0ED"
+        ]
+      },
+      "stone-muted": {
+        "role": "neutral",
+        "displayName": "Stone Muted",
+        "canonical": "#6C6962",
+        "tonalRamp": [
+          "#242320",
+          "#3D3B37",
+          "#56544E",
+          "#6C6962",
+          "#8E8B83",
+          "#B0ADA5",
+          "#D3D1CA",
+          "#F1F0EC"
+        ]
+      },
+      "botanical-trust-bg": {
+        "role": "semantic",
+        "displayName": "Botanical Trust Background",
+        "canonical": "#E7EEE9",
+        "tonalRamp": [
+          "#172B21",
+          "#264536",
+          "#39624E",
+          "#52816A",
+          "#73A08A",
+          "#9ABFA9",
+          "#C5DACB",
+          "#E7EEE9"
+        ]
+      },
+      "botanical-trust-ink": {
+        "role": "semantic",
+        "displayName": "Botanical Trust Ink",
+        "canonical": "#1C4A38",
+        "tonalRamp": [
+          "#102A20",
+          "#1C4A38",
+          "#2B6650",
+          "#3E8469",
+          "#5CA287",
+          "#84BFA7",
+          "#B5DAC9",
+          "#E6F2EC"
+        ]
+      },
+      "heat-sienna": {
+        "role": "semantic",
+        "displayName": "Heat Sienna",
+        "canonical": "#8E4A2B",
+        "tonalRamp": [
+          "#33190E",
+          "#572C19",
+          "#783E24",
+          "#8E4A2B",
+          "#B06C4D",
+          "#CC9277",
+          "#E3BDA9",
+          "#F6E7DE"
+        ]
+      },
+      "office-teal": {
+        "role": "semantic",
+        "displayName": "Office Teal",
+        "canonical": "#2A5B63",
+        "tonalRamp": [
+          "#112529",
+          "#1E4147",
+          "#2A5B63",
+          "#3E7982",
+          "#5D97A0",
+          "#85B5BD",
+          "#B5D4D9",
+          "#E5F0F2"
+        ]
+      },
+      "night-plum": {
+        "role": "semantic",
+        "displayName": "Night Plum",
+        "canonical": "#4B3D5C",
+        "tonalRamp": [
+          "#1D1724",
+          "#332940",
+          "#4B3D5C",
+          "#65557A",
+          "#847499",
+          "#A698B8",
+          "#CAC1D6",
+          "#ECE8F1"
+        ]
+      },
+      "rain-sage": {
+        "role": "semantic",
+        "displayName": "Rain Sage",
+        "canonical": "#3E5A53",
+        "tonalRamp": [
+          "#172421",
+          "#293E39",
+          "#3E5A53",
+          "#56766E",
+          "#74948C",
+          "#98B3AC",
+          "#C1D3CE",
+          "#E9F0EE"
+        ]
+      },
+      "vitrine-night": {
+        "role": "neutral",
+        "displayName": "Vitrine Night",
+        "canonical": "#1D1C1A",
+        "tonalRamp": [
+          "#1D1C1A",
+          "#32302D",
+          "#4A4743",
+          "#67635E",
+          "#87837D",
+          "#AAA6A0",
+          "#CFCBC5",
+          "#EFECE8"
+        ]
+      },
+      "pending-sand-bg": {
+        "role": "semantic",
+        "displayName": "Pending Sand Background",
+        "canonical": "#F4EFE3",
+        "tonalRamp": [
+          "#2E281C",
+          "#4B422E",
+          "#6B5E42",
+          "#8B7C5A",
+          "#AC9C7A",
+          "#C9BC9E",
+          "#E3DAC5",
+          "#F4EFE3"
+        ]
+      },
+      "pending-ochre-ink": {
+        "role": "semantic",
+        "displayName": "Pending Ochre Ink",
+        "canonical": "#6B4D18",
+        "tonalRamp": [
+          "#2D2009",
+          "#4B3610",
+          "#6B4D18",
+          "#8B6829",
+          "#AC8848",
+          "#C8AA72",
+          "#E1CDA4",
+          "#F5ECD8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero Fragrance titles on Spotlight (C) and Fragrance Detail."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Collector @handle headers and dialog/sheet titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Fragrance names across Discover cards, Inspired-By links, and archive cards."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, Review commentary, Where to Sniff info, and Collector bios."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tracked uppercase House names, shelf tier headings, and ledger keys."
+      }
+    },
+    "shadows": [
+      {
+        "name": "bottle-contact",
+        "value": "radial-gradient(ellipse at center, rgba(20, 20, 19, 0.28) 0%, rgba(20, 20, 19, 0.08) 55%, transparent 80%)",
+        "purpose": "Grounded contact shadow directly beneath standing bottles on stone ledges."
+      },
+      {
+        "name": "floating-slab",
+        "value": "0 18px 28px -10px rgba(20, 20, 19, 0.24), 0 6px 10px -4px rgba(20, 20, 19, 0.12)",
+        "purpose": "Cantilevered wall shelves (Wall A) and floating square hero plinth (Spotlight C)."
+      },
+      {
+        "name": "vanity-tray",
+        "value": "18px 20px 28px -12px rgba(20, 20, 19, 0.24), 0 8px 14px -6px rgba(20, 20, 19, 0.14)",
+        "purpose": "Directional window shadow beneath the sculpted vanity tray (Tray B)."
+      },
+      {
+        "name": "climate-dock",
+        "value": "0 10px 24px -10px rgba(20, 20, 19, 0.22)",
+        "purpose": "Floating frosted climate spotlight pill docked above the mobile bottom bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-gallery",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Bottle hover lift, mist-ripple expansion, and ambient shelf lighting shifts."
+      },
+      {
+        "name": "duration-ui",
+        "value": "150ms",
+        "purpose": "Tab, pill, and button state feedback."
+      },
+      {
+        "name": "duration-lift",
+        "value": "240ms",
+        "purpose": "Tactile bottle lift on physical stone ledges."
+      },
+      {
+        "name": "duration-mist",
+        "value": "650ms",
+        "purpose": "One-shot scent mist ripple on Wear Today confirmation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "390px"
+      },
+      {
+        "name": "desktop",
+        "value": "820px"
+      },
+      {
+        "name": "container-max",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast Carbon Ink button for Add to Shelf, Save, and primary route actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Add to Shelf</button>",
+      "css": ".ds-btn-primary { font-family: 'Hanken Grotesk', sans-serif; font-size: 13px; font-weight: 600; background: #141413; color: #F7F6F3; border: 1px solid #141413; border-radius: 6px; padding: 9px 15px; cursor: pointer; transition: opacity 150ms ease; } .ds-btn-primary:hover { opacity: 0.9; } .ds-btn-primary:focus-visible { outline: 2px solid #141413; outline-offset: 2px; } .ds-btn-primary:active { opacity: 0.82; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet Paper Surface button with strong hairline border for Share, Edit, and secondary actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Share</button>",
+      "css": ".ds-btn-secondary { font-family: 'Hanken Grotesk', sans-serif; font-size: 13px; font-weight: 600; background: #FCFBF9; color: #141413; border: 1px solid #C5C1B6; border-radius: 6px; padding: 8px 13px; cursor: pointer; transition: border-color 150ms ease; } .ds-btn-secondary:hover { border-color: #141413; } .ds-btn-secondary:focus-visible { outline: 2px solid #141413; outline-offset: 2px; } .ds-btn-secondary:active { background: #ECEAE4; }"
+    },
+    {
+      "name": "Shelf Status Pill Tab",
+      "kind": "chip",
+      "refersTo": "pill-tab",
+      "description": "Capsule selector for Owned / Wishlist / Tried tabs and tropical Wear Context filters.",
+      "html": "<div class=\"ds-pills\"><button type=\"button\" class=\"ds-pill ds-pill-active\">Owned</button><button type=\"button\" class=\"ds-pill\">Wishlist</button><button type=\"button\" class=\"ds-pill\">Tried</button></div>",
+      "css": ".ds-pills { display: inline-flex; gap: 7px; font-family: 'Hanken Grotesk', sans-serif; } .ds-pill { padding: 6px 14px; border-radius: 999px; border: 1px solid #DDDAD1; background: #FCFBF9; color: #52504B; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: border-color 150ms ease, color 150ms ease; } .ds-pill:hover { border-color: #C5C1B6; color: #141413; } .ds-pill:focus-visible { outline: 2px solid #141413; outline-offset: 2px; } .ds-pill-active { background: #141413; border-color: #141413; color: #F7F6F3; font-weight: 600; } .ds-pill-active:hover { color: #F7F6F3; border-color: #141413; }"
+    },
+    {
+      "name": "Catalog Search Input",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "42px minimal Paper Surface search bar for typo-tolerant House, Fragrance, and dupe queries.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M20 20l-4.2-4.2\"/></svg><input type=\"search\" class=\"ds-search\" placeholder=\"Search House, Fragrance, or dupe…\" /></div>",
+      "css": ".ds-search-wrap { position: relative; display: flex; align-items: center; max-width: 360px; font-family: 'Hanken Grotesk', sans-serif; } .ds-search-ico { position: absolute; left: 12px; width: 16px; height: 16px; stroke: #6C6962; fill: none; stroke-width: 1.75; pointer-events: none; } .ds-search { width: 100%; height: 42px; padding: 0 14px 0 38px; background: #FCFBF9; border: 1px solid #DDDAD1; border-radius: 6px; font-size: 14px; color: #141413; } .ds-search::placeholder { color: #6C6962; } .ds-search:focus-visible { outline: none; border-color: #141413; }"
+    },
+    {
+      "name": "Typographic Specimen Fallback Card",
+      "kind": "card",
+      "refersTo": "specimen-plinth",
+      "description": "Byredo/Are.na-grade typographic specimen block for Fragrances without an approved R2 bottle photo.",
+      "html": "<div class=\"ds-spec-card\"><div class=\"ds-spec-frame\"><div class=\"ds-spec-house\">SIMOY NG HARAYA</div><div class=\"ds-spec-mid\"><div class=\"ds-spec-title\">Ulan</div><div class=\"ds-spec-notes\">Greens · Cyclamen · Basil</div></div><div class=\"ds-spec-strip\"><span style=\"flex:5;background:#3F6A4F\"></span><span style=\"flex:3;background:#4E7D78\"></span><span style=\"flex:2;background:#645A4D\"></span></div></div></div>",
+      "css": ".ds-spec-card { width: 184px; aspect-ratio: 4 / 5; background: #FCFBF9; border: 1px solid #DDDAD1; padding: 14px; box-sizing: border-box; font-family: 'Hanken Grotesk', sans-serif; } .ds-spec-frame { width: 100%; height: 100%; border: 1px solid #C5C1B6; background: #F7F6F3; padding: 12px 11px 10px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; } .ds-spec-house { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: #6C6962; } .ds-spec-title { font-family: 'Baskervville', Georgia, serif; font-size: 20px; line-height: 1.15; color: #141413; } .ds-spec-notes { margin-top: 6px; font-size: 11px; color: #52504B; } .ds-spec-strip { display: flex; height: 4px; gap: 2px; }"
+    },
+    {
+      "name": "Ownership Badge & Inspired-By Pill",
+      "kind": "chip",
+      "refersTo": "ownership-badge",
+      "description": "Botanical Trust badge automatically derived from a Collector's Shelf Entry or verified clone link.",
+      "html": "<div class=\"ds-trust-row\"><span class=\"ds-trust-badge\">Owned Full Bottle</span><span class=\"ds-trust-badge\">→ BR540 Extrait · 91%</span></div>",
+      "css": ".ds-trust-row { display: inline-flex; gap: 8px; font-family: 'Hanken Grotesk', sans-serif; } .ds-trust-badge { font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 4px; background: #E7EEE9; color: #1C4A38; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Floating Stone Shelf Slab (Wall A)",
+      "kind": "custom",
+      "description": "Cantilevered limestone shelf with centered museum fascia captions and grounded contact shadow.",
+      "html": "<div class=\"ds-slab-demo\"><div class=\"ds-slab-box\"><div class=\"ds-box-h\">PARFUMS ASTRAUX</div><div class=\"ds-box-t\">Yosi Break</div><div class=\"ds-box-f\">EDP</div></div><div class=\"ds-slab\"><span class=\"ds-slab-lbl\">Parfums Astraux · Yosi Break</span></div></div>",
+      "css": ".ds-slab-demo { background: #F2EFE9; padding: 22px 18px 26px; display: flex; flex-direction: column; align-items: center; font-family: 'Hanken Grotesk', sans-serif; } .ds-slab-box { width: 84px; height: 118px; background: #FAF9F6; border: 1px solid #D4CFC5; box-shadow: 6px 0 0 #E4E0D7; padding: 11px 8px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; text-align: center; } .ds-box-h { font-size: 7.5px; font-weight: 700; letter-spacing: 0.1em; color: #52504B; } .ds-box-t { font-family: 'Baskervville', Georgia, serif; font-size: 13.5px; color: #141413; } .ds-box-f { font-size: 7.5px; font-weight: 600; color: #6C6962; } .ds-slab { width: 220px; text-align: center; padding: 7px 14px 8px; background: linear-gradient(to bottom, #F4F1E9 0%, #EAE5DA 18%, #DFD9CC 88%, #CFC9BC 100%); border: 1px solid #D1CBBF; border-radius: 2px; box-shadow: 0 18px 28px -10px rgba(20,20,19,0.24), 0 6px 10px -4px rgba(20,20,19,0.12); } .ds-slab-lbl { font-size: 10.5px; font-weight: 500; color: #34322E; }"
+    },
+    {
+      "name": "Tropical Wear Context Bar",
+      "kind": "custom",
+      "description": "Interactive horizontal ranked tropical climate consensus bar that filters Reviews on tap.",
+      "html": "<button type=\"button\" class=\"ds-wear-row\"><span class=\"ds-wear-name\">Commute / Heat</span><span class=\"ds-wear-track\"><span class=\"ds-wear-fill\" style=\"width:78%;background:#8E4A2B\"></span></span><span class=\"ds-wear-pct\">78%</span></button>",
+      "css": ".ds-wear-row { width: 100%; max-width: 340px; display: grid; grid-template-columns: 118px 1fr 40px; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; cursor: pointer; text-align: left; font-family: 'Hanken Grotesk', sans-serif; } .ds-wear-row:hover { background: #FCFBF9; border-color: #DDDAD1; } .ds-wear-row:focus-visible { outline: 2px solid #141413; outline-offset: 2px; } .ds-wear-name { font-size: 12px; font-weight: 600; color: #141413; } .ds-wear-track { height: 8px; background: #ECEAE4; border-radius: 2px; overflow: hidden; display: block; } .ds-wear-fill { height: 100%; display: block; border-radius: 2px; } .ds-wear-pct { font-size: 12px; font-weight: 600; color: #52504B; text-align: right; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Gallery Plinth",
+    "overview": "FragAddict is built as a calm, architectural gallery space for perfume bottles and olfactory truth—not an ad-cluttered encyclopedia and not an ecommerce storefront. Because real fragrances span every liquid and flacon color imaginable (ruby glass, cobalt blue, golden amber, matte black, clear Filipino apothecary cylinders), the interface itself stays strictly Gallery Monochrome: warm alabaster walls, stepped limestone plinths, crisp hairline rules, and deep carbon ink. Color enters only where the subject earns it—inside real bottle photography, muted olfactory accord strips, verified trust badges, and tropical Wear Context telemetry.\n\nThe visual language explicitly rejects three category traps: early-2000s ad-saturated database tables (Fragrantica), generic dark-mode SaaS dashboards with glowing accents, and AI-generated beige travertine luxury clichés where identical stock bottles float inside soft-shadowed rounded boxes. Every surface stays grounded in physical daylight readability for Philippine mobile browsers while giving collectors a living, tactile A/B/C Shelf experience (Floating Vanity Wall, Sculpted Vanity Tray, and Hero Plinth Spotlight).",
+    "keyCharacteristics": [
+      "Versatile light-first Gallery Monochrome: Warm alabaster (#F7F6F3) and stepped stone plinths (#ECEAE4) eliminate glare in Manila sunlight and keep white-label Filipino bottles cleanly separated from the page.",
+      "Architectural 1px catalog discipline: Edge-to-edge hairline rules (#DDDAD1) replace floating card soup and heavy box shadows on Discover and Catalog.",
+      "Parity between bottle photos and typographic specimens: Missing photography never renders as a broken icon; photo-less Fragrances become crisp archival specimen cards on grids and upright perfume boxes on physical shelves.",
+      "Living physical Shelf modes: Collectors switch seamlessly across Wall (A), Tray (B), and Spotlight (C) with pixel-trimmed real cutouts, distinct 10ml glass atomizers, and 2ml folded sample cards.",
+      "Single signature theme in v1: Light Gallery Monochrome across all screens, with a localized backlit dark vitrine (#1D1C1A) reserved solely for the interactive Night Out / Date climate spotlight on the physical Shelf."
+    ],
+    "rules": [
+      {
+        "name": "The Liquid Carries the Color Rule",
+        "body": "Never tint navigation chrome, page backgrounds, or inactive borders with decorative brand hues; monochrome stone exists so amber, crimson, cobalt, and clear glass bottles never clash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stepped Plinth Rule",
+        "body": "Never place white-label or clear-glass bottle cutouts on pure #FFFFFF; every photographed bottle must sit on Stone Plinth (#ECEAE4) or Limestone Slab (#DFD9CC) so its silhouette reads clearly at thumbnail scale.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single-Job Semantic Rule",
+        "body": "Botanical Trust (#1C4A38), Pending Ochre (#6B4D18), and the four tropical telemetry inks appear strictly on their assigned data signals—never as decorative buttons or marketing badges.",
+        "section": "colors"
+      },
+      {
+        "name": "The Controls Stay Sans Rule",
+        "body": "Never set buttons, navigation tabs, search inputs, or filter pills in Baskervville; serif belongs exclusively to named olfactory artifacts (Fragrance, @handle, and private collector notes).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Spec Rule",
+        "body": "Every Price Tier, rating, vote count, and percentage uses tabular-nums in Hanken Grotesk so scanning heterogeneous Filipino, Middle Eastern, and global entries never jitters horizontally—no fake monospace costume.",
+        "section": "typography"
+      },
+      {
+        "name": "The Grounded Base Rule",
+        "body": "Every studio bottle asset must be trimmed cleanly to its physical glass base and cap (zero excess white padding) and blended cleanly onto stone grounds (mix-blend-mode: multiply for white-studio JPGs without creating isolating wrapper stacking contexts; native alpha for R2 transparent PNG/WebP cutouts).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Earned Shadow Rule",
+        "body": "Only physical gallery artifacts (stone slabs, vanity tray, floating plinth, standing bottles, and docked floating controls) cast soft directional shadows; data cards and list rows stay strictly flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the base canvas in warm Alabaster Ground (#F7F6F3) and mount photographed bottles on Stone Plinth (#ECEAE4) or Limestone Slab (#DFD9CC) surfaces so clear glass and white-label PH bottles stay legible.",
+      "Do treat missing bottle photography as a first-class design state using the Typographic Specimen Card (grids) and Upright Archival Box (physical shelves).",
+      "Do distinguish Full Bottle, Decant (10ml glass atomizer), and Sample (2ml folded card) visually on the physical Shelf.",
+      "Do keep 16px minimum font size on form inputs inside mobile sheets to prevent iOS Safari auto-zoom, and maintain WCAG 2.1 AA contrast (>= 4.5:1 body, >= 3:1 large text/UI) across every state.",
+      "Do use @phosphor-icons/react (weight=\"light\" default, \"fill\" active) with /ssr imports on Server Components and reserve CSS transitions (150–280ms, exponential ease-out) for physical bottle lift and state feedback while honoring prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't add ecommerce UI (carts, prices/checkout buttons, affiliate banners, or discount-coupon styling on Inspired-By Links); Price Tier (₱–₱₱₱₱) stays quiet tabular metadata.",
+      "Don't wrap Discover cards in soft-shadowed rounded SaaS boxes, add kickers/eyebrows above headings, or render fake wood-grain textures on the Shelf.",
+      "Don't place transform, opacity, or z-index on a parent wrapper around a mix-blend-mode: multiply bottle image, or white JPG backgrounds will isolate into visible white squares.",
+      "Don't use Baskervville serif on buttons, nav tabs, inputs, or badges, and don't add a global dark-mode toggle in v1 (keep #1D1C1A scoped solely to the Night Out / Date shelf spotlight).",
+      "Don't expose private Shelf Entry notes in Public View or render Pending Catalog Submissions outside the submitter's own Shelf and /admin."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9d86fdfcc996f224933f3c7f183a135882d80cfa4ad17c1b3f49f4339cd01c94"
+  }
+}

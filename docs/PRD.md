@@ -2,7 +2,8 @@
 
 **Status:** Draft v1.0  
 **Domain Vocabulary:** [GLOSSARY.md](../GLOSSARY.md)  
-**Architecture Decisions:** [ADR-0001](./adr/0001-ph-first-catalog-and-tropical-context.md) · [ADR-0002](./adr/0002-non-ecommerce-boundary.md) · [ADR-0003](./adr/0003-moderated-catalog-with-instant-pending-entries.md) · [ADR-0004](./adr/0004-core-web-and-data-stack.md) · [ADR-0005](./adr/0005-hybrid-grounded-ai-copilot.md)
+**Architecture Decisions:** [ADR-0001](./adr/0001-ph-first-catalog-and-tropical-context.md) · [ADR-0002](./adr/0002-non-ecommerce-boundary.md) · [ADR-0003](./adr/0003-moderated-catalog-with-instant-pending-entries.md) · [ADR-0004](./adr/0004-core-web-and-data-stack.md) · [ADR-0005](./adr/0005-hybrid-grounded-ai-copilot.md) · [ADR-0006](./adr/0006-ui-primitives-and-component-architecture.md)
+**Visual Design System:** [DESIGN.md](../DESIGN.md)
 
 ---
 
@@ -111,20 +112,31 @@ Win the Philippines first by offering what no global platform has:
 
 ---
 
-## 5. Key User Flows (v1 Screens)
+## 5. Key User Flows & v1 Screen Map
 
-1. **Home / Discovery Landing:** Search bar, quick tropical **Wear Context** / dupe entry points, featured community **Rec Request**s, trending/recently reviewed **Fragrance**s, and CTA to build your **Shelf**.
-2. **Fragrance Detail Page (`/fragrances/[slug]`):** Hero specimen visual, **House** & **Concentration** & **Price Tier**, olfactory profile, **Inspired-By Link** / Dupes comparison block, **Similarity Vote**s, aggregated **Wear Context** & performance bars, 2-tap **Add to Shelf**, and **Review** list with **Ownership Badge** filter.
-3. **Collector Shelf Profile (`/@[handle]`):** Public shareable **Shelf** tabs (`Owned`, `Wishlist`, `Tried`), **Bottle Format** filter, deterministic **Shelf** breakdown summary, recent **Review**s, and Share Card link.
-4. **Rec Requests Feed & Detail (`/recs`, `/recs/[id]`):** Filterable feed by **Wear Context** & **Price Tier**; detail page shows requester's attached **Shelf** snapshot alongside catalog-linked human replies.
-5. **Copilot Workspace (`/copilot`):** Dedicated workspace housing `Shelf Audit`, `What to Wear Today`, and `Vibe / Dupe Finder` with transparent daily quota indicator.
-6. **Admin Moderation Dashboard (`/admin`):** Pending `Catalog Submission` queue (approve/merge/reject) and flagged content queue.
+### Mobile PWA Navigation Shell (4 Primary Tabs)
+1. **Discover (`/`)** — Editorial discovery landing: instant search bar, quick tropical **Wear Context** / dupe entry points, featured community **Rec Request**s, trending/recently reviewed **Fragrance**s, and CTA to build your **Shelf**. Submitting search or filters transitions to `/catalog`.
+2. **Recs (`/recs`, `/recs/[id]`)** — Human-only **Rec Request** feed filterable by **Wear Context** & **Price Tier**; detail page shows the requester's attached **Shelf** snapshot alongside catalog-linked human replies.
+3. **Copilot (`/copilot`)** — Dedicated workspace housing `Shelf Audit`, `What to Wear Today`, and `Vibe / Dupe Finder` with transparent daily quota indicator.
+4. **Shelf (`/shelf` → `/@[handle]`)** — Signed-in **Collector**'s personal **Shelf** (or sign-in prompt when logged out). Public shareable **Shelf** profiles live at `/@[handle]` with `Owned` / `Wishlist` / `Tried` tabs, **Bottle Format** filter, deterministic **Shelf** breakdown summary, recent **Review**s, and Share Card link.
+
+### Additional Dedicated Routes (4)
+5. **Catalog Search & Filters (`/catalog`)** — Typo-tolerant fuzzy search (`pg_trgm`) and filters for **Price Tier**, **Concentration**, **Wear Context**, **House** origin tier, and *Has Dupes / Is Dupe Of*.
+6. **Fragrance Detail (`/fragrances/[slug]`)** — Hero specimen visual (or typographic fallback card), **House** & **Concentration** & **Price Tier**, olfactory profile, **Inspired-By Link** / Dupes comparison block, **Similarity Vote**s, aggregated **Wear Context** & performance bars, 2-tap **Add to Shelf**, and **Review** list with **Ownership Badge** filter.
+7. **House Detail (`/houses/[slug]`)** — Dedicated **House** page showcasing a Filipino, Middle Eastern, or global **House**'s origin tier, full cataloged **Fragrance** lineup, and non-commerce "Official House / Where to Sniff" references.
+8. **Auth & Onboarding (`/login`) & Admin Moderation (`/admin`)** — `/login` handles Google/Email (and future Facebook) OAuth redirects plus first-run `@handle` + add-3-scents onboarding; `/admin` is a role-gated queue for pending `Catalog Submission`s (approve/merge/reject) and flagged content.
+
+### Lightweight Creation Sheets / Modals (Not Separate Routes)
+- 2-tap **Add/Edit `Shelf Entry`** sheet
+- Compact **Write/Edit `Review`** sheet
+- **`Catalog Submission`** modal/sheet (instant `Pending` entry on submitter's **Shelf**)
+- **Post `Rec Request`** modal/sheet
 
 ---
 
 ## 6. Technical Architecture Summary (ADR-0004 & ADR-0005)
 
-- **Framework:** Next.js (App Router), TypeScript, Tailwind CSS, `next/og`.
+- **Framework & UI Layer:** Next.js (App Router), TypeScript, Tailwind CSS v4, `next/og`, `@base-ui/react` + selective owned `shadcn/ui` (`--base base`), `@phosphor-icons/react`, CSS-first motion ([ADR-0006](./adr/0006-ui-primitives-and-component-architecture.md)).
 - **Database & Search:** Neon Postgres + Drizzle ORM + `pg_trgm` (fuzzy search) + `pgvector` (768-dim embeddings, Hybrid RRF search).
 - **Object Storage:** Cloudflare R2 (curated cutouts + moderated submission uploads).
 - **Authentication:** Better Auth (Google + Email Day 1; Facebook post-Meta-verification).
@@ -138,7 +150,7 @@ Win the Philippines first by offering what no global platform has:
 - Daily Scent-of-the-Day (SOTD) wear calendar and social activity feed *(planned for v1.5)*.
 - Automated Taste-Twin similarity scoring across **Collector**s *(planned once user density supports it)*.
 - Deep spreadsheet inventory fields (cost-per-wear, exact price paid, fill-level ml sliders, batch code decoders, maceration timers).
-- Native iOS / Android apps *(PWA web-first in v1)*.
+- Native iOS / Android apps *(installable mobile-first PWA shell in v1; offline service-worker caching deferred to post-v1)*.
 - Dual Light/Dark theme toggle *(single perfected signature theme in v1)*.
 - Unverified AI auto-replies inside human **Rec Request** threads.
 
@@ -148,9 +160,10 @@ Win the Philippines first by offering what no global platform has:
 
 Before engineering tickets begin, two intentionally open workstreams must be completed:
 
-1. **Visual Direction & Card Prototyping (Q13a & Q13b):**
-   - Build interactive/visual prototypes exploring candidate visual directions (e.g., *Warm Editorial Apothecary* vs. *Dark Gallery Atelier* vs. *Modernist Lab Monochrome*) and **Fragrance** card layouts (*Apothecary Specimen Card + typographic fallback* vs. *Poster Grid*) using realistic PH + Middle Eastern + global sample data.
-   - Lock **one perfected signature theme** (Q13c) into a design-system ADR before building production UI.
+1. **Visual Direction & 3-Screen Prototype Validation (Q13a–Q13c) — *Resolved*:**
+   - Grounded in primary-source visual research ([visual-references.md](./research/visual-references.md), [perfume-web-inspo.md](./research/perfume-web-inspo.md)) and a verified 20-`Fragrance` PH/Middle Eastern/global seed ([prototype-seed.json](../data/prototype-seed.json)).
+   - Validated via clickable 3-screen browser prototype (`prototype/`) across **Discover**, **Fragrance Detail**, and **Collector Shelf** (Wall A, Tray B, Spotlight C).
+   - Locked **Gallery Monochrome** ("The Gallery Plinth") as the single signature theme in [DESIGN.md](../DESIGN.md) and UI primitives in [ADR-0006](./adr/0006-ui-primitives-and-component-architecture.md).
 2. **Day-1 Curated Catalog Validation (Q23):**
    - Validate the target ~500–1,000 PH-relevant starter **Fragrance** list directly against live TikTok PH, Shopee/TikTok Shop bestsellers, and `r/fragheadph` (treating earlier web-search trend summaries strictly as unverified hypotheses).
    - Prepare clean seed data (normalized names, **Concentration**, notes/accords, **Price Tier**, pre-wired **Inspired-By Link**s, and rights-safe bottle cutouts where available).

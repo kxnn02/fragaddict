@@ -1,0 +1,1805 @@
+{
+  "meta": {
+    "codename": "FragAddict",
+    "schemaVersion": "1.0.0",
+    "generatedAt": "2026-12-22",
+    "currency": "PHP",
+    "priceTierBands": {
+      "₱": "< ₱1,000",
+      "₱₱": "₱1,000–₱3,000",
+      "₱₱₱": "₱3,000–₱8,000",
+      "₱₱₱₱": "₱8,000+"
+    },
+    "canonicalConcentrations": [
+      "Extrait",
+      "EDP",
+      "EDT",
+      "Cologne",
+      "Perfume Oil",
+      "Body Mist"
+    ],
+    "canonicalWearContexts": [
+      "Commute / Heat",
+      "Aircon / Office",
+      "Night Out / Date",
+      "Rainy / Cool",
+      "Casual / Everyday"
+    ],
+    "disclaimer": "All House and Fragrance catalog entries, olfactory notes/accords, concentrations, PHP Price Tier bands, Inspired-By target relationships, and referenceImageUrl values in this prototype seed were verified against live primary public web sources (official house websites, official PH retailers such as Rustan's, Art of Scent, Sephora PH, and Dubai Fragrance Shop PH, and public fragrance community references). Entries with incomplete open primary metadata are explicitly flagged with needsSpotCheck: true. All sampleCollectors, shelfEntries, sampleReviews, similarityVotes, and communityRatings on inspiredByLinks are synthetic prototype sample data (isPrototypeSample: true) created solely for UI/UX prototyping and must never be represented as live user testimonials.",
+    "summary": {
+      "houseCount": 20,
+      "fragranceCount": 20,
+      "verifiedReferenceImages": 14,
+      "typographicFallbacks": 6,
+      "needsSpotCheckCount": 5,
+      "inspiredByLinkCount": 6,
+      "similarityVoteCount": 4,
+      "sampleCollectorCount": 3,
+      "sampleReviewCount": 12
+    }
+  },
+  "houses": [
+    {
+      "slug": "wren-atelier",
+      "name": "Wren Atelier",
+      "originTier": "Filipino Artisan",
+      "country": "Philippines",
+      "foundedYear": 2023,
+      "summary": "Independent Filipino niche perfumery founded by Grasse-trained perfumer Renato Lopena Jr., creating original compositions rooted in Philippine heritage, delicacies, and atmosphere.",
+      "whereToSniff": [
+        "Art of Scent (Shangri-La Plaza, Resorts World / Newport Mall, City of Dreams Manila)",
+        "Official website: https://wrenatelier.com.ph"
+      ],
+      "sources": [
+        "https://wrenatelier.com.ph",
+        "https://artofscent.com/products/smoky-gourmand-parfum-100ml"
+      ]
+    },
+    {
+      "slug": "parfums-astraux",
+      "name": "Parfums Astraux",
+      "originTier": "Filipino Artisan",
+      "country": "Philippines",
+      "foundedYear": 2023,
+      "summary": "Small-batch Filipino artisan fragrance house crafting storytelling-driven original perfumes inspired by everyday Filipino culture, places, and nostalgia.",
+      "whereToSniff": [
+        "Official storefront: https://parfumsastraux.com / https://shop.parfumsastraux.com",
+        "Perfume Vault MNL (online PH niche stockist)"
+      ],
+      "sources": [
+        "https://parfumsastraux.com/",
+        "https://perfumevaultmnl.com/products/parfums-astraux-yosi-break"
+      ]
+    },
+    {
+      "slug": "labondance",
+      "name": "L'Abondance",
+      "originTier": "Filipino Artisan",
+      "country": "Philippines",
+      "foundedYear": 2020,
+      "summary": "Las Piñas-based Filipino atelier d'arôme founded by Lulu Meriguet-Cacciatore, hand-crafting small-batch Eau de Parfums, candles, and body care spanning original accords and niche-inspired favorites.",
+      "whereToSniff": [
+        "L'Abondance Physical Store — Molito Lifestyle Center, Alabang, Muntinlupa",
+        "Official website: https://www.abondance.ph"
+      ],
+      "sources": [
+        "https://www.abondance.ph",
+        "https://www.abondance.ph/products/eau-de-parfum"
+      ]
+    },
+    {
+      "slug": "simoy-ng-haraya",
+      "name": "Simoy ng Haraya",
+      "originTier": "Filipino Artisan",
+      "country": "Philippines",
+      "foundedYear": 2011,
+      "summary": "Homegrown Manila artisan fragrance studio founded by Lala de Leon, translating Filipino emotions, weather, and everyday memories into small-batch perfumes and home scents.",
+      "whereToSniff": [
+        "Official website: https://www.simoyngharaya.com",
+        "Selected local craft pop-ups and concept boutiques in Metro Manila"
+      ],
+      "sources": [
+        "https://www.simoyngharaya.com",
+        "https://www.simoyngharaya.com/products/ulan-eau-de-parfum"
+      ]
+    },
+    {
+      "slug": "symmetry-lab",
+      "name": "Symmetry Lab",
+      "originTier": "Filipino Inspired-By",
+      "country": "Philippines",
+      "foundedYear": null,
+      "summary": "Prominent Philippine inspired-by perfumery widely discussed in r/fragheadph for locally bottled, high-oil interpretations of global designer and niche releases.",
+      "whereToSniff": [
+        "Symmetry Lab — Century City Mall, Makati",
+        "Symmetry Lab — SM City Bicutan, Parañaque",
+        "Official website: https://www.symmetrylabparfums.com"
+      ],
+      "sources": [
+        "https://www.symmetrylabparfums.com",
+        "https://www.symmetrylabparfums.com/products/ecstatic-rouge-extrait-de-parfum"
+      ]
+    },
+    {
+      "slug": "father-and-son",
+      "name": "Father & Son",
+      "originTier": "Filipino Inspired-By",
+      "country": "Philippines",
+      "foundedYear": null,
+      "summary": "Philippine fragrance house specializing in Extrait de Parfum formulations inspired by flagship masculine and unisex designer and niche DNA.",
+      "whereToSniff": [
+        "Official website: https://www.fatherandson.ph"
+      ],
+      "sources": [
+        "https://www.fatherandson.ph",
+        "https://www.fatherandson.ph/products/debonair"
+      ]
+    },
+    {
+      "slug": "scent-therapy-ph",
+      "name": "Scent Therapy PH",
+      "originTier": "Filipino Inspired-By",
+      "country": "Philippines",
+      "foundedYear": null,
+      "summary": "Budget-friendly Philippine fragrance house popular in FragCom PH for accessible inspired-by releases (available in 5ml, 10ml, 50ml, and 100ml) alongside house originals like Second Skin.",
+      "whereToSniff": [
+        "Official website: https://scenttherapyperfumes.com"
+      ],
+      "sources": [
+        "https://scenttherapyperfumes.com/",
+        "https://scenttherapyperfumes.com/product/wood-sage-sea-salt-inspired-perfume/"
+      ]
+    },
+    {
+      "slug": "lattafa",
+      "name": "Lattafa",
+      "originTier": "Middle Eastern",
+      "country": "United Arab Emirates",
+      "foundedYear": 1980,
+      "summary": "Dubai-based Emirati fragrance house renowned globally and across the Philippines for high-performing original gourmands, ouds, and accessible luxury-inspired releases.",
+      "whereToSniff": [
+        "LOOK At Me (SM Aura Premier / SM Mall of Asia)",
+        "Dubai Fragrance Shop PH and specialty Middle Eastern perfume counters across Metro Manila"
+      ],
+      "sources": [
+        "https://lattafa.com/",
+        "https://lattafa.com/product/khamrah/"
+      ]
+    },
+    {
+      "slug": "armaf",
+      "name": "Armaf",
+      "originTier": "Middle Eastern",
+      "country": "United Arab Emirates",
+      "foundedYear": 2014,
+      "summary": "Flagship UAE perfumery under Sterling Parfums, best known in FragCom PH for its Club de Nuit line of accessible, high-projection alternatives to niche and designer icons.",
+      "whereToSniff": [
+        "LOOK At Me (SM Aura / SM Mall of Asia)",
+        "Zalora Philippines & specialty Middle Eastern fragrance shops"
+      ],
+      "sources": [
+        "https://armaf.com/",
+        "https://dubaifragranceshop.ph/products/armaf-club-de-nuit-intense-men-105ml-edt"
+      ]
+    },
+    {
+      "slug": "afnan",
+      "name": "Afnan",
+      "originTier": "Middle Eastern",
+      "country": "United Arab Emirates",
+      "foundedYear": 2007,
+      "summary": "Emirati fragrance house founded by Imran Fazlani, celebrated for refined bottle presentation and dense Extrait and EDP interpretations such as the Supremacy and 9pm lines.",
+      "whereToSniff": [
+        "Specialty Middle Eastern fragrance boutiques and decant groups in Metro Manila",
+        "Official website: https://afnan.com"
+      ],
+      "sources": [
+        "https://afnan.com/",
+        "https://afnan.com/products/supremacy-not-only-intense"
+      ]
+    },
+    {
+      "slug": "rasasi",
+      "name": "Rasasi",
+      "originTier": "Middle Eastern",
+      "country": "United Arab Emirates",
+      "foundedYear": 1979,
+      "summary": "Heritage Dubai family-owned perfumery blending classic Arabic perfumery with modern Western-style fresh and aquatic releases hugely popular in Philippine heat.",
+      "whereToSniff": [
+        "Dubai Fragrance Shop PH and Metro Manila Middle Eastern fragrance stockists",
+        "Official website: https://www.rasasi.com"
+      ],
+      "sources": [
+        "https://www.rasasi.com",
+        "https://dubaifragranceshop.ph/products/rasasi-hawas-pour-homme"
+      ]
+    },
+    {
+      "slug": "french-avenue",
+      "name": "French Avenue",
+      "originTier": "Middle Eastern",
+      "country": "United Arab Emirates",
+      "foundedYear": 2024,
+      "summary": "Elevated UAE perfumery line under Fragrance World focused on polished, contemporary niche-inspired gourmand, citrus, and amber compositions.",
+      "whereToSniff": [
+        "Dubai Fragrance Shop PH and PH specialty Middle Eastern decant/bottle stockists",
+        "Official website: https://frenchavenue.com"
+      ],
+      "sources": [
+        "https://frenchavenue.com/",
+        "https://frenchavenue.com/products/liquid-brun"
+      ]
+    },
+    {
+      "slug": "al-rehab",
+      "name": "Al-Rehab",
+      "originTier": "Middle Eastern",
+      "country": "Saudi Arabia",
+      "foundedYear": 1975,
+      "summary": "Jeddah-based perfumery famous worldwide for ultra-affordable, alcohol-free 6ml concentrated perfume oil roll-ons and everyday gourmand staples.",
+      "whereToSniff": [
+        "Local Middle Eastern marts (Quiapo / Greenhills / BGC specialty stalls) and verified PH fragrance resellers",
+        "Official website: https://alrehab.com"
+      ],
+      "sources": [
+        "https://alrehab.com",
+        "https://www.parfumo.com/Perfumes/Al_Rehab/choco-musk-concentrated-perfume"
+      ]
+    },
+    {
+      "slug": "creed",
+      "name": "Creed",
+      "originTier": "Global Niche",
+      "country": "France / United Kingdom",
+      "foundedYear": 1760,
+      "summary": "Historic luxury niche fragrance house renowned for high-oil Millésime Eau de Parfums including the widely cloned Aventus.",
+      "whereToSniff": [
+        "Rustan's Makati, Rustan's Shangri-La, and Rustan's Alabang Town Center",
+        "Official website: https://creedboutique.com"
+      ],
+      "sources": [
+        "https://creedboutique.com/products/aventus",
+        "https://rustans.com"
+      ]
+    },
+    {
+      "slug": "maison-francis-kurkdjian",
+      "name": "Maison Francis Kurkdjian",
+      "originTier": "Global Niche",
+      "country": "France",
+      "foundedYear": 2009,
+      "summary": "Parisian luxury perfumery co-founded by master perfumer Francis Kurkdjian and Marc Chaya, known for luminous amber-woody modern classics.",
+      "whereToSniff": [
+        "Rustan's Makati, Rustan's Shangri-La, and Rustan's Cebu",
+        "Adora (Greenbelt 5, Makati)"
+      ],
+      "sources": [
+        "https://www.franciskurkdjian.com/us-en/p/baccarat-rouge-540-extrait-de-parfum-RA21110.html",
+        "https://rustans.com/products/maison-francis-kurkdjian-baccarat-rouge-540-extrait-de-parfum"
+      ]
+    },
+    {
+      "slug": "parfums-de-marly",
+      "name": "Parfums de Marly",
+      "originTier": "Global Niche",
+      "country": "France",
+      "foundedYear": 2009,
+      "summary": "French haute parfumerie house inspired by 18th-century royal court splendor, celebrated for opulent vanilla, spicy, and woody signature scents.",
+      "whereToSniff": [
+        "Selected niche boutiques and authorized luxury fragrance curators in Metro Manila",
+        "Official website: https://parfums-de-marly.com"
+      ],
+      "sources": [
+        "https://parfums-de-marly.com/products/althair"
+      ]
+    },
+    {
+      "slug": "jo-malone-london",
+      "name": "Jo Malone London",
+      "originTier": "Global Niche",
+      "country": "United Kingdom",
+      "foundedYear": 1994,
+      "summary": "British fragrance house celebrated for understated, layerable Colognes that suit humid daytime commutes and air-conditioned offices in the Philippines.",
+      "whereToSniff": [
+        "Jo Malone London Boutiques (Greenbelt 5, SM Aura Premier, Power Plant Mall, SM Mall of Asia)",
+        "Rustan's Makati & Rustan's Shangri-La"
+      ],
+      "sources": [
+        "https://rustans.com/products/jo-malone-london-wood-sage-and-sea-salt-cologne",
+        "https://www.jomalone.com/product/25943/30742/colognes/wood-sage-sea-salt-cologne"
+      ]
+    },
+    {
+      "slug": "chanel",
+      "name": "Chanel",
+      "originTier": "Global Designer",
+      "country": "France",
+      "foundedYear": 1910,
+      "summary": "Iconic French luxury fashion and perfumery maison behind benchmark designer classics crafted by in-house perfumers Jacques and Olivier Polge.",
+      "whereToSniff": [
+        "Chanel Fragrance & Beauty Boutiques (Greenbelt 5, Rustan's Makati, SM Aura Premier, Rockwell Power Plant Mall)"
+      ],
+      "sources": [
+        "https://www.chanel.com/us/fragrance/p/107460/bleu-de-chanel-eau-de-parfum-spray/",
+        "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"
+      ]
+    },
+    {
+      "slug": "versace",
+      "name": "Versace",
+      "originTier": "Global Designer",
+      "country": "Italy",
+      "foundedYear": 1978,
+      "summary": "Italian luxury fashion house whose Mediterranean fresh and blue Eau de Toilettes are perennial Philippine everyday and office favorites.",
+      "whereToSniff": [
+        "Rustan's Department Stores (Makati, Shangri-La, Alabang, Cebu)",
+        "SM Department Store Beauty Section & LOOK At Me"
+      ],
+      "sources": [
+        "https://rustans.com/products/versace-dylan-blue-pour-homme",
+        "https://www.versace.com/us/en/men/fragrances/dylan-blue-pour-homme/"
+      ]
+    },
+    {
+      "slug": "sol-de-janeiro",
+      "name": "Sol de Janeiro",
+      "originTier": "Mass-Market",
+      "country": "United States / Brazil-inspired",
+      "foundedYear": 2015,
+      "summary": "Globally viral body care and fragrance mist brand inspired by Brazilian beach culture, widely loved in the Philippines for warm gourmand mists.",
+      "whereToSniff": [
+        "Sephora Philippines (online) & LOOK At Me (SM Aura Premier, SM Mall of Asia)",
+        "Official website: https://soldejaneiro.com"
+      ],
+      "sources": [
+        "https://soldejaneiro.com/products/cheirosa-62-hair-body-fragrance-mist",
+        "https://www.sephora.ph/products/sol-de-janeiro-cheirosa-62-perfume-mist"
+      ]
+    }
+  ],
+  "fragrances": [
+    {
+      "slug": "wren-atelier-smoky-gourmand",
+      "houseSlug": "wren-atelier",
+      "name": "Smoky Gourmand",
+      "concentration": "Extrait",
+      "launchYear": 2024,
+      "priceTier": "₱₱₱",
+      "originTier": "Filipino Artisan",
+      "accords": [
+        "Gourmand",
+        "Smoky",
+        "Tropical Fruity",
+        "Woody",
+        "Sweet"
+      ],
+      "notes": {
+        "top": [
+          "Pandan"
+        ],
+        "heart": [
+          "Tupig",
+          "Tuberose",
+          "Mango"
+        ],
+        "base": [
+          "Vetiver Filipina",
+          "Vanilla",
+          "Amber",
+          "Sandalwood",
+          "Musk"
+        ]
+      },
+      "description": "Marketed as a Parfum by Filipino perfumer Renato Lopena Jr., Smoky Gourmand captures childhood memories of Pangasinan—pairing aromatic pandan, ripe mango, and charred sticky-rice tupig with creamy tuberose and Philippine vetiver. Retails at ₱4,500 (50ml) and ₱6,500 (100ml) via Art of Scent and Wren Atelier.",
+      "whereToSniff": "Art of Scent counters (Shangri-La Plaza, Newport Mall, City of Dreams Manila) and Wren Atelier (wrenatelier.com.ph).",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0016/0949/8673/files/SG01.jpg?v=1781762585",
+      "sources": [
+        "https://artofscent.com/products/smoky-gourmand-parfum-100ml",
+        "https://wrenatelier.com.ph",
+        "https://www.parfumo.com/Perfumes/wren-atelier/smoky-gourmand"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "parfums-astraux-yosi-break",
+      "houseSlug": "parfums-astraux",
+      "name": "Yosi Break",
+      "concentration": "EDP",
+      "launchYear": 2023,
+      "priceTier": "₱₱",
+      "originTier": "Filipino Artisan",
+      "accords": [
+        "Tobacco",
+        "Amber",
+        "Oud",
+        "Smoky",
+        "Mossy"
+      ],
+      "notes": {
+        "top": [
+          "Sweet Notes",
+          "Green Moss"
+        ],
+        "heart": [
+          "Tobacco"
+        ],
+        "base": [
+          "Amber",
+          "Sweet Oud"
+        ]
+      },
+      "description": "An urban Filipino storytelling scent from Parfums Astraux evoking a quiet cigarette break in the city, weaving sweet resinous tobacco and warm amber over mossy green accents and smooth oud. Retails around ₱1,600–₱2,150 for 50ml via PH stockists and official brand channels.",
+      "whereToSniff": "Parfums Astraux official channels (parfumsastraux.com) and Perfume Vault MNL (perfumevaultmnl.com).",
+      "imageMode": "typographic-fallback",
+      "referenceImageUrl": null,
+      "sources": [
+        "https://parfumsastraux.com/",
+        "https://perfumevaultmnl.com/products/parfums-astraux-yosi-break"
+      ],
+      "needsSpotCheck": true,
+      "spotCheckNote": "Direct official shop page has minimal public HTML and Shopee listing is gated; notes (amber, tobacco, sweet oud, moss) and PHP 1,600-2,150 pricing were verified via Perfume Vault MNL and secondary fragrance directories, but official top/heart/base pyramid split and exact EDP vs. Extrait bottle label should be spot-checked."
+    },
+    {
+      "slug": "labondance-creme-de-coco",
+      "houseSlug": "labondance",
+      "name": "Crème de Coco",
+      "concentration": "EDP",
+      "launchYear": null,
+      "priceTier": "₱₱",
+      "originTier": "Filipino Artisan",
+      "accords": [
+        "Tropical",
+        "Creamy",
+        "Sweet",
+        "Nutty",
+        "Coconut"
+      ],
+      "notes": {
+        "top": [
+          "Coconut Cream",
+          "Pistachio"
+        ],
+        "heart": [
+          "Heliotrope",
+          "Salted Caramel"
+        ],
+        "base": [
+          "Tonka Bean",
+          "Sandalwood",
+          "Exotic Musk"
+        ]
+      },
+      "description": "Small-batch Las Piñas Eau de Parfum from L'Abondance inspired by Sol de Janeiro Brazilian Bum Bum Cream (Cheirosa 62), layering rich coconut cream, pistachio, and salted caramel over warm sandalwood and tonka. Retails at ₱400 (10ml), ₱1,200 (50ml), and ₱2,200 (100ml) on abondance.ph.",
+      "whereToSniff": "L'Abondance Physical Store at Molito Lifestyle Center, Alabang, or official website (abondance.ph).",
+      "imageMode": "typographic-fallback",
+      "referenceImageUrl": null,
+      "sources": [
+        "https://www.abondance.ph/products/eau-de-parfum",
+        "https://www.abondance.ph/products/100ml-eau-de-parfum"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "simoy-ng-haraya-ulan",
+      "houseSlug": "simoy-ng-haraya",
+      "name": "Ulan",
+      "concentration": "EDP",
+      "launchYear": null,
+      "priceTier": "₱",
+      "originTier": "Filipino Artisan",
+      "accords": [
+        "Ozonic",
+        "Green",
+        "Earthy",
+        "Floral",
+        "Fresh"
+      ],
+      "notes": {
+        "top": [
+          "Greens",
+          "Cyclamen",
+          "Basil",
+          "Eucalyptus"
+        ],
+        "heart": [
+          "Petrichor",
+          "Ozone",
+          "Thyme",
+          "Muguet",
+          "Rose",
+          "Hyacinth"
+        ],
+        "base": [
+          "Peach",
+          "Soft Florals",
+          "Light Spices"
+        ]
+      },
+      "description": "Named after the Tagalog word for rain, Simoy ng Haraya's Ulan captures the crisp green chill and earthy petrichor of a Philippine afternoon downpour before softening into watery florals and peach. Retails at ₱549 (30ml) and ₱749 (50ml) on simoyngharaya.com.",
+      "whereToSniff": "Simoy ng Haraya official website (simoyngharaya.com) and Metro Manila craft pop-ups.",
+      "imageMode": "typographic-fallback",
+      "referenceImageUrl": null,
+      "sources": [
+        "https://www.simoyngharaya.com/products/ulan-eau-de-parfum"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "symmetry-lab-ecstatic-rouge",
+      "houseSlug": "symmetry-lab",
+      "name": "Ecstatic Rouge",
+      "concentration": "Extrait",
+      "launchYear": null,
+      "priceTier": "₱₱",
+      "originTier": "Filipino Inspired-By",
+      "accords": [
+        "Amber",
+        "Woody",
+        "Sweet",
+        "Warm Spicy",
+        "Metallic"
+      ],
+      "notes": {
+        "top": [
+          "Saffron",
+          "Jasmine"
+        ],
+        "heart": [
+          "Amberwood",
+          "Ambergris",
+          "Hedione"
+        ],
+        "base": [
+          "Fir Resin",
+          "Cedar",
+          "Sugar",
+          "Ambroxan",
+          "Oakmoss"
+        ]
+      },
+      "description": "Symmetry Lab's Extrait de Parfum interpretation of Maison Francis Kurkdjian Baccarat Rouge 540, spotlighting airy saffron, spun-sugar amberwood, and resinous cedar at an accessible local price point (₱1,185.75 for 60ml / ₱1,525.75 for 90ml on symmetrylabparfums.com).",
+      "whereToSniff": "Symmetry Lab kiosks at Century City Mall (Makati) and SM City Bicutan, or symmetrylabparfums.com.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0685/4577/3720/files/Ecstatic_Rouge_60ml.png?v=1785314529",
+      "sources": [
+        "https://www.symmetrylabparfums.com/products/ecstatic-rouge-extrait-de-parfum"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "father-and-son-debonair",
+      "houseSlug": "father-and-son",
+      "name": "Debonair",
+      "concentration": "Extrait",
+      "launchYear": null,
+      "priceTier": "₱₱",
+      "originTier": "Filipino Inspired-By",
+      "accords": [
+        "Fruity",
+        "Citrus",
+        "Smoky",
+        "Woody",
+        "Musky"
+      ],
+      "notes": {
+        "top": [
+          "Pineapple",
+          "Bergamot",
+          "Black Currant",
+          "Apple"
+        ],
+        "heart": [
+          "Birch",
+          "Patchouli",
+          "Moroccan Jasmine",
+          "Rose"
+        ],
+        "base": [
+          "Musk",
+          "Oakmoss",
+          "Ambergris",
+          "Vanilla"
+        ]
+      },
+      "description": "Father & Son's flagship Creed Aventus-inspired Extrait de Parfum, pairing juicy pineapple and crisp citrus zest with smoky birch and woody musk. Retails at ₱895 (30ml), ₱1,450 (50ml), and ₱2,150 (100ml) on fatherandson.ph.",
+      "whereToSniff": "Father & Son official store (fatherandson.ph).",
+      "imageMode": "typographic-fallback",
+      "referenceImageUrl": null,
+      "sources": [
+        "https://www.fatherandson.ph/products/debonair"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "scent-therapy-woody-sage",
+      "houseSlug": "scent-therapy-ph",
+      "name": "Woody Sage",
+      "concentration": "EDP",
+      "launchYear": null,
+      "priceTier": "₱",
+      "originTier": "Filipino Inspired-By",
+      "accords": [
+        "Marine",
+        "Aromatic",
+        "Salty",
+        "Citrus",
+        "Musky"
+      ],
+      "notes": {
+        "top": [
+          "Ambrette",
+          "Grapefruit"
+        ],
+        "heart": [
+          "Sea Salt",
+          "Seaweed"
+        ],
+        "base": [
+          "Sage"
+        ]
+      },
+      "description": "Scent Therapy PH's accessible inspired take on Jo Malone London Wood Sage & Sea Salt, delivering breezy mineral sea salt, grapefruit, and herbal sage tailored for humid Philippine everyday wear. Listed from ₱78 to ₱630 across travel and full-bottle sizes on scenttherapyperfumes.com.",
+      "whereToSniff": "Scent Therapy PH official website (scenttherapyperfumes.com).",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://scenttherapyperfumes.com/wp-content/uploads/2025/11/WOODY-SAGE.jpg",
+      "sources": [
+        "https://scenttherapyperfumes.com/product/wood-sage-sea-salt-inspired-perfume/"
+      ],
+      "needsSpotCheck": true,
+      "spotCheckNote": "Notes (sea salt, sage, grapefruit, ambrette, seaweed), Jo Malone inspiration, and PHP 78-630 price range were verified via scenttherapyperfumes.com Store API, but explicit EDP vs. Extrait label and exact size-to-price variant mapping were omitted from the public API description and should be spot-checked."
+    },
+    {
+      "slug": "lattafa-khamrah",
+      "houseSlug": "lattafa",
+      "name": "Khamrah",
+      "concentration": "EDP",
+      "launchYear": 2022,
+      "priceTier": "₱₱",
+      "originTier": "Middle Eastern",
+      "accords": [
+        "Sweet",
+        "Warm Spicy",
+        "Vanilla",
+        "Amber",
+        "Woody"
+      ],
+      "notes": {
+        "top": [
+          "Bergamot",
+          "Cinnamon",
+          "Nutmeg"
+        ],
+        "heart": [
+          "Dates Accord",
+          "Praline",
+          "Tuberose",
+          "Lily of the Valley",
+          "Mahonial"
+        ],
+        "base": [
+          "Roasted Tonka",
+          "Vanilla",
+          "Benzoin Laos",
+          "Myrrh",
+          "Akigalawood",
+          "Amberwood"
+        ]
+      },
+      "description": "Lattafa's viral original aromatic-spicy gourmand Eau de Parfum combining warm cinnamon, sweet dates, and praline over resinous tonka, vanilla, and akigalawood. Typically ₱1,500–₱2,500 via PH discounters (up to ₱3,199 at specialty boutiques).",
+      "whereToSniff": "LOOK At Me (SM Aura / MOA) and specialty Middle Eastern fragrance shops (e.g., Dubai Fragrance Shop PH).",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://lattafa.com/wp-content/uploads/2024/05/2-60.jpg",
+      "sources": [
+        "https://lattafa.com/product/khamrah/",
+        "https://dubaifragranceshop.ph/products/lattafa-khamrah-100ml-edp",
+        "https://www.parfumo.com/Perfumes/Lattafa/khamrah"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "armaf-club-de-nuit-intense-man-edt",
+      "houseSlug": "armaf",
+      "name": "Club de Nuit Intense Man",
+      "concentration": "EDT",
+      "launchYear": 2015,
+      "priceTier": "₱₱₱",
+      "originTier": "Middle Eastern",
+      "accords": [
+        "Citrus",
+        "Smoky",
+        "Fruity",
+        "Woody",
+        "Leather"
+      ],
+      "notes": {
+        "top": [
+          "Lemon",
+          "Pineapple",
+          "Bergamot",
+          "Blackcurrant",
+          "Apple"
+        ],
+        "heart": [
+          "Birch",
+          "Jasmine",
+          "Rose"
+        ],
+        "base": [
+          "Musk",
+          "Ambergris",
+          "Patchouli",
+          "Vanilla"
+        ]
+      },
+      "description": "Armaf's iconic Creed Aventus-inspired Eau de Toilette famous across FragCom PH for its sharp lemon opening that settles into a strong smoky-birch and musky drydown. Retail pricing sits around ₱3,699 at specialty PH shops to ₱5,495 on Zalora PH (often ₱2,300–₱3,000 via online discounters).",
+      "whereToSniff": "LOOK At Me (SM Aura / MOA), Zalora PH, and Dubai Fragrance Shop PH.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0875/1513/6299/files/CDN12.png?v=1781552801",
+      "sources": [
+        "https://armaf.com/products/club-de-nuit-intense-man-4",
+        "https://dubaifragranceshop.ph/products/armaf-club-de-nuit-intense-men-105ml-edt",
+        "https://www.parfumo.com/Perfumes/Armaf/club-de-nuit-intense-man-eau-de-toilette"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "afnan-supremacy-not-only-intense",
+      "houseSlug": "afnan",
+      "name": "Supremacy Not Only Intense",
+      "concentration": "Extrait",
+      "launchYear": 2021,
+      "priceTier": "₱₱₱",
+      "originTier": "Middle Eastern",
+      "accords": [
+        "Fruity",
+        "Mossy",
+        "Citrus",
+        "Woody",
+        "Amber"
+      ],
+      "notes": {
+        "top": [
+          "Bergamot",
+          "Apple",
+          "Black Currant"
+        ],
+        "heart": [
+          "Lavender",
+          "Patchouli",
+          "Oakmoss"
+        ],
+        "base": [
+          "Saffron",
+          "Musk",
+          "Ambergris"
+        ]
+      },
+      "description": "A dense Extrait de Parfum from Afnan combining dark blackcurrant and crisp apple with heavy earthy oakmoss, patchouli, and saffron-tinted ambergris—frequently cross-shopped by PH collectors alongside Nishane Hacivat and Creed Aventus. Retails around ₱3,200–₱4,200 in the Philippines.",
+      "whereToSniff": "Metro Manila Middle Eastern perfume curators and PH fragrance decant communities.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0655/0473/9421/files/SupremacyIntense-Product-01.jpg?v=1727708391",
+      "sources": [
+        "https://afnan.com/products/supremacy-not-only-intense",
+        "https://www.parfumo.com/Perfumes/Afnan/supremacy-not-only-intense"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "rasasi-hawas-for-him",
+      "houseSlug": "rasasi",
+      "name": "Hawas for Him",
+      "concentration": "EDP",
+      "launchYear": 2015,
+      "priceTier": "₱₱",
+      "originTier": "Middle Eastern",
+      "accords": [
+        "Aquatic",
+        "Fruity",
+        "Sweet",
+        "Amber",
+        "Fresh Spicy"
+      ],
+      "notes": {
+        "top": [
+          "Apple",
+          "Bergamot",
+          "Lemon",
+          "Cinnamon"
+        ],
+        "heart": [
+          "Watery Notes",
+          "Plum",
+          "Orange Blossom",
+          "Cardamom"
+        ],
+        "base": [
+          "Ambergris",
+          "Musk",
+          "Driftwood",
+          "Patchouli"
+        ]
+      },
+      "description": "Rasasi's long-lasting sweet-aquatic powerhouse built on juicy plum, watery notes, cinnamon, and punchy ambergris—a staple Philippine warm-weather recommendation in r/fragheadph. Typically ₱2,050–₱2,900 for 100ml across PH Middle Eastern stockists.",
+      "whereToSniff": "Dubai Fragrance Shop PH and specialty Middle Eastern perfume stalls in Metro Manila.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0995/5006/9024/files/rasasi-hawas-pour-homme-pdp.png?v=1793075458",
+      "sources": [
+        "https://dubaifragranceshop.ph/products/rasasi-hawas-pour-homme",
+        "https://www.parfumo.com/Perfumes/Rasasi/hawas-for-him-for-him"
+      ],
+      "needsSpotCheck": true,
+      "spotCheckNote": "rasasi.com product page returned HTTP 500 during verification; notes, 2015 launch year, and EDP concentration were corroborated via Parfumo search summaries and PH retailer Dubai Fragrance Shop PH (dubaifragranceshop.ph/products/rasasi-hawas-pour-homme)."
+    },
+    {
+      "slug": "french-avenue-liquid-brun",
+      "houseSlug": "french-avenue",
+      "name": "Liquid Brun",
+      "concentration": "EDP",
+      "launchYear": 2024,
+      "priceTier": "₱₱",
+      "originTier": "Middle Eastern",
+      "accords": [
+        "Vanilla",
+        "Warm Spicy",
+        "Sweet",
+        "Amber",
+        "Woody"
+      ],
+      "notes": {
+        "top": [
+          "Cinnamon",
+          "Orange Blossom",
+          "Cardamom",
+          "Bergamot"
+        ],
+        "heart": [
+          "Bourbon Vanilla",
+          "Elemi"
+        ],
+        "base": [
+          "Praline",
+          "Ambroxan",
+          "Guaiac Wood",
+          "Musk"
+        ]
+      },
+      "description": "French Avenue's widely praised Parfums de Marly Althaïr-inspired Eau de Parfum featuring spiced cinnamon, bright orange blossom, and creamy bourbon vanilla over praline and guaiac wood. Typically ₱2,500–₱2,995 via PH discounters (up to ₱3,799 at specialty stores).",
+      "whereToSniff": "Dubai Fragrance Shop PH and PH Middle Eastern fragrance specialty stores.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0712/6220/8100/files/1-2025-07-28T152522.612.jpg?v=1753701977",
+      "sources": [
+        "https://frenchavenue.com/products/liquid-brun",
+        "https://dubaifragranceshop.ph/products/french-avenue-liquid-brun-100ml-edp",
+        "https://www.parfumo.com/Perfumes/French_Avenue/liquid-brun"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "al-rehab-choco-musk-oil",
+      "houseSlug": "al-rehab",
+      "name": "Choco Musk",
+      "concentration": "Perfume Oil",
+      "launchYear": null,
+      "priceTier": "₱",
+      "originTier": "Middle Eastern",
+      "accords": [
+        "Chocolate",
+        "Vanilla",
+        "Sweet",
+        "Warm Spicy",
+        "Musky"
+      ],
+      "notes": {
+        "top": [
+          "Milk Chocolate",
+          "Vanilla"
+        ],
+        "heart": [
+          "Warm Spices",
+          "Cinnamon",
+          "White Blossoms"
+        ],
+        "base": [
+          "White Musk",
+          "Amber",
+          "Sandalwood"
+        ]
+      },
+      "description": "Cult-favorite alcohol-free 6ml concentrated perfume oil roll-on from Al-Rehab delivering cozy hot-cocoa milk chocolate, vanilla, and soft white musk—beloved in r/fragheadph as an ultra-budget layering base or bedtime scent (~₱150–₱300 in the Philippines).",
+      "whereToSniff": "Local Middle Eastern specialty stalls and verified PH community decant/oil sellers.",
+      "imageMode": "typographic-fallback",
+      "referenceImageUrl": null,
+      "sources": [
+        "https://alrehab.com",
+        "https://www.parfumo.com/Perfumes/Al_Rehab/choco-musk-concentrated-perfume"
+      ],
+      "needsSpotCheck": true,
+      "spotCheckNote": "alrehab.com is protected by Cloudflare anti-bot checks; exact release year is officially undocumented, while concentrated perfume oil format, notes, and PH pricing (~PHP 150-300 for 6ml roll-on) were corroborated via Parfumo search summaries and r/fragheadph."
+    },
+    {
+      "slug": "creed-aventus",
+      "houseSlug": "creed",
+      "name": "Aventus",
+      "concentration": "EDP",
+      "launchYear": 2010,
+      "priceTier": "₱₱₱₱",
+      "originTier": "Global Niche",
+      "accords": [
+        "Fruity",
+        "Smoky",
+        "Citrus",
+        "Woody",
+        "Leather"
+      ],
+      "notes": {
+        "top": [
+          "Calabrian Bergamot",
+          "Sicilian Lemon",
+          "Blackcurrant",
+          "Apple",
+          "Pink Pepper"
+        ],
+        "heart": [
+          "Pineapple",
+          "Patchouli",
+          "Moroccan Jasmine"
+        ],
+        "base": [
+          "Birch",
+          "Musk",
+          "Oakmoss",
+          "Cedarwood",
+          "Ambroxan"
+        ]
+      },
+      "description": "Creed's landmark 2010 fruity-chypre Eau de Parfum (Millésime) pairing bright pineapple and Calabrian bergamot with smoky birch, oakmoss, and musk—one of the most widely cloned scent profiles in the Philippine market (₱20,000+ at official luxury counters).",
+      "whereToSniff": "Rustan's Makati, Rustan's Shangri-La, and Rustan's Alabang Town Center.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0271/3298/5441/files/Aventus_100ml_Mobile_1_0e7694fb-2806-484a-83ca-197c61011d63.jpg?v=1788963460",
+      "sources": [
+        "https://creedboutique.com/products/aventus",
+        "https://www.parfumo.com/Perfumes/Creed/aventus"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "mfk-baccarat-rouge-540-extrait",
+      "houseSlug": "maison-francis-kurkdjian",
+      "name": "Baccarat Rouge 540 Extrait de Parfum",
+      "concentration": "Extrait",
+      "launchYear": 2017,
+      "priceTier": "₱₱₱₱",
+      "originTier": "Global Niche",
+      "accords": [
+        "Amber",
+        "Almond",
+        "Woody",
+        "Warm Spicy",
+        "Sweet"
+      ],
+      "notes": {
+        "top": [
+          "Bitter Almond",
+          "Saffron"
+        ],
+        "heart": [
+          "Egyptian Grandiflorum Jasmine",
+          "Cedarwood"
+        ],
+        "base": [
+          "Ambergris",
+          "Woody Musk",
+          "Ambroxan"
+        ]
+      },
+      "description": "Francis Kurkdjian's intensified 2017 Extrait de Parfum evolution of Baccarat Rouge 540, enriching the radiant saffron-ambergris-cedar signature with Moroccan bitter almond and plush woody musk. Starts at ₱18,450 at Rustan's Philippines.",
+      "whereToSniff": "Rustan's Makati, Rustan's Shangri-La, Rustan's Cebu, and Adora Greenbelt 5.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0032/3374/2946/files/Sansnom_22.jpg?v=1772612345",
+      "sources": [
+        "https://rustans.com/products/maison-francis-kurkdjian-baccarat-rouge-540-extrait-de-parfum",
+        "https://www.franciskurkdjian.com/us-en/p/baccarat-rouge-540-extrait-de-parfum-RA21110.html",
+        "https://www.parfumo.com/Perfumes/Maison_Francis_Kurkdjian/baccarat-rouge-540-extrait-de-parfum"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "parfums-de-marly-althair",
+      "houseSlug": "parfums-de-marly",
+      "name": "Althaïr",
+      "concentration": "EDP",
+      "launchYear": 2023,
+      "priceTier": "₱₱₱₱",
+      "originTier": "Global Niche",
+      "accords": [
+        "Vanilla",
+        "Warm Spicy",
+        "Sweet",
+        "Citrus",
+        "Woody"
+      ],
+      "notes": {
+        "top": [
+          "Bergamot",
+          "Mandarin",
+          "Elemi"
+        ],
+        "heart": [
+          "Orange Blossom",
+          "Cinnamon",
+          "Cardamom"
+        ],
+        "base": [
+          "Bourbon Vanilla",
+          "Guaiac Wood",
+          "Praline",
+          "Ambroxan",
+          "Musk"
+        ]
+      },
+      "description": "Parfums de Marly's 2023 ode to Madagascar Bourbon vanilla—balanced by sparkling citrus, elemi, orange blossom, warm spices, and woody praline. Retails around ₱13,000–₱16,000 via Philippine niche boutiques and authorized importers.",
+      "whereToSniff": "Niche fragrance curators and luxury multi-brand counters in Metro Manila.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0525/0239/7079/files/ALTHAIR-PERFUME-125-PACK1-1X1_CENTERED_1_bcd238cb-aba9-49a0-b846-7282708cf0ad.png?v=1759501405",
+      "sources": [
+        "https://parfums-de-marly.com/products/althair",
+        "https://www.parfumo.com/Perfumes/Parfums_de_Marly/althair"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "jo-malone-wood-sage-sea-salt",
+      "houseSlug": "jo-malone-london",
+      "name": "Wood Sage & Sea Salt",
+      "concentration": "Cologne",
+      "launchYear": 2014,
+      "priceTier": "₱₱₱",
+      "originTier": "Global Niche",
+      "accords": [
+        "Aromatic",
+        "Salty",
+        "Marine",
+        "Citrus",
+        "Musky"
+      ],
+      "notes": {
+        "top": [
+          "Ambrette Seeds",
+          "Grapefruit"
+        ],
+        "heart": [
+          "Sea Salt",
+          "Red Algae"
+        ],
+        "base": [
+          "Sage",
+          "Woody Notes"
+        ]
+      },
+      "description": "Christine Nagel's airy 2014 mineral-aromatic Cologne capturing windswept coastal sea salt, earthy sage, and soft ambrette seed—a top Philippine office and heat-friendly staple. Starts at ₱5,100 (30ml) at Rustan's Philippines (100ml sits in ₱₱₱₱).",
+      "whereToSniff": "Jo Malone London boutiques (Greenbelt 5, SM Aura, Power Plant Mall) and Rustan's Department Stores.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0032/3374/2946/products/jo_malone_london-1994574.jpg?v=1571709865",
+      "sources": [
+        "https://rustans.com/products/jo-malone-london-wood-sage-and-sea-salt-cologne",
+        "https://www.jomalone.com/product/25943/30742/colognes/wood-sage-sea-salt-cologne",
+        "https://www.parfumo.com/Perfumes/Jo_Malone/wood-sage-sea-salt-cologne"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "chanel-bleu-de-chanel-edp",
+      "houseSlug": "chanel",
+      "name": "Bleu de Chanel",
+      "concentration": "EDP",
+      "launchYear": 2014,
+      "priceTier": "₱₱₱₱",
+      "originTier": "Global Designer",
+      "accords": [
+        "Woody",
+        "Citrus",
+        "Amber",
+        "Aromatic",
+        "Fresh Spicy"
+      ],
+      "notes": {
+        "top": [
+          "Grapefruit",
+          "Sicilian Lemon",
+          "Mint",
+          "Pink Pepper",
+          "Bergamot"
+        ],
+        "heart": [
+          "Ginger",
+          "Nutmeg",
+          "Jasmine",
+          "Iso E Super"
+        ],
+        "base": [
+          "Incense",
+          "Amber Woods",
+          "Cedar",
+          "New Caledonian Sandalwood",
+          "Patchouli",
+          "Tonka Bean",
+          "Labdanum"
+        ]
+      },
+      "description": "Jacques Polge's benchmark 2014 woody-aromatic Eau de Parfum balancing crisp grapefruit, ginger, and incense with creamy New Caledonian sandalwood and amber woods—the gold-standard Philippine corporate office signature (~₱9,550 for 100ml at local boutiques).",
+      "whereToSniff": "Chanel Fragrance & Beauty boutiques (Greenbelt 5, Rustan's Makati, SM Aura Premier, Power Plant Mall).",
+      "imageMode": "typographic-fallback",
+      "referenceImageUrl": null,
+      "sources": [
+        "https://www.chanel.com/us/fragrance/p/107460/bleu-de-chanel-eau-de-parfum-spray/",
+        "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"
+      ],
+      "needsSpotCheck": true,
+      "spotCheckNote": "chanel.com returned HTTP 403 to automated verification and Rustan's does not list Chanel fragrances online; 2014 launch year and notes were corroborated across Parfumo and Chanel fragrance references, while current PH boutique PHP pricing (~PHP 6,950 50ml / ~PHP 9,550 100ml) should be spot-checked in-store."
+    },
+    {
+      "slug": "versace-dylan-blue-pour-homme",
+      "houseSlug": "versace",
+      "name": "Dylan Blue Pour Homme",
+      "concentration": "EDT",
+      "launchYear": 2016,
+      "priceTier": "₱₱₱",
+      "originTier": "Global Designer",
+      "accords": [
+        "Amber",
+        "Citrus",
+        "Fresh Spicy",
+        "Aquatic",
+        "Aromatic"
+      ],
+      "notes": {
+        "top": [
+          "Calabrian Bergamot",
+          "Grapefruit",
+          "Fig Leaf",
+          "Aquatic Notes"
+        ],
+        "heart": [
+          "Ambroxan",
+          "Black Pepper",
+          "Violet Leaf",
+          "Patchouli",
+          "Papyrus"
+        ],
+        "base": [
+          "Incense",
+          "Musk",
+          "Tonka Bean",
+          "Saffron"
+        ]
+      },
+      "description": "Versace's 2016 Mediterranean aromatic-fougère Eau de Toilette built on fresh bergamot, fig leaf, ambroxan, and smoky incense—widely recommended in PH as a versatile daily dumb-reach from campus to office. Retails at ₱7,500 (100ml) at Rustan's Philippines (often ₱3,500–₱4,800 via online discounters).",
+      "whereToSniff": "Rustan's Department Stores, SM Beauty, and LOOK At Me.",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/0032/3374/2946/products/VersaceDylanBluePourHomme100ml-2030017.jpg?v=1605176261",
+      "sources": [
+        "https://rustans.com/products/versace-dylan-blue-pour-homme",
+        "https://www.versace.com/us/en/men/fragrances/dylan-blue-pour-homme/",
+        "https://www.parfumo.com/Perfumes/Versace/dylan-blue-pour-homme"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    },
+    {
+      "slug": "sol-de-janeiro-cheirosa-62",
+      "houseSlug": "sol-de-janeiro",
+      "name": "Brazilian Crush Cheirosa 62",
+      "concentration": "Body Mist",
+      "launchYear": 2017,
+      "priceTier": "₱₱",
+      "originTier": "Mass-Market",
+      "accords": [
+        "Caramel",
+        "Vanilla",
+        "Nutty",
+        "Sweet",
+        "Woody"
+      ],
+      "notes": {
+        "top": [
+          "Pistachio",
+          "Almond"
+        ],
+        "heart": [
+          "Heliotrope",
+          "Jasmine Petals"
+        ],
+        "base": [
+          "Vanilla",
+          "Salted Caramel",
+          "Sandalwood"
+        ]
+      },
+      "description": "Sol de Janeiro's signature warm-gourmand hair and body mist carrying the iconic Brazilian Bum Bum Cream aroma of toasted pistachio, salted caramel, and sunny vanilla sandalwood. Starts at ₱1,950 on Sephora Philippines.",
+      "whereToSniff": "LOOK At Me (SM Aura / SM Mall of Asia) and Sephora Philippines (sephora.ph).",
+      "imageMode": "verified-reference",
+      "referenceImageUrl": "https://cdn.shopify.com/s/files/1/2826/2250/files/01_SDJ_PPage_DTC_C62_240ML_OVERHEAD_RGB_1452X1452_222bd1a6-2a46-4d97-9101-d4c20edacc6c.jpg?v=1788866500",
+      "sources": [
+        "https://soldejaneiro.com/products/cheirosa-62-hair-body-fragrance-mist",
+        "https://www.sephora.ph/products/sol-de-janeiro-cheirosa-62-perfume-mist",
+        "https://www.parfumo.com/Perfumes/Sol_de_Janeiro/brazilian-crush-cheirosa-62"
+      ],
+      "needsSpotCheck": false,
+      "spotCheckNote": null
+    }
+  ],
+  "inspiredByLinks": [
+    {
+      "id": "ibl-001",
+      "inspiredFragranceSlug": "father-and-son-debonair",
+      "originalFragranceSlug": "creed-aventus",
+      "linkVerified": true,
+      "verificationNote": "Explicitly documented as Father & Son's Creed Aventus interpretation across official product notes and r/fragheadph comparisons.",
+      "communityRatings": {
+        "isPrototypeSample": true,
+        "closenessScore": 84,
+        "performanceVsOriginal": "Slightly Stronger",
+        "voteCount": 42,
+        "summaryNote": "Prototype sample: smoother, sweeter pineapple opening than CDNIM with solid 6–7h aircon longevity."
+      }
+    },
+    {
+      "id": "ibl-002",
+      "inspiredFragranceSlug": "armaf-club-de-nuit-intense-man-edt",
+      "originalFragranceSlug": "creed-aventus",
+      "linkVerified": true,
+      "verificationNote": "Widely documented Middle Eastern Creed Aventus clone across global fragrance databases and r/fragheadph.",
+      "communityRatings": {
+        "isPrototypeSample": true,
+        "closenessScore": 88,
+        "performanceVsOriginal": "Stronger",
+        "voteCount": 168,
+        "summaryNote": "Prototype sample: sharp lemon-cleaner first 15 minutes, then a dense smoky birch drydown that cuts through Manila humidity."
+      }
+    },
+    {
+      "id": "ibl-003",
+      "inspiredFragranceSlug": "symmetry-lab-ecstatic-rouge",
+      "originalFragranceSlug": "mfk-baccarat-rouge-540-extrait",
+      "linkVerified": true,
+      "verificationNote": "Verified on symmetrylabparfums.com as Symmetry Lab's Baccarat Rouge 540-inspired Extrait de Parfum.",
+      "communityRatings": {
+        "isPrototypeSample": true,
+        "closenessScore": 86,
+        "performanceVsOriginal": "Comparable",
+        "voteCount": 79,
+        "summaryNote": "Prototype sample: captures the airy saffron and burnt-sugar aura closely; slightly sweeter and less almond-forward than the MFK Extrait."
+      }
+    },
+    {
+      "id": "ibl-004",
+      "inspiredFragranceSlug": "scent-therapy-woody-sage",
+      "originalFragranceSlug": "jo-malone-wood-sage-sea-salt",
+      "linkVerified": true,
+      "verificationNote": "Explicitly titled 'WOODY SAGE (OUR VERSION OF JM WOOD SAG* & SEA SALT)' on scenttherapyperfumes.com.",
+      "communityRatings": {
+        "isPrototypeSample": true,
+        "closenessScore": 89,
+        "performanceVsOriginal": "Slightly Stronger",
+        "voteCount": 64,
+        "summaryNote": "Prototype sample: remarkably faithful mineral sea salt and sage vibe that lasts an hour or two longer than the original Cologne in office AC."
+      }
+    },
+    {
+      "id": "ibl-005",
+      "inspiredFragranceSlug": "french-avenue-liquid-brun",
+      "originalFragranceSlug": "parfums-de-marly-althair",
+      "linkVerified": true,
+      "verificationNote": "Widely verified across PH fragrance retailers and r/fragheadph as French Avenue's direct inspired-by interpretation of Parfums de Marly Althaïr.",
+      "communityRatings": {
+        "isPrototypeSample": true,
+        "closenessScore": 93,
+        "performanceVsOriginal": "Comparable",
+        "voteCount": 115,
+        "summaryNote": "Prototype sample: nearly indistinguishable spicy orange-blossom Bourbon vanilla drydown at roughly a fifth of the niche bottle cost."
+      }
+    },
+    {
+      "id": "ibl-006",
+      "inspiredFragranceSlug": "labondance-creme-de-coco",
+      "originalFragranceSlug": "sol-de-janeiro-cheirosa-62",
+      "linkVerified": true,
+      "verificationNote": "Verified on abondance.ph as inspired by Sol de Janeiro Brazilian Bum Bum Cream (the Cheirosa 62 fragrance profile), formulated locally as an EDP.",
+      "communityRatings": {
+        "isPrototypeSample": true,
+        "closenessScore": 87,
+        "performanceVsOriginal": "Stronger",
+        "voteCount": 51,
+        "summaryNote": "Prototype sample: creamier coconut twist with longer EDP wear time compared to the Body Mist."
+      }
+    }
+  ],
+  "similarityVotes": [
+    {
+      "id": "sim-001",
+      "fragranceSlugA": "versace-dylan-blue-pour-homme",
+      "fragranceSlugB": "chanel-bleu-de-chanel-edp",
+      "isPrototypeSample": true,
+      "upvoteCount": 94,
+      "rationale": "Both occupy the clean citrus-incense-ambroxan 'blue' office-friendly lane; Dylan Blue leans sharper and sweeter with fig leaf while Bleu de Chanel EDP is creamier and woodier."
+    },
+    {
+      "id": "sim-002",
+      "fragranceSlugA": "afnan-supremacy-not-only-intense",
+      "fragranceSlugB": "armaf-club-de-nuit-intense-man-edt",
+      "isPrototypeSample": true,
+      "upvoteCount": 112,
+      "rationale": "Shared fruity-smoky chypre backbone frequently cross-shopped in PH; SNOI emphasizes dark blackcurrant and earthy oakmoss (closer to Hacivat) while CDNIM emphasizes smoky birch and lemon."
+    },
+    {
+      "id": "sim-003",
+      "fragranceSlugA": "rasasi-hawas-for-him",
+      "fragranceSlugB": "versace-dylan-blue-pour-homme",
+      "isPrototypeSample": true,
+      "upvoteCount": 57,
+      "rationale": "Different pyramids, but both serve as crowd-pleasing fresh-sweet ambergris/ambroxan daily drivers for warm Philippine afternoons."
+    },
+    {
+      "id": "sim-004",
+      "fragranceSlugA": "lattafa-khamrah",
+      "fragranceSlugB": "parfums-de-marly-althair",
+      "isPrototypeSample": true,
+      "upvoteCount": 48,
+      "rationale": "Not clones of each other, yet both deliver cozy cinnamon-vanilla-praline warmth sought for cold mall aircon, rainy Tagaytay nights, and evening dates."
+    }
+  ],
+  "sampleCollectors": [
+    {
+      "handle": "@mikoscent",
+      "displayName": "Miko Reyes",
+      "location": "Makati / BGC, Metro Manila",
+      "bio": "Weekday Ayala commuter, weekend decant hunter. Building a balanced Shelf for 35°C walks and freezing office AC.",
+      "isPrototypeSample": true,
+      "shelfEntries": [
+        {
+          "fragranceSlug": "chanel-bleu-de-chanel-edp",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "Saved for client presentations and formal dinners; 4 sprays lasts full Makati workday."
+        },
+        {
+          "fragranceSlug": "armaf-club-de-nuit-intense-man-edt",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Spray 20 minutes before leaving condo so the sharp lemon settles."
+        },
+        {
+          "fragranceSlug": "father-and-son-debonair",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Easy gym-bag and casual errand Aventus DNA without wasting the Creed decant."
+        },
+        {
+          "fragranceSlug": "rasasi-hawas-for-him",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "2 sprays max on humid MRT mornings or it gets cloying."
+        },
+        {
+          "fragranceSlug": "creed-aventus",
+          "status": "Owned",
+          "bottleFormat": "Decant",
+          "personalRating": 5,
+          "privateNote": "10ml decant for weddings and side-by-side testing against CDNIM and Debonair."
+        },
+        {
+          "fragranceSlug": "wren-atelier-smoky-gourmand",
+          "status": "Owned",
+          "bottleFormat": "Sample",
+          "personalRating": 5,
+          "privateNote": "From Art of Scent sniff session—saving up for a 50ml bottle for rainy season."
+        },
+        {
+          "fragranceSlug": "versace-dylan-blue-pour-homme",
+          "status": "Tried",
+          "bottleFormat": "Decant",
+          "personalRating": 4,
+          "privateNote": "Great office alternative if I ever finish my Bleu de Chanel bottle."
+        },
+        {
+          "fragranceSlug": "afnan-supremacy-not-only-intense",
+          "status": "Tried",
+          "bottleFormat": "Decant",
+          "personalRating": 4,
+          "privateNote": "Super mossy and dense—maybe redundant with CDNIM for now."
+        },
+        {
+          "fragranceSlug": "french-avenue-liquid-brun",
+          "status": "Wishlist",
+          "bottleFormat": "Full Bottle",
+          "personalRating": null,
+          "privateNote": "For December Baguio trip and evening dates."
+        },
+        {
+          "fragranceSlug": "parfums-de-marly-althair",
+          "status": "Wishlist",
+          "bottleFormat": "Decant",
+          "personalRating": null,
+          "privateNote": "Want a 5ml decant first to compare directly against Liquid Brun."
+        }
+      ]
+    },
+    {
+      "handle": "@claire.sniffs",
+      "displayName": "Claire Santos",
+      "location": "Alabang / Quezon City",
+      "bio": "Filipino artisan cheerleader, skin-scent apologist, and cozy gourmand layerer. Always hunting non-cloying PH heat picks.",
+      "isPrototypeSample": true,
+      "shelfEntries": [
+        {
+          "fragranceSlug": "jo-malone-wood-sage-sea-salt",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "30ml from Rustan's—my zero-headache summer signature."
+        },
+        {
+          "fragranceSlug": "scent-therapy-woody-sage",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Daily bag bottle for midday retouches so my Jo Malone lasts longer."
+        },
+        {
+          "fragranceSlug": "simoy-ng-haraya-ulan",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "Magical on gloomy habagat mornings."
+        },
+        {
+          "fragranceSlug": "labondance-creme-de-coco",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Picked up at Molito Alabang; layers effortlessly with Cheirosa 62."
+        },
+        {
+          "fragranceSlug": "sol-de-janeiro-cheirosa-62",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Post-shower hair and body mist for weekend mall strolls."
+        },
+        {
+          "fragranceSlug": "al-rehab-choco-musk-oil",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "Bedtime comfort oil under aircon—unbeatable under ₱300."
+        },
+        {
+          "fragranceSlug": "mfk-baccarat-rouge-540-extrait",
+          "status": "Owned",
+          "bottleFormat": "Decant",
+          "personalRating": 5,
+          "privateNote": "5ml decant for formal events; one wrist dab fills an aircon ballroom."
+        },
+        {
+          "fragranceSlug": "symmetry-lab-ecstatic-rouge",
+          "status": "Tried",
+          "bottleFormat": "Sample",
+          "personalRating": 4,
+          "privateNote": "Tested at Century City Mall—surprisingly close trail in the air."
+        },
+        {
+          "fragranceSlug": "wren-atelier-smoky-gourmand",
+          "status": "Wishlist",
+          "bottleFormat": "Full Bottle",
+          "personalRating": null,
+          "privateNote": "Next big Filipino artisan milestone bottle."
+        },
+        {
+          "fragranceSlug": "lattafa-khamrah",
+          "status": "Wishlist",
+          "bottleFormat": "Decant",
+          "personalRating": null,
+          "privateNote": "Try a 5ml decant first to make sure the cinnamon isn't too heavy in PH weather."
+        }
+      ]
+    },
+    {
+      "handle": "@jelo.fragcom",
+      "displayName": "Jelo Villanueva",
+      "location": "Cebu City / Pasig",
+      "bio": "Middle Eastern powerhouse fan & local Filipino niche explorer. Mostly night-out, café, and cold-aircon wear.",
+      "isPrototypeSample": true,
+      "shelfEntries": [
+        {
+          "fragranceSlug": "lattafa-khamrah",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "Strictly evening/full-blast AC only—pulls compliments every time."
+        },
+        {
+          "fragranceSlug": "french-avenue-liquid-brun",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "Best vanilla pickup of the year; wears smoothly even in cool rain."
+        },
+        {
+          "fragranceSlug": "afnan-supremacy-not-only-intense",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "Beast projection—survived a whole outdoor Cebu dinner plus drinks."
+        },
+        {
+          "fragranceSlug": "parfums-astraux-yosi-break",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Unique local smoky tobacco-oud vibe for late-night café hangs."
+        },
+        {
+          "fragranceSlug": "wren-atelier-smoky-gourmand",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 5,
+          "privateNote": "50ml bottle—the tupig + mango heart feels unmistakably Filipino."
+        },
+        {
+          "fragranceSlug": "symmetry-lab-ecstatic-rouge",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "Easy date-night reach when I want BR540 DNA without breaking the bank."
+        },
+        {
+          "fragranceSlug": "versace-dylan-blue-pour-homme",
+          "status": "Owned",
+          "bottleFormat": "Full Bottle",
+          "personalRating": 4,
+          "privateNote": "No-brainer daytime freshie when it's 33°C outside."
+        },
+        {
+          "fragranceSlug": "parfums-de-marly-althair",
+          "status": "Tried",
+          "bottleFormat": "Decant",
+          "personalRating": 5,
+          "privateNote": "Tested side-by-side with Liquid Brun—PDM opening is slightly airier."
+        },
+        {
+          "fragranceSlug": "rasasi-hawas-for-him",
+          "status": "Tried",
+          "bottleFormat": "Sample",
+          "personalRating": 4,
+          "privateNote": "Super loud bubblegum-aquatic; might grab a bottle for beach trips."
+        },
+        {
+          "fragranceSlug": "creed-aventus",
+          "status": "Wishlist",
+          "bottleFormat": "Full Bottle",
+          "personalRating": null,
+          "privateNote": "Grail bottle someday."
+        }
+      ]
+    }
+  ],
+  "sampleReviews": [
+    {
+      "id": "rev-001",
+      "isPrototypeSample": true,
+      "collectorHandle": "@jelo.fragcom",
+      "fragranceSlug": "wren-atelier-smoky-gourmand",
+      "rating": 5,
+      "wearContexts": [
+        "Rainy / Cool",
+        "Night Out / Date",
+        "Aircon / Office"
+      ],
+      "longevity": "8h+",
+      "projection": "Strong",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-11-18",
+      "commentary": "Prototype sample review: The pandan and smoky grilled-tupig opening with sweet mango hits a nostalgia nerve no Western niche house could fake. Too rich for midday jeepney commutes, but in strong office AC or a rainy Tagaytay evening it lasts well past 8 hours on skin."
+    },
+    {
+      "id": "rev-002",
+      "isPrototypeSample": true,
+      "collectorHandle": "@jelo.fragcom",
+      "fragranceSlug": "parfums-astraux-yosi-break",
+      "rating": 4,
+      "wearContexts": [
+        "Night Out / Date",
+        "Rainy / Cool"
+      ],
+      "longevity": "6–8h",
+      "projection": "Moderate",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-11-24",
+      "commentary": "Prototype sample review: Sweet tobacco and amber softened by a dry mossy edge rather than harsh ashtray smoke. Definitely an after-sundown or cool-weather Filipino indie wear—shines at outdoor night cafés."
+    },
+    {
+      "id": "rev-003",
+      "isPrototypeSample": true,
+      "collectorHandle": "@claire.sniffs",
+      "fragranceSlug": "simoy-ng-haraya-ulan",
+      "rating": 5,
+      "wearContexts": [
+        "Rainy / Cool",
+        "Commute / Heat",
+        "Casual / Everyday"
+      ],
+      "longevity": "4–6h",
+      "projection": "Moderate",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-11-29",
+      "commentary": "Prototype sample review: Crisp eucalyptus, damp greens, and realistic petrichor that feels cooling even when Manila humidity spikes. At under ₱800 for 50ml, it is an easy local daily reach that never gives seatmates a headache."
+    },
+    {
+      "id": "rev-004",
+      "isPrototypeSample": true,
+      "collectorHandle": "@claire.sniffs",
+      "fragranceSlug": "jo-malone-wood-sage-sea-salt",
+      "rating": 5,
+      "wearContexts": [
+        "Aircon / Office",
+        "Commute / Heat",
+        "Casual / Everyday"
+      ],
+      "longevity": "2–4h",
+      "projection": "Skin Scent",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-01",
+      "commentary": "Prototype sample review: Effortlessly clean salty-sage breeze that stays polite in packed elevators and freezing BGC meeting rooms. Longevity is classic Cologne (around 3 hours in PH heat), so I carry a travel atomizer or layer over Scent Therapy Woody Sage."
+    },
+    {
+      "id": "rev-005",
+      "isPrototypeSample": true,
+      "collectorHandle": "@claire.sniffs",
+      "fragranceSlug": "scent-therapy-woody-sage",
+      "rating": 4,
+      "wearContexts": [
+        "Commute / Heat",
+        "Aircon / Office",
+        "Casual / Everyday"
+      ],
+      "longevity": "4–6h",
+      "projection": "Moderate",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-03",
+      "commentary": "Prototype sample review: Scarily close to my Rustan's bottle of Wood Sage & Sea Salt after the first 5 minutes, and it actually clings to cotton shirts an hour or two longer. Easily one of the safest under-₱1,000 blind buys for tropical heat."
+    },
+    {
+      "id": "rev-006",
+      "isPrototypeSample": true,
+      "collectorHandle": "@mikoscent",
+      "fragranceSlug": "armaf-club-de-nuit-intense-man-edt",
+      "rating": 4,
+      "wearContexts": [
+        "Aircon / Office",
+        "Night Out / Date",
+        "Casual / Everyday"
+      ],
+      "longevity": "8h+",
+      "projection": "Strong",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-05",
+      "commentary": "Prototype sample review: Everyone in r/fragheadph warns about the sharp lemon opening and it's true—give it 15–20 minutes before stepping into an elevator. Once the smoky birch drydown kicks in, it projects all day in Philippine humidity and gets constant Aventus comparisons."
+    },
+    {
+      "id": "rev-007",
+      "isPrototypeSample": true,
+      "collectorHandle": "@mikoscent",
+      "fragranceSlug": "father-and-son-debonair",
+      "rating": 4,
+      "wearContexts": [
+        "Aircon / Office",
+        "Casual / Everyday"
+      ],
+      "longevity": "6–8h",
+      "projection": "Moderate",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-07",
+      "commentary": "Prototype sample review: Smoother and fruitier off the top than CDNIM EDT with way less harsh citrus bite. Less smoky depth than my Creed Aventus decant, but super easy to wear daily to the office."
+    },
+    {
+      "id": "rev-008",
+      "isPrototypeSample": true,
+      "collectorHandle": "@mikoscent",
+      "fragranceSlug": "chanel-bleu-de-chanel-edp",
+      "rating": 5,
+      "wearContexts": [
+        "Aircon / Office",
+        "Night Out / Date",
+        "Casual / Everyday"
+      ],
+      "longevity": "6–8h",
+      "projection": "Moderate",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-09",
+      "commentary": "Prototype sample review: The benchmark corporate scent in Manila. Bright grapefruit-ginger handles the warm walk from parking, then the creamy sandalwood and soft incense carry effortlessly through 8 hours of office aircon."
+    },
+    {
+      "id": "rev-009",
+      "isPrototypeSample": true,
+      "collectorHandle": "@mikoscent",
+      "fragranceSlug": "rasasi-hawas-for-him",
+      "rating": 4,
+      "wearContexts": [
+        "Commute / Heat",
+        "Casual / Everyday"
+      ],
+      "longevity": "8h+",
+      "projection": "Beast Mode",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-11",
+      "commentary": "Prototype sample review: Cuts right through 34°C midday Manila heat with sweet aquatic plum and loud ambergris. Keep it to 2–3 sprays—overspraying this inside a cramped UV Express or small office can get overwhelming fast."
+    },
+    {
+      "id": "rev-010",
+      "isPrototypeSample": true,
+      "collectorHandle": "@jelo.fragcom",
+      "fragranceSlug": "lattafa-khamrah",
+      "rating": 5,
+      "wearContexts": [
+        "Night Out / Date",
+        "Rainy / Cool"
+      ],
+      "longevity": "8h+",
+      "projection": "Beast Mode",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-14",
+      "commentary": "Prototype sample review: Syrupy dates, warm cinnamon, and praline-vanilla that lasts until the next morning on clothes. Do NOT wear this under noon sun—save it for cold mall evenings, hotel dinners, or rainy ber-month nights."
+    },
+    {
+      "id": "rev-011",
+      "isPrototypeSample": true,
+      "collectorHandle": "@jelo.fragcom",
+      "fragranceSlug": "french-avenue-liquid-brun",
+      "rating": 5,
+      "wearContexts": [
+        "Night Out / Date",
+        "Rainy / Cool",
+        "Aircon / Office"
+      ],
+      "longevity": "8h+",
+      "projection": "Strong",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-16",
+      "commentary": "Prototype sample review: Tested right next to my Parfums de Marly Althaïr decant and once past the first 10 minutes they are nearly twins—warm cardamom, orange blossom, and rich Bourbon vanilla without becoming cloying in cold AC."
+    },
+    {
+      "id": "rev-012",
+      "isPrototypeSample": true,
+      "collectorHandle": "@claire.sniffs",
+      "fragranceSlug": "al-rehab-choco-musk-oil",
+      "rating": 5,
+      "wearContexts": [
+        "Rainy / Cool",
+        "Casual / Everyday"
+      ],
+      "longevity": "6–8h",
+      "projection": "Skin Scent",
+      "ownershipBadge": "Owned Full Bottle",
+      "createdAt": "2026-12-19",
+      "commentary": "Prototype sample review: Pure nostalgic Swiss Miss hot cocoa and vanilla musk in a tiny pocket-friendly roll-on. Sits close to skin so it's never obnoxious in aircon, and layers wonderfully underneath L'Abondance Crème de Coco or Cheirosa 62."
+    }
+  ]
+}
