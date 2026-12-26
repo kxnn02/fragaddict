@@ -16,6 +16,7 @@ import type {
   FragranceNotes,
   HouseOriginTier,
   ImageFraming,
+  PerformanceVsOriginal,
   PriceTier,
 } from '@/domain/catalog';
 
@@ -93,6 +94,9 @@ export const inspiredByLinks = pgTable(
       .references(() => fragrances.id, { onDelete: 'cascade' }),
     linkVerified: boolean('link_verified').notNull().default(false),
     verificationNote: text('verification_note'),
+    closenessScore: integer('closeness_score'),
+    performanceVsOriginal: text('performance_vs_original').$type<PerformanceVsOriginal>(),
+    ratingCount: integer('rating_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -100,9 +104,33 @@ export const inspiredByLinks = pgTable(
       table.inspiredFragranceId,
       table.originalFragranceId,
     ),
+    index('inspired_by_links_original_idx').on(table.originalFragranceId),
+  ],
+);
+
+export const similarityVotes = pgTable(
+  'similarity_votes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    fragranceAId: uuid('fragrance_a_id')
+      .notNull()
+      .references(() => fragrances.id, { onDelete: 'cascade' }),
+    fragranceBId: uuid('fragrance_b_id')
+      .notNull()
+      .references(() => fragrances.id, { onDelete: 'cascade' }),
+    rationale: text('rationale'),
+    voteCount: integer('vote_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('similarity_votes_pair_uidx').on(table.fragranceAId, table.fragranceBId),
+    index('similarity_votes_a_idx').on(table.fragranceAId),
+    index('similarity_votes_b_idx').on(table.fragranceBId),
   ],
 );
 
 export type HouseRow = typeof houses.$inferSelect;
 export type FragranceRow = typeof fragrances.$inferSelect;
 export type InspiredByLinkRow = typeof inspiredByLinks.$inferSelect;
+export type SimilarityVoteRow = typeof similarityVotes.$inferSelect;

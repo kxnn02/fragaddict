@@ -8,10 +8,11 @@ import {
   DISCOVER_FEATURED_ORDER,
   HOUSE_ORIGIN_TIERS,
   PRICE_TIERS,
+  canonicalizeUuidPair,
   type ImageFraming,
 } from '@/domain/catalog';
 import { createDb, type AppDatabase } from './index';
-import { fragrances, houses, inspiredByLinks } from './schema';
+import { fragrances, houses, inspiredByLinks, similarityVotes } from './schema';
 
 const SeedHouseSchema = z.object({
   slug: z.string().min(1),
@@ -55,10 +56,18 @@ const SeedInspiredByLinkSchema = z.object({
   verificationNote: z.string().nullable().optional(),
 });
 
+const SeedSimilarityVoteSchema = z.object({
+  id: z.string().min(1),
+  fragranceSlugA: z.string().min(1),
+  fragranceSlugB: z.string().min(1),
+  rationale: z.string().min(1),
+});
+
 const PrototypeSeedSchema = z.object({
   houses: z.array(SeedHouseSchema),
   fragrances: z.array(SeedFragranceSchema),
   inspiredByLinks: z.array(SeedInspiredByLinkSchema),
+  similarityVotes: z.array(SeedSimilarityVoteSchema),
 });
 
 // Intentionally excluded retailer-watermarked image (renders as typographic fallback).
@@ -122,6 +131,7 @@ export type SeedCounts = {
   houses: number;
   fragrances: number;
   inspiredByLinks: number;
+  similarityVotes: number;
 };
 
 export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
@@ -250,6 +260,32 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
       });
   }
 
+  // Synthetic prototype similarity vote counts are intentionally NOT seeded as live votes.
+  for (const sim of seed.similarityVotes) {
+    const idA = fragranceIdBySlug.get(sim.fragranceSlugA);
+    const idB = fragranceIdBySlug.get(sim.fragranceSlugB);
+    if (!idA || !idB) {
+      throw new Error(`Missing fragrance for similarity vote "${sim.id}".`);
+    }
+
+    const [fragranceAId, fragranceBId] = canonicalizeUuidPair(idA, idB);
+    await targetDb
+      .insert(similarityVotes)
+      .values({
+        fragranceAId,
+        fragranceBId,
+        rationale: sim.rationale,
+        voteCount: 0,
+      })
+      .onConflictDoUpdate({
+        target: [similarityVotes.fragranceAId, similarityVotes.fragranceBId],
+        set: {
+          rationale: sim.rationale,
+          updatedAt: new Date(),
+        },
+      });
+  }
+
   const [houseCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })
     .from(houses);
@@ -259,11 +295,15 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
   const [linkCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })
     .from(inspiredByLinks);
+  const [similarityCount] = await targetDb
+    .select({ count: sql<number>`count(*)::int` })
+    .from(similarityVotes);
 
   return {
     houses: houseCount.count,
     fragrances: fragranceCount.count,
     inspiredByLinks: linkCount.count,
+    similarityVotes: similarityCount.count,
   };
 }
 
@@ -276,7 +316,7 @@ async function main() {
   try {
     const counts = await seedCatalog(handle.db);
     console.log(
-      `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links`,
+      `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links, ${counts.similarityVotes} similarity pairs`,
     );
   } finally {
     await handle.pool.end();
