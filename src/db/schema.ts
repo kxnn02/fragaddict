@@ -20,19 +20,23 @@ import type {
   PriceTier,
 } from '@/domain/catalog';
 
-export const houses = pgTable('houses', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  slug: text('slug').notNull().unique(),
-  name: text('name').notNull(),
-  originTier: text('origin_tier').$type<HouseOriginTier>().notNull(),
-  country: text('country').notNull(),
-  foundedYear: integer('founded_year'),
-  summary: text('summary').notNull(),
-  whereToSniff: jsonb('where_to_sniff').$type<string[]>().notNull().default([]),
-  sources: jsonb('sources').$type<string[]>().notNull().default([]),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const houses = pgTable(
+  'houses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    originTier: text('origin_tier').$type<HouseOriginTier>().notNull(),
+    country: text('country').notNull(),
+    foundedYear: integer('founded_year'),
+    summary: text('summary').notNull(),
+    whereToSniff: jsonb('where_to_sniff').$type<string[]>().notNull().default([]),
+    sources: jsonb('sources').$type<string[]>().notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('houses_name_trgm_idx').using('gin', table.name.op('gin_trgm_ops'))],
+);
 
 export const fragrances = pgTable(
   'fragrances',
@@ -47,6 +51,7 @@ export const fragrances = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    aliasesText: text('aliases_text').notNull().default(''),
     concentration: text('concentration').$type<Concentration>().notNull(),
     launchYear: integer('launch_year'),
     priceTier: text('price_tier').$type<PriceTier>().notNull(),
@@ -79,6 +84,8 @@ export const fragrances = pgTable(
     index('fragrances_status_idx').on(table.status),
     index('fragrances_house_id_idx').on(table.houseId),
     index('fragrances_featured_order_idx').on(table.featuredOrder),
+    index('fragrances_name_trgm_idx').using('gin', table.name.op('gin_trgm_ops')),
+    index('fragrances_aliases_text_trgm_idx').using('gin', table.aliasesText.op('gin_trgm_ops')),
   ],
 );
 

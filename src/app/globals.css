@@ -452,6 +452,245 @@ select:focus-visible {
   cursor: pointer;
 }
 
+.catalog-jump-link {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.catalog-jump-link:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+
+/* Catalog Page Header & Active Filter Chips */
+.catalog-header {
+  padding: 18px 16px 6px;
+  background: var(--bg);
+}
+
+.catalog-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.catalog-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.active-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.active-filter-chip:hover {
+  border-color: var(--ink);
+  background: var(--accent-soft);
+}
+
+/* Base UI Autocomplete Popup */
+.autocomplete-positioner {
+  z-index: 60;
+}
+
+.autocomplete-popup {
+  width: var(--anchor-width);
+  max-width: calc(100vw - 32px);
+  max-height: min(420px, var(--available-height, 420px));
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 10px 24px -10px rgba(20, 20, 19, 0.22);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.autocomplete-list {
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* CRITICAL: Keep Stone Plinth background directly on .autocomplete-thumb with no
+   transform, opacity < 1, or z-index on wrappers around mix-blend-mode: multiply. */
+.autocomplete-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+  color: var(--ink);
+  transition: background-color 120ms ease;
+}
+
+.autocomplete-item[data-highlighted],
+.autocomplete-item:hover {
+  background: var(--accent-soft);
+}
+
+.autocomplete-thumb {
+  width: 36px;
+  height: 44px;
+  background: var(--plinth);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 3px;
+}
+
+.autocomplete-thumb.is-cover {
+  padding: 0;
+}
+
+.autocomplete-thumb.is-typographic {
+  background: var(--bg);
+  border-color: var(--border-strong);
+}
+
+.autocomplete-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.autocomplete-thumb img.is-png {
+  mix-blend-mode: normal;
+}
+
+.autocomplete-thumb img.is-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+
+.autocomplete-thumb-typo {
+  font-family: var(--font-title);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.autocomplete-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.autocomplete-item-house {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocomplete-item-name {
+  font-family: var(--font-title);
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocomplete-item-alias {
+  font-size: 11px;
+  color: var(--trust-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocomplete-item-specs {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.autocomplete-empty {
+  padding: 14px 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.autocomplete-footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  padding: 4px;
+}
+
+.autocomplete-footer-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.autocomplete-footer-btn:hover {
+  background: var(--accent-soft);
+}
+
 /* Architectural 1px Hairline Catalog Grid */
 .catalog-grid {
   display: grid;
@@ -1513,6 +1752,14 @@ select:focus-visible {
 
   .discover-controls {
     padding: 18px 20px 14px;
+  }
+
+  .catalog-header {
+    padding: 24px 20px 6px;
+  }
+
+  .catalog-title {
+    font-size: 32px;
   }
 
   .search-input {

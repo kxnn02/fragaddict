@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { fragrances, houses, inspiredByLinks, similarityVotes } from '@/db/schema';
 import {
@@ -14,6 +14,15 @@ import {
   type PriceTier,
   type WearContext,
 } from '@/domain/catalog';
+import {
+  escapeLikePattern,
+  findMatchedAlias,
+  isValidConcentration,
+  normalizeSearchQuery,
+  parseDupeFilter,
+  type CatalogSearchFilters,
+  type DupeFilter,
+} from '@/domain/catalog-search';
 
 /**
  * Cross-ticket contract #1:
@@ -61,18 +70,174 @@ export type DiscoverCatalogResult = {
   totalPublished: number;
 };
 
-const GLOBAL_ORIGIN_TIERS = new Set<HouseOriginTier>([
+export type CatalogAutocompleteItem = {
+  id: string;
+  slug: string;
+  name: string;
+  houseName: string;
+  houseSlug: string;
+  concentration: Concentration;
+  priceTier: PriceTier;
+  imageUrl: string | null;
+  imageFraming: ImageFraming;
+  imageWidePad: boolean;
+  imageSoftBg: boolean;
+  matchedAlias: string | null;
+};
+
+const GLOBAL_ORIGIN_TIERS: HouseOriginTier[] = [
   'Global Niche',
   'Global Designer',
   'Mass-Market',
-]);
+];
 
-export async function getDiscoverCatalog(
-  filters: DiscoverFilters = {},
+function buildTrgmSearchPredicate(q: string): SQL {
+  const containsPattern = `%${escapeLikePattern(q)}%`;
+  const exactOrSubstring = sql`(
+    ${fragrances.name} ILIKE ${containsPattern} ESCAPE '!'
+    OR ${houses.name} ILIKE ${containsPattern} ESCAPE '!'
+    OR ${fragrances.aliasesText} ILIKE ${containsPattern} ESCAPE '!'
+    OR (${houses.name} || ' ' || ${fragrances.name}) ILIKE ${containsPattern} ESCAPE '!'
+  )`;
+
+  if (q.length < 3) {
+    return exactOrSubstring;
+  }
+
+  return sql`(
+    ${exactOrSubstring}
+    OR ${fragrances.name} % ${q}
+    OR ${houses.name} % ${q}
+    OR ${fragrances.aliasesText} % ${q}
+    OR ${q} <% ${fragrances.name}
+    OR ${q} <% ${houses.name}
+    OR ${q} <% ${fragrances.aliasesText}
+    OR word_similarity(${q}, ${fragrances.name}) >= 0.52
+    OR word_similarity(${q}, ${houses.name}) >= 0.52
+    OR word_similarity(${q}, ${fragrances.aliasesText}) >= 0.52
+    OR similarity(${houses.name} || ' ' || ${fragrances.name}, ${q}) >= 0.35
+    OR EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements_text(${fragrances.accords}) AS a
+      WHERE a ILIKE ${containsPattern} ESCAPE '!'
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements_text(
+        COALESCE(${fragrances.notes}->'top', '[]'::jsonb)
+        || COALESCE(${fragrances.notes}->'heart', '[]'::jsonb)
+        || COALESCE(${fragrances.notes}->'base', '[]'::jsonb)
+      ) AS n
+      WHERE n ILIKE ${containsPattern} ESCAPE '!'
+    )
+  )`;
+}
+
+function buildTrgmSearchScore(q: string): SQL<number> {
+  const escaped = escapeLikePattern(q);
+  const containsPattern = `%${escaped}%`;
+  const prefixPattern = `${escaped}%`;
+
+  return sql<number>`(
+    CASE
+      WHEN lower(${fragrances.name}) = lower(${q}) THEN 4.0
+      WHEN EXISTS (
+        SELECT 1
+        FROM unnest(${fragrances.aliases}) AS a
+        WHERE lower(a) = lower(${q})
+      ) THEN 3.8
+      WHEN lower(${houses.name}) = lower(${q}) THEN 3.6
+      WHEN ${fragrances.name} ILIKE ${prefixPattern} ESCAPE '!' THEN 2.4
+      WHEN EXISTS (
+        SELECT 1
+        FROM unnest(${fragrances.aliases}) AS a
+        WHERE a ILIKE ${prefixPattern} ESCAPE '!'
+      ) THEN 2.2
+      WHEN ${houses.name} ILIKE ${prefixPattern} ESCAPE '!' THEN 2.1
+      WHEN ${fragrances.name} ILIKE ${containsPattern} ESCAPE '!' THEN 1.5
+      WHEN (${houses.name} || ' ' || ${fragrances.name}) ILIKE ${containsPattern} ESCAPE '!' THEN 1.5
+      WHEN ${fragrances.aliasesText} ILIKE ${containsPattern} ESCAPE '!' THEN 1.4
+      WHEN ${houses.name} ILIKE ${containsPattern} ESCAPE '!' THEN 1.3
+      ELSE 0.0
+    END
+    + GREATEST(
+      similarity(${fragrances.name}, ${q}) * 1.4,
+      similarity(${houses.name}, ${q}) * 1.2,
+      similarity(${houses.name} || ' ' || ${fragrances.name}, ${q}) * 1.3,
+      word_similarity(${q}, ${fragrances.name}) * 1.25,
+      word_similarity(${q}, ${houses.name}) * 1.1,
+      word_similarity(${q}, ${fragrances.aliasesText}) * 1.15
+    )
+  )`;
+}
+
+function buildDupePredicate(dupe: DupeFilter): SQL {
+  const hasPublishedDupe = sql`EXISTS (
+    SELECT 1
+    FROM ${inspiredByLinks} AS ibl
+    INNER JOIN ${fragrances} AS f_dupe ON f_dupe.id = ibl.inspired_fragrance_id
+    WHERE ibl.original_fragrance_id = ${fragrances.id}
+      AND f_dupe.status = 'published'
+  )`;
+
+  const isPublishedDupe = sql`EXISTS (
+    SELECT 1
+    FROM ${inspiredByLinks} AS ibl
+    INNER JOIN ${fragrances} AS f_orig ON f_orig.id = ibl.original_fragrance_id
+    WHERE ibl.inspired_fragrance_id = ${fragrances.id}
+      AND f_orig.status = 'published'
+  )`;
+
+  if (dupe === 'has-dupes') return hasPublishedDupe;
+  if (dupe === 'is-dupe') return isPublishedDupe;
+  return sql`(${hasPublishedDupe} OR ${isPublishedDupe})`;
+}
+
+export async function searchCatalog(
+  filters: CatalogSearchFilters = {},
 ): Promise<DiscoverCatalogResult> {
   const db = getDb();
 
-  const [rows, linkRows] = await Promise.all([
+  const query = normalizeSearchQuery(filters.q);
+  const originFilter = isValidOriginFilter(filters.origin) ? filters.origin : undefined;
+  const priceFilter = isValidPriceTier(filters.price) ? filters.price : undefined;
+  const concentrationFilter = isValidConcentration(filters.concentration)
+    ? filters.concentration
+    : undefined;
+  const wearFilter = isValidWearContext(filters.wear) ? filters.wear : undefined;
+  const dupeFilter = parseDupeFilter(filters.dupe);
+
+  const conditions: SQL[] = [publishedFragrancesWhere()];
+
+  if (query) {
+    conditions.push(buildTrgmSearchPredicate(query));
+  }
+  if (originFilter) {
+    if (originFilter === 'Global') {
+      conditions.push(inArray(houses.originTier, GLOBAL_ORIGIN_TIERS));
+    } else {
+      conditions.push(eq(houses.originTier, originFilter));
+    }
+  }
+  if (priceFilter) {
+    conditions.push(eq(fragrances.priceTier, priceFilter));
+  }
+  if (concentrationFilter) {
+    conditions.push(eq(fragrances.concentration, concentrationFilter));
+  }
+  if (dupeFilter) {
+    conditions.push(buildDupePredicate(dupeFilter));
+  }
+
+  const orderBy = query
+    ? [
+        desc(buildTrgmSearchScore(query)),
+        asc(fragrances.featuredOrder),
+        asc(fragrances.name),
+      ]
+    : [asc(fragrances.featuredOrder), asc(fragrances.name)];
+
+  const [rows, totalRows] = await Promise.all([
     db
       .select({
         id: fragrances.id,
@@ -95,78 +260,73 @@ export async function getDiscoverCatalog(
       })
       .from(fragrances)
       .innerJoin(houses, eq(fragrances.houseId, houses.id))
-      .where(publishedFragrancesWhere())
-      .orderBy(asc(fragrances.featuredOrder), asc(fragrances.name)),
+      .where(and(...conditions))
+      .orderBy(...orderBy),
     db
-      .select({
-        inspiredFragranceId: inspiredByLinks.inspiredFragranceId,
-        originalFragranceId: inspiredByLinks.originalFragranceId,
-      })
-      .from(inspiredByLinks),
+      .select({ count: sql<number>`count(*)::int` })
+      .from(fragrances)
+      .where(publishedFragrancesWhere()),
   ]);
 
-  const nameById = new Map<string, string>();
-  for (const row of rows) {
-    nameById.set(row.id, row.name);
-  }
+  const totalPublished = totalRows[0]?.count ?? 0;
 
   const inspiredTargetById = new Map<string, string>();
   const dupeCountById = new Map<string, number>();
 
-  for (const link of linkRows) {
-    const originalName = nameById.get(link.originalFragranceId);
-    if (originalName && nameById.has(link.inspiredFragranceId)) {
-      if (!inspiredTargetById.has(link.inspiredFragranceId)) {
-        inspiredTargetById.set(link.inspiredFragranceId, originalName);
-      }
-      dupeCountById.set(
-        link.originalFragranceId,
-        (dupeCountById.get(link.originalFragranceId) ?? 0) + 1,
+  if (rows.length > 0) {
+    const rowIds = rows.map((row) => row.id);
+    const linkRows = await db
+      .select({
+        inspiredFragranceId: inspiredByLinks.inspiredFragranceId,
+        originalFragranceId: inspiredByLinks.originalFragranceId,
+      })
+      .from(inspiredByLinks)
+      .where(
+        or(
+          inArray(inspiredByLinks.inspiredFragranceId, rowIds),
+          inArray(inspiredByLinks.originalFragranceId, rowIds),
+        ),
       );
+
+    const linkedIdSet = new Set<string>();
+    for (const link of linkRows) {
+      linkedIdSet.add(link.inspiredFragranceId);
+      linkedIdSet.add(link.originalFragranceId);
+    }
+
+    if (linkedIdSet.size > 0) {
+      const publishedLinked = await db
+        .select({ id: fragrances.id, name: fragrances.name })
+        .from(fragrances)
+        .where(
+          and(inArray(fragrances.id, Array.from(linkedIdSet)), publishedFragrancesWhere()),
+        );
+
+      const publishedNameById = new Map<string, string>();
+      for (const item of publishedLinked) {
+        publishedNameById.set(item.id, item.name);
+      }
+
+      for (const link of linkRows) {
+        const originalName = publishedNameById.get(link.originalFragranceId);
+        if (!originalName || !publishedNameById.has(link.inspiredFragranceId)) {
+          continue;
+        }
+        if (!inspiredTargetById.has(link.inspiredFragranceId)) {
+          inspiredTargetById.set(link.inspiredFragranceId, originalName);
+        }
+        dupeCountById.set(
+          link.originalFragranceId,
+          (dupeCountById.get(link.originalFragranceId) ?? 0) + 1,
+        );
+      }
     }
   }
-
-  const query = filters.q?.trim().toLowerCase() ?? '';
-  const originFilter = isValidOriginFilter(filters.origin) ? filters.origin : undefined;
-  const priceFilter = isValidPriceTier(filters.price) ? filters.price : undefined;
-  const wearFilter = isValidWearContext(filters.wear) ? filters.wear : undefined;
-  const dupeOnly = Boolean(filters.dupe);
 
   const items: DiscoverSpecimen[] = [];
 
   for (const row of rows) {
-    const inspiredTargetName = inspiredTargetById.get(row.id) ?? null;
-    const dupeCount = dupeCountById.get(row.id) ?? 0;
     const inferredWearContexts = inferWearContextsFromProfile(row.accords, row.concentration);
-
-    if (query) {
-      const haystack = [
-        row.name,
-        row.houseName,
-        row.houseOriginTier,
-        row.concentration,
-        ...row.aliases,
-        ...row.accords,
-        ...row.notes.top,
-        ...row.notes.heart,
-        ...row.notes.base,
-        inspiredTargetName ?? '',
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(query)) continue;
-    }
-
-    if (originFilter) {
-      if (originFilter === 'Global') {
-        if (!GLOBAL_ORIGIN_TIERS.has(row.houseOriginTier)) continue;
-      } else if (row.houseOriginTier !== originFilter) {
-        continue;
-      }
-    }
-
-    if (priceFilter && row.priceTier !== priceFilter) continue;
-    if (dupeOnly && !inspiredTargetName && dupeCount === 0) continue;
     if (wearFilter && !inferredWearContexts.includes(wearFilter)) continue;
 
     items.push({
@@ -188,16 +348,81 @@ export async function getDiscoverCatalog(
         name: row.houseName,
         originTier: row.houseOriginTier,
       },
-      inspiredTargetName,
-      dupeCount,
+      inspiredTargetName: inspiredTargetById.get(row.id) ?? null,
+      dupeCount: dupeCountById.get(row.id) ?? 0,
       inferredWearContexts,
     });
   }
 
   return {
     items,
-    totalPublished: rows.length,
+    totalPublished,
   };
+}
+
+export async function getDiscoverCatalog(
+  filters: DiscoverFilters = {},
+): Promise<DiscoverCatalogResult> {
+  const q = normalizeSearchQuery(filters.q);
+  return searchCatalog({
+    q: q || undefined,
+    wear: isValidWearContext(filters.wear) ? filters.wear : undefined,
+    origin: isValidOriginFilter(filters.origin) ? filters.origin : undefined,
+    price: isValidPriceTier(filters.price) ? filters.price : undefined,
+    dupe: filters.dupe ? 'any' : undefined,
+  });
+}
+
+export async function searchCatalogAutocomplete(
+  rawQuery: string,
+  limit = 8,
+): Promise<CatalogAutocompleteItem[]> {
+  const q = normalizeSearchQuery(rawQuery);
+  if (!q) return [];
+
+  const parsedLimit = Number.isFinite(limit) ? Math.trunc(limit) : 8;
+  const clampedLimit = Math.min(12, Math.max(1, parsedLimit));
+  const db = getDb();
+
+  const rows = await db
+    .select({
+      id: fragrances.id,
+      slug: fragrances.slug,
+      name: fragrances.name,
+      aliases: fragrances.aliases,
+      concentration: fragrances.concentration,
+      priceTier: fragrances.priceTier,
+      imageUrl: fragrances.imageUrl,
+      imageFraming: fragrances.imageFraming,
+      imageWidePad: fragrances.imageWidePad,
+      imageSoftBg: fragrances.imageSoftBg,
+      houseSlug: houses.slug,
+      houseName: houses.name,
+    })
+    .from(fragrances)
+    .innerJoin(houses, eq(fragrances.houseId, houses.id))
+    .where(and(publishedFragrancesWhere(), buildTrgmSearchPredicate(q)))
+    .orderBy(
+      desc(buildTrgmSearchScore(q)),
+      asc(fragrances.featuredOrder),
+      asc(fragrances.name),
+    )
+    .limit(clampedLimit);
+
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    houseName: row.houseName,
+    houseSlug: row.houseSlug,
+    concentration: row.concentration,
+    priceTier: row.priceTier,
+    imageUrl: row.imageUrl,
+    imageFraming: row.imageFraming,
+    imageWidePad: row.imageWidePad,
+    imageSoftBg: row.imageSoftBg,
+    matchedAlias: findMatchedAlias(q, row.aliases, row.name, row.houseName),
+  }));
 }
 
 export type LinkedFragranceSummary = {

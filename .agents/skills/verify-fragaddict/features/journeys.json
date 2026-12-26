@@ -34,6 +34,27 @@
           "fullPage": true
         }
       ]
+    },
+    {
+      "id": "catalog-search",
+      "title": "Typo-tolerant Catalog Search & Filters",
+      "ticket": "#17",
+      "doc": "features/catalog-search.md",
+      "spec": "tests/e2e/catalog-search.spec.ts",
+      "captures": [
+        { "name": "catalog-all", "path": "/catalog", "fullPage": true },
+        { "name": "catalog-typo-search", "path": "/catalog?q=kamrah", "fullPage": false },
+        {
+          "name": "catalog-composed-filters",
+          "path": "/catalog?origin=Middle+Eastern&price=%E2%82%B1%E2%82%B1&concentration=EDP&dupe=is-dupe",
+          "fullPage": false
+        },
+        {
+          "name": "catalog-empty-state",
+          "path": "/catalog?origin=Filipino+Artisan&concentration=Body+Mist",
+          "fullPage": false
+        }
+      ]
     }
   ]
 }
