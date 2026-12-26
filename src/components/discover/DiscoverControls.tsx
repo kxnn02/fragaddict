@@ -1,11 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Select } from '@base-ui/react/select';
 import { Toggle } from '@base-ui/react/toggle';
-import { CaretDown, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
-import { WEAR_CONTEXTS } from '@/domain/catalog';
+import { CaretDown, Check } from '@phosphor-icons/react';
+import { CatalogSearchAutocomplete } from '@/components/catalog/CatalogSearchAutocomplete';
+import {
+  WEAR_CONTEXTS,
+  isValidOriginFilter,
+  isValidPriceTier,
+  isValidWearContext,
+} from '@/domain/catalog';
+import { buildCatalogHref } from '@/domain/catalog-search';
 
 const ORIGIN_OPTIONS = [
   { value: 'All', label: 'All Houses' },
@@ -69,33 +76,15 @@ export function DiscoverControls({
   totalCount,
 }: DiscoverControlsProps) {
   const router = useRouter();
-  const [query, setQuery] = useState(initialQuery);
-  const [prevInitialQuery, setPrevInitialQuery] = useState(initialQuery);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  if (initialQuery !== prevInitialQuery) {
-    setPrevInitialQuery(initialQuery);
-    setQuery(initialQuery);
-  }
 
   const wear = initialWear || 'All';
   const origin = initialOrigin || 'All';
   const price = initialPrice || 'All';
   const dupe = initialDupe;
 
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
-
   function navigateWith(overrides: Partial<FilterState>) {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
     const next: FilterState = {
-      q: overrides.q ?? query,
+      q: overrides.q ?? initialQuery,
       wear: overrides.wear ?? wear,
       origin: overrides.origin ?? origin,
       price: overrides.price ?? price,
@@ -104,52 +93,40 @@ export function DiscoverControls({
     router.replace(buildDiscoverHref(next), { scroll: false });
   }
 
-  function handleQueryChange(nextValue: string) {
-    setQuery(nextValue);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      router.replace(
-        buildDiscoverHref({ q: nextValue, wear, origin, price, dupe }),
-        { scroll: false },
-      );
-    }, 180);
+  function handleAutocompleteSubmit(submittedQuery: string) {
+    const href = buildCatalogHref({
+      q: submittedQuery || undefined,
+      wear: isValidWearContext(wear) ? wear : undefined,
+      origin: isValidOriginFilter(origin) ? origin : undefined,
+      price: isValidPriceTier(price) ? price : undefined,
+      dupe: dupe ? 'any' : undefined,
+    });
+    router.push(href);
   }
 
+  const catalogJumpHref = buildCatalogHref({
+    q: initialQuery || undefined,
+    wear: isValidWearContext(wear) ? wear : undefined,
+    origin: isValidOriginFilter(origin) ? origin : undefined,
+    price: isValidPriceTier(price) ? price : undefined,
+    dupe: dupe ? 'any' : undefined,
+  });
+
   const hasActiveFilters = Boolean(
-    query.trim() || wear !== 'All' || origin !== 'All' || price !== 'All' || dupe,
+    initialQuery.trim() || wear !== 'All' || origin !== 'All' || price !== 'All' || dupe,
   );
 
   const wearOptions = ['All', ...WEAR_CONTEXTS];
 
   return (
     <section className="discover-controls" aria-label="Search and filter catalog">
-      <div className="search-wrap">
-        <span className="search-icon" aria-hidden="true">
-          <MagnifyingGlass size={16} weight="light" />
-        </span>
-        <input
-          type="search"
-          className="search-input"
-          aria-label="Search catalog"
-          placeholder="Search House, Fragrance, or note…"
-          value={query}
-          onChange={(e) => handleQueryChange(e.target.value)}
-          autoComplete="off"
-        />
-        {query ? (
-          <button
-            type="button"
-            className="search-clear"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery('');
-              navigateWith({ q: '' });
-            }}
-          >
-            <X size={14} weight="light" />
-          </button>
-        ) : null}
-      </div>
+      <CatalogSearchAutocomplete
+        initialQuery={initialQuery}
+        onSubmitQuery={handleAutocompleteSubmit}
+        onClearQuery={() => {
+          if (initialQuery) navigateWith({ q: '' });
+        }}
+      />
 
       <div className="chip-scroll" role="group" aria-label="Tropical Wear Context filter">
         {wearOptions.map((ctx) => (
@@ -258,13 +235,15 @@ export function DiscoverControls({
               type="button"
               className="clear-filters-btn"
               onClick={() => {
-                setQuery('');
                 navigateWith({ q: '', wear: 'All', origin: 'All', price: 'All', dupe: false });
               }}
             >
               Clear all
             </button>
           ) : null}
+          <Link href={catalogJumpHref} className="catalog-jump-link">
+            All filters
+          </Link>
           <span className="results-meta">
             {resultCount} of {totalCount} Fragrances
           </span>

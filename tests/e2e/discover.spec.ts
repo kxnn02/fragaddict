@@ -125,12 +125,14 @@ test.describe('Discover (/)', () => {
     expect(filteredCount).toBeGreaterThan(0);
     expect(filteredCount).toBeLessThan(20);
 
-    const search = page.getByPlaceholder('Search House, Fragrance, or note…');
+    const search = page.getByRole('combobox', { name: 'Search catalog' });
     await search.fill('Aventus');
-    await expect(page).toHaveURL(/q=Aventus/);
+    await search.press('Enter');
+    await expect(page).toHaveURL(/\/catalog\?q=Aventus&dupe=any/);
     await expect(page.locator('[data-specimen-slug="creed-aventus"]')).toBeVisible();
 
     await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(page).toHaveURL('/catalog');
     await expect(page.locator('[data-specimen-slug]')).toHaveCount(20);
   });
 

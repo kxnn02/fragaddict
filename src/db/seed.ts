@@ -11,6 +11,10 @@ import {
   canonicalizeUuidPair,
   type ImageFraming,
 } from '@/domain/catalog';
+import {
+  STARTER_FRAGRANCE_ALIASES,
+  formatAliasesText,
+} from '@/domain/catalog-search';
 import { createDb, type AppDatabase } from './index';
 import { fragrances, houses, inspiredByLinks, similarityVotes } from './schema';
 
@@ -182,6 +186,8 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
     const featuredIdx = DISCOVER_FEATURED_ORDER.indexOf(frag.slug);
     const featuredOrder = featuredIdx === -1 ? 999 : featuredIdx;
     const asset = resolveBottleAsset(frag.slug, repoRoot);
+    const aliases = [...(STARTER_FRAGRANCE_ALIASES[frag.slug] ?? [])];
+    const aliasesText = formatAliasesText(aliases);
 
     const [row] = await targetDb
       .insert(fragrances)
@@ -189,7 +195,8 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
         slug: frag.slug,
         houseId,
         name: frag.name,
-        aliases: [],
+        aliases,
+        aliasesText,
         concentration: frag.concentration,
         launchYear: frag.launchYear,
         priceTier: frag.priceTier,
@@ -212,6 +219,8 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
         set: {
           houseId,
           name: frag.name,
+          aliases,
+          aliasesText,
           concentration: frag.concentration,
           launchYear: frag.launchYear,
           priceTier: frag.priceTier,
