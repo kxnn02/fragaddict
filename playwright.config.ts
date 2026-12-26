@@ -1,0 +1,61 @@
+import path from 'node:path';
+import dotenv from 'dotenv';
+import { defineConfig, devices } from '@playwright/test';
+
+dotenv.config({ path: path.resolve(__dirname, '.env.local') });
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const devDatabaseUrl = process.env.DATABASE_URL;
+
+if (!testDatabaseUrl) {
+  throw new Error('TEST_DATABASE_URL is required in .env.local or the environment for E2E tests.');
+}
+
+if (devDatabaseUrl && testDatabaseUrl === devDatabaseUrl) {
+  throw new Error('TEST_DATABASE_URL must point to an isolated test branch, not DATABASE_URL.');
+}
+
+const PORT = 3100;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  fullyParallel: false,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  workers: 1,
+  reporter: 'list',
+  globalSetup: './tests/e2e/global-setup.ts',
+  use: {
+    baseURL: BASE_URL,
+    trace: 'on-first-retry',
+  },
+  projects: [
+    {
+      name: 'mobile',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: 'desktop',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+  ],
+  webServer: {
+    command: `npm run start -- -p ${PORT}`,
+    url: BASE_URL,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: {
+      ...process.env,
+      DATABASE_URL: testDatabaseUrl,
+    },
+  },
+});

@@ -11,3 +11,47 @@ Default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-f
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+
+---
+
+## Repository Map
+
+- `src/config/brand.ts` — Centralized brand name/tagline (`BRAND`), single edit point for renaming (`#29`).
+- `src/domain/catalog.ts` — Canonical enums (`CONCENTRATIONS`, `PRICE_TIERS`, `HOUSE_ORIGIN_TIERS`, `WEAR_CONTEXTS`, `CATALOG_STATUSES`, `IMAGE_FRAMINGS`), accord colors, `DISCOVER_FEATURED_ORDER`, and `inferWearContextsFromProfile()`.
+- `src/db/index.ts` — `createDb()`, `getDb()`, `closeDb()` (`pg` Pool + Drizzle ORM).
+- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`).
+- `src/db/queries/catalog.ts` — `publishedFragrancesWhere()` and `getDiscoverCatalog()`.
+- `src/db/seed.ts` — Idempotent CLI + exported `seedCatalog(db)` loader reading `data/prototype-seed.json`.
+- `src/app/` — Next.js App Router routes (`/` Discover, `/recs`, `/copilot`, `/shelf`, `manifest.ts`, `globals.css`).
+- `src/components/shell/` — `AppShell` (RSC) + `NavLinks` (client island using `@phosphor-icons/react`).
+- `src/components/discover/` — `DiscoverControls` (client island using `@base-ui/react` `Select`/`Toggle`) + `CatalogSpecimenCard` (RSC).
+- `public/bottles/` — 12 valid non-zero, non-watermarked bottle images (excludes 0-byte `creed-aventus.jpg` and watermarked `rasasi-hawas-for-him.jpg`).
+- `public/icons/` — Gallery Monochrome PWA SVG/PNG icons.
+- `tests/unit/` — Vitest pure domain tests.
+- `tests/e2e/` — Playwright E2E suite + `global-setup.ts` seeding `TEST_DATABASE_URL`.
+- `prototype/` — Read-only visual parity reference (`styles.css`, `app.js`, `index.html`). Excluded from TS/ESLint.
+
+## Commands
+
+- `npm run typecheck` — `tsc --noEmit`
+- `npm run lint` — `eslint .`
+- `npm run test:unit` — `vitest run`
+- `npm run build` — `next build`
+- `npm run db:push` — `drizzle-kit push` (reads `DATABASE_URL` from `.env.local` or env override)
+- `npm run db:seed` — `tsx src/db/seed.ts` (idempotent starter seed)
+- `npm run test:e2e` — `playwright test` (boots production server on `:3100` against `TEST_DATABASE_URL`)
+
+## Database (Neon Postgres)
+
+- Project: `fragaddict` (`plain-silence-07364779`, `aws-ap-southeast-1`, Postgres 18, extensions `pg_trgm` + `vector` enabled on `main`).
+- Branches: `main` (base), `dev` (`DATABASE_URL`), `test` (`TEST_DATABASE_URL`).
+- Env vars in `.env.local` (gitignored, template in `.env.example`): `DATABASE_URL`, `TEST_DATABASE_URL`.
+
+## Cross-Ticket Contracts
+
+1. **Catalog visibility (`#14+`):** `fragrances` carries `status` (`published | pending | rejected | merged`), `aliases`, `submittedByCollectorId`, and `mergedIntoFragranceId`. Every public catalog, search, and Copilot query must apply `publishedFragrancesWhere()`.
+2. **Collector bridge (`#18 → #20`):** `collectors` uses nullable unique `authUserId` (Better Auth `user.id`), unique lowercase `handle`, and `role ('collector' | 'admin')`.
+3. **`/@[handle]` routing (`#18–#20`):** Routed via `next.config.ts` rewrites (`/@:handle` → `/collectors/:handle`) so Next.js never treats `@handle` as a Parallel Route slot.
+4. **Private-note isolation (`#18 → #27`):** Split query DTOs into `PublicShelfEntry` (omits `privateNote` in Drizzle `select`) vs `OwnerShelfEntry` (owner-authenticated edit sheets only).
+5. **Edge-only test seams (`#20`, `#23`, `#26`):** Auth test session (`#20`), local R2 storage stub (`#23`), and Vercel AI SDK mock LM + deterministic 768-dim embedder (`#26`).
+6. **Cutout blending:** Never add `transform`, `opacity < 1`, or `z-index` on a wrapper containing a `mix-blend-mode: multiply` bottle `<img>`.
