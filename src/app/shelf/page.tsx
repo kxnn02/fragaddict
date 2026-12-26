@@ -1,11 +1,33 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ArrowRight, MapPin } from '@phosphor-icons/react/ssr';
 import { listPublicCollectorsDirectory } from '@/db/queries/shelf';
+import { sanitizeCallbackUrl } from '@/domain/auth';
 import { formatCollectorHandle } from '@/domain/shelf';
+import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ShelfPage() {
+type ShelfPageProps = {
+  searchParams: Promise<{
+    next?: string | string[];
+  }>;
+};
+
+export default async function ShelfPage({ searchParams }: ShelfPageProps) {
+  const [params, viewer] = await Promise.all([searchParams, getViewerContext()]);
+
+  if (viewer.session) {
+    if (viewer.collector) {
+      const ownShelf = `/${formatCollectorHandle(viewer.collector.handle)}`;
+      const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
+      const safeNext = sanitizeCallbackUrl(rawNext, ownShelf);
+      const safePathname = safeNext.split('?')[0].split('#')[0];
+      redirect(safePathname === '/shelf' ? ownShelf : safeNext);
+    }
+    redirect('/onboarding');
+  }
+
   const collectors = await listPublicCollectorsDirectory();
 
   return (
@@ -14,12 +36,18 @@ export default async function ShelfPage() {
         <div className="placeholder-label">Collector Showcase · Public Shelves Live</div>
         <h1 className="placeholder-title">Your Shelf</h1>
         <p className="placeholder-body">
-          Personal account sign-in and private Shelf editing arrive in #20–#21. Until then, explore
-          seeded public Collector Shelves across Wall, Tray, and Spotlight modes without logging in.
+          Sign in or claim your unique @handle to build a personal Shelf across Wall, Tray, and
+          Spotlight modes. You can also explore public Collector Shelves below without an account.
         </p>
         <div className="shelf-directory-actions">
-          <Link href="/" className="btn-primary">
-            Browse the Catalog
+          <Link href="/login" className="btn-primary">
+            Sign in
+          </Link>
+          <Link href="/login?tab=register" className="btn-secondary">
+            Claim your @handle
+          </Link>
+          <Link href="/" className="shelf-browse-link">
+            Browse Catalog
           </Link>
         </div>
       </section>

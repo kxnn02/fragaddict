@@ -1,7 +1,10 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
+import { inArray, notInArray } from 'drizzle-orm';
 import { createDb } from '@/db';
+import { account, collectors, session, user, verification } from '@/db/schema';
 import { seedCatalog } from '@/db/seed';
+import { SEEDED_COLLECTOR_HANDLES } from '@/domain/auth';
 
 export default async function globalSetup() {
   dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
@@ -17,6 +20,19 @@ export default async function globalSetup() {
 
   const handle = createDb(testDatabaseUrl);
   try {
+    // Clean ephemeral auth/onboarding state while preserving seeded public collectors.
+    await handle.db.delete(session);
+    await handle.db.delete(account);
+    await handle.db.delete(verification);
+    await handle.db
+      .delete(collectors)
+      .where(notInArray(collectors.handle, [...SEEDED_COLLECTOR_HANDLES]));
+    await handle.db
+      .update(collectors)
+      .set({ authUserId: null })
+      .where(inArray(collectors.handle, [...SEEDED_COLLECTOR_HANDLES]));
+    await handle.db.delete(user);
+
     const first = await seedCatalog(handle.db);
     const second = await seedCatalog(handle.db);
 

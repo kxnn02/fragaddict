@@ -27,7 +27,13 @@ function isRouteActive(pathname: string, href: string): boolean {
     return pathname === '/' || pathname.startsWith('/catalog') || pathname.startsWith('/fragrances') || pathname.startsWith('/houses');
   }
   if (href === '/shelf') {
-    return pathname === '/shelf' || pathname.startsWith('/@') || pathname.startsWith('/collectors');
+    return (
+      pathname === '/shelf' ||
+      pathname === '/onboarding' ||
+      pathname.startsWith('/onboarding/') ||
+      pathname.startsWith('/@') ||
+      pathname.startsWith('/collectors')
+    );
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }

@@ -1,12 +1,16 @@
 import Link from 'next/link';
+import { CollectorNavActions } from '@/components/shell/CollectorNavActions';
 import { DesktopNavLinks, MobileNavLinks } from '@/components/shell/NavLinks';
 import { BRAND } from '@/config/brand';
+import { getViewerContext } from '@/lib/session';
 
 type AppShellProps = {
   children: React.ReactNode;
 };
 
-export function AppShell({ children }: AppShellProps) {
+export async function AppShell({ children }: AppShellProps) {
+  const { session, collector } = await getViewerContext();
+
   return (
     <div className="app-frame">
       <header className="site-header">
@@ -18,9 +22,10 @@ export function AppShell({ children }: AppShellProps) {
 
           <DesktopNavLinks />
 
-          <Link href="/shelf" className="header-shelf-link">
-            My Shelf
-          </Link>
+          <CollectorNavActions
+            signedIn={Boolean(session)}
+            handle={collector?.handle ?? null}
+          />
         </div>
       </header>
 
