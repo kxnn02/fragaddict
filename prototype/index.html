@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-finish="gallery">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FragAddict — PH Fragrance Catalog &amp; Collector Shelf (Prototype)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baskervville:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="proto-bar" role="region" aria-label="Prototype controls">
+    <div class="proto-bar-inner">
+      <div class="proto-meta">
+        <span class="proto-dot" aria-hidden="true"></span>
+        <span>3-Screen Prototype · 20 Verified PH/ME/Global Fragrances</span>
+      </div>
+      <div class="proto-controls">
+        <span class="proto-pill">Gallery Monochrome</span>
+        <button type="button" class="viewport-btn" id="toggle-frame-btn" aria-pressed="false" title="Preview 390px mobile PWA width on desktop">390px Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-frame" id="app-frame">
+    <header class="site-header">
+      <div class="header-inner">
+        <button type="button" class="brand-btn" data-nav="discover" aria-label="FragAddict Discover home">
+          <span class="brand-wordmark">FragAddict</span>
+          <span class="brand-tag">PH · Draft</span>
+        </button>
+
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <button type="button" class="dnav-link" data-nav="discover">Discover</button>
+          <button type="button" class="dnav-link" data-nav="recs">Recs</button>
+          <button type="button" class="dnav-link" data-nav="copilot">Copilot</button>
+          <button type="button" class="dnav-link" data-nav="shelf">Shelf</button>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="header-shelf-btn" data-nav="shelf">
+            <span class="header-handle" id="header-handle">@mikoscent</span>
+            <span class="header-count" id="header-shelf-count">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main" id="app-main" tabindex="-1">
+      <div class="loading-state">Loading verified Philippine catalog…</div>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" class="mnav-btn" data-nav="discover">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <span>Discover</span>
+      </button>
+      <button type="button" class="mnav-btn" data-nav="recs">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h11M4 17.5h14"/></svg>
+        <span>Recs</span>
+      </button>
+      <button type="button" class="mnav-btn" data-nav="copilot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/></svg>
+        <span>Copilot</span>
+      </button>
+      <button type="button" class="mnav-btn" data-nav="shelf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="16" rx="1"/><rect x="13.5" y="7" width="6.5" height="13" rx="1"/></svg>
+        <span>Shelf</span>
+      </button>
+    </nav>
+  </div>
+
+  <dialog class="sheet-dialog" id="shelf-sheet" aria-labelledby="shelf-sheet-title">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-house" id="shelf-sheet-house"></p>
+          <h2 class="sheet-title" id="shelf-sheet-title">Add to Shelf</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="shelf-sheet" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-group">
+          <span class="sheet-label">1. Shelf Status</span>
+          <div class="segmented-row" id="sheet-status-row">
+            <button type="button" class="seg-btn" data-status="Owned">Owned</button>
+            <button type="button" class="seg-btn" data-status="Wishlist">Wishlist</button>
+            <button type="button" class="seg-btn" data-status="Tried">Tried</button>
+          </div>
+        </div>
+        <div class="sheet-group">
+          <span class="sheet-label">2. Bottle Format</span>
+          <div class="segmented-row" id="sheet-format-row">
+            <button type="button" class="seg-btn" data-format="Full Bottle">Full Bottle</button>
+            <button type="button" class="seg-btn" data-format="Decant">Decant</button>
+            <button type="button" class="seg-btn" data-format="Sample">Sample</button>
+          </div>
+        </div>
+        <div class="sheet-group">
+          <label class="sheet-label" for="sheet-private-note">Private Note (never shown publicly or sent to Copilot)</label>
+          <textarea id="sheet-private-note" rows="2" placeholder="Optional — e.g., 2 sprays max for Makati MRT heat"></textarea>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn-ghost" id="sheet-remove-btn" hidden>Remove</button>
+        <button type="button" class="btn-primary" id="sheet-save-btn">Save to Shelf</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet-dialog spotlight-dialog" id="spotlight-modal" aria-labelledby="spotlight-title">
+    <div class="spotlight-shell" id="spotlight-content"></div>
+  </dialog>
+
+  <dialog class="sheet-dialog og-dialog" id="og-modal" aria-labelledby="og-modal-title">
+    <div class="sheet-panel og-panel">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="og-modal-title">Shareable Shelf Card Preview</h2>
+          <p class="sheet-sub">Simulated 1200×630 Open Graph preview for Reddit, Facebook &amp; Messenger</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="og-modal" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="og-stage" id="og-stage"></div>
+      <div class="sheet-foot">
+        <span class="og-url" id="og-url-text"></span>
+        <button type="button" class="btn-primary" id="og-copy-btn">Copy Profile Link</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
