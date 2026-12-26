@@ -15,8 +15,20 @@ import {
   STARTER_FRAGRANCE_ALIASES,
   formatAliasesText,
 } from '@/domain/catalog-search';
+import {
+  BOTTLE_FORMATS,
+  SHELF_STATUSES,
+  normalizeCollectorHandle,
+} from '@/domain/shelf';
 import { createDb, type AppDatabase } from './index';
-import { fragrances, houses, inspiredByLinks, similarityVotes } from './schema';
+import {
+  collectors,
+  fragrances,
+  houses,
+  inspiredByLinks,
+  shelfEntries,
+  similarityVotes,
+} from './schema';
 
 const SeedHouseSchema = z.object({
   slug: z.string().min(1),
@@ -67,11 +79,28 @@ const SeedSimilarityVoteSchema = z.object({
   rationale: z.string().min(1),
 });
 
+const SeedShelfEntrySchema = z.object({
+  fragranceSlug: z.string().min(1),
+  status: z.enum(SHELF_STATUSES),
+  bottleFormat: z.enum(BOTTLE_FORMATS),
+  personalRating: z.number().int().min(1).max(5).nullable(),
+  privateNote: z.string().nullable().optional(),
+});
+
+const SeedCollectorSchema = z.object({
+  handle: z.string().min(1),
+  displayName: z.string().min(1),
+  location: z.string().nullable().optional(),
+  bio: z.string().nullable().optional(),
+  shelfEntries: z.array(SeedShelfEntrySchema),
+});
+
 const PrototypeSeedSchema = z.object({
   houses: z.array(SeedHouseSchema),
   fragrances: z.array(SeedFragranceSchema),
   inspiredByLinks: z.array(SeedInspiredByLinkSchema),
   similarityVotes: z.array(SeedSimilarityVoteSchema),
+  sampleCollectors: z.array(SeedCollectorSchema),
 });
 
 // Intentionally excluded retailer-watermarked image (renders as typographic fallback).
@@ -136,6 +165,8 @@ export type SeedCounts = {
   fragrances: number;
   inspiredByLinks: number;
   similarityVotes: number;
+  collectors: number;
+  shelfEntries: number;
 };
 
 export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
@@ -295,6 +326,70 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
       });
   }
 
+  for (const collector of seed.sampleCollectors) {
+    const normalizedHandle = normalizeCollectorHandle(collector.handle);
+    const [collectorRow] = await targetDb
+      .insert(collectors)
+      .values({
+        handle: normalizedHandle,
+        role: 'collector',
+        displayName: collector.displayName,
+        location: collector.location ?? null,
+        bio: collector.bio ?? null,
+      })
+      .onConflictDoUpdate({
+        target: collectors.handle,
+        set: {
+          displayName: collector.displayName,
+          location: collector.location ?? null,
+          bio: collector.bio ?? null,
+          updatedAt: new Date(),
+        },
+      })
+      .returning({ id: collectors.id });
+
+    let ownedRank = 0;
+    for (let idx = 0; idx < collector.shelfEntries.length; idx += 1) {
+      const entry = collector.shelfEntries[idx];
+      const fragranceId = fragranceIdBySlug.get(entry.fragranceSlug);
+      if (!fragranceId) {
+        throw new Error(
+          `Missing fragrance "${entry.fragranceSlug}" for collector "${normalizedHandle}".`,
+        );
+      }
+
+      const isSignatureTray = entry.status === 'Owned' && ownedRank < 4;
+      if (entry.status === 'Owned') {
+        ownedRank += 1;
+      }
+
+      await targetDb
+        .insert(shelfEntries)
+        .values({
+          collectorId: collectorRow.id,
+          fragranceId,
+          status: entry.status,
+          bottleFormat: entry.bottleFormat,
+          personalRating: entry.personalRating,
+          privateNote: entry.privateNote ?? null,
+          displayOrder: idx,
+          isSignatureTray,
+        })
+        .onConflictDoUpdate({
+          target: [shelfEntries.collectorId, shelfEntries.fragranceId],
+          set: {
+            status: entry.status,
+            bottleFormat: entry.bottleFormat,
+            personalRating: entry.personalRating,
+            privateNote: entry.privateNote ?? null,
+            displayOrder: idx,
+            isSignatureTray,
+            updatedAt: new Date(),
+          },
+        });
+    }
+  }
+
   const [houseCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })
     .from(houses);
@@ -307,12 +402,20 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
   const [similarityCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })
     .from(similarityVotes);
+  const [collectorCount] = await targetDb
+    .select({ count: sql<number>`count(*)::int` })
+    .from(collectors);
+  const [shelfEntryCount] = await targetDb
+    .select({ count: sql<number>`count(*)::int` })
+    .from(shelfEntries);
 
   return {
     houses: houseCount.count,
     fragrances: fragranceCount.count,
     inspiredByLinks: linkCount.count,
     similarityVotes: similarityCount.count,
+    collectors: collectorCount.count,
+    shelfEntries: shelfEntryCount.count,
   };
 }
 
@@ -325,7 +428,7 @@ async function main() {
   try {
     const counts = await seedCatalog(handle.db);
     console.log(
-      `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links, ${counts.similarityVotes} similarity pairs`,
+      `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links, ${counts.similarityVotes} similarity pairs, ${counts.collectors} collectors, ${counts.shelfEntries} shelf entries`,
     );
   } finally {
     await handle.pool.end();

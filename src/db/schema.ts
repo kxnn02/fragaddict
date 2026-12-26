@@ -19,6 +19,7 @@ import type {
   PerformanceVsOriginal,
   PriceTier,
 } from '@/domain/catalog';
+import type { BottleFormat, CollectorRole, ShelfStatus } from '@/domain/shelf';
 
 export const houses = pgTable(
   'houses',
@@ -137,7 +138,61 @@ export const similarityVotes = pgTable(
   ],
 );
 
+export const collectors = pgTable(
+  'collectors',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    // Cross-ticket contract #2: nullable unique bridge to Better Auth user.id (#20).
+    authUserId: text('auth_user_id').unique(),
+    // Unique lowercase handle stored without leading '@'.
+    handle: text('handle').notNull().unique(),
+    role: text('role').$type<CollectorRole>().notNull().default('collector'),
+    displayName: text('display_name').notNull(),
+    location: text('location'),
+    bio: text('bio'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('collectors_role_idx').on(table.role)],
+);
+
+export const shelfEntries = pgTable(
+  'shelf_entries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    fragranceId: uuid('fragrance_id')
+      .notNull()
+      .references(() => fragrances.id, { onDelete: 'cascade' }),
+    status: text('status').$type<ShelfStatus>().notNull().default('Owned'),
+    bottleFormat: text('bottle_format').$type<BottleFormat>().notNull().default('Full Bottle'),
+    personalRating: integer('personal_rating'),
+    // Cross-ticket contract #4: NEVER select or serialize privateNote on public Shelf reads.
+    privateNote: text('private_note'),
+    displayOrder: integer('display_order').notNull().default(0),
+    isSignatureTray: boolean('is_signature_tray').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('shelf_entries_collector_fragrance_uidx').on(
+      table.collectorId,
+      table.fragranceId,
+    ),
+    index('shelf_entries_collector_status_order_idx').on(
+      table.collectorId,
+      table.status,
+      table.displayOrder,
+    ),
+    index('shelf_entries_fragrance_id_idx').on(table.fragranceId),
+  ],
+);
+
 export type HouseRow = typeof houses.$inferSelect;
 export type FragranceRow = typeof fragrances.$inferSelect;
 export type InspiredByLinkRow = typeof inspiredByLinks.$inferSelect;
 export type SimilarityVoteRow = typeof similarityVotes.$inferSelect;
+export type CollectorRow = typeof collectors.$inferSelect;
+export type ShelfEntryRow = typeof shelfEntries.$inferSelect;

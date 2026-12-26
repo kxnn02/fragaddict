@@ -7,10 +7,10 @@ Every row maps to a runnable journey entry in [`journeys.json`](./journeys.json)
 | `discover` | `/` | `#14` | [`discover.md`](./discover.md) | `tests/e2e/discover.spec.ts` | `discover-home`, `discover-dupes` |
 | `fragrance-house-detail` | `/fragrances/[slug]`, `/houses/[slug]` | `#16` | [`fragrance-house-detail.md`](./fragrance-house-detail.md) | `tests/e2e/fragrance-house-detail.spec.ts` | `fragrance-detail-photographed`, `fragrance-detail-typographic`, `house-detail` |
 | `catalog-search` | `/catalog`, `/api/catalog/search`, `/` Autocomplete | `#17` | [`catalog-search.md`](./catalog-search.md) | `tests/e2e/catalog-search.spec.ts` | `catalog-all`, `catalog-typo-search`, `catalog-composed-filters`, `catalog-empty-state` |
+| `collector-shelf` | `/@[handle]`, `/shelf` | `#18` | [`collector-shelf.md`](./collector-shelf.md) | `tests/e2e/collector-shelf.spec.ts` | `collector-shelf-wall`, `collector-shelf-wall-night`, `collector-shelf-tray`, `collector-shelf-spotlight` |
 
 ## Upcoming Slices (Append Here)
 
-- `#18` — `collector-shelf` (`/@[handle]` Wall / Tray / Spotlight + deterministic breakdown)
 - `#19` — `shelf-og-card` (`/@[handle]` `1200x630` `next/og` image)
 - `#20` — `auth-onboarding` (`/login`, `/shelf`, test auth seam)
 - `#21` — `shelf-writes` (`ResponsiveSheet` + private note isolation)

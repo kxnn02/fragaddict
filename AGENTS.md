@@ -4,6 +4,8 @@
 
 Issues and specs are tracked as GitHub Issues in `kxnn02/fragaddict` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+On Windows PowerShell, never pass Markdown containing backticks to `gh pr create`, `gh pr edit`, `gh issue create`, or `gh issue comment` inside a double-quoted here-string (`@"..."@`) or double-quoted string, because `` ` `` is PowerShell's escape character. Always pipe a single-quoted here-string (`@'...'@ | gh pr create --body-file -`) or pass `--body-file <utf8-file>`, then verify rendered text with `gh pr view <n> --json body`.
+
 ### Triage labels
 
 Default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
