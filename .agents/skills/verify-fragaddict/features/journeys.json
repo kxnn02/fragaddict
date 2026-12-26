@@ -55,6 +55,27 @@
           "fullPage": false
         }
       ]
+    },
+    {
+      "id": "collector-shelf",
+      "title": "Public Collector Shelf (Wall, Tray & Spotlight)",
+      "ticket": "#18",
+      "doc": "features/collector-shelf.md",
+      "spec": "tests/e2e/collector-shelf.spec.ts",
+      "captures": [
+        { "name": "collector-shelf-wall", "path": "/@mikoscent", "fullPage": true },
+        {
+          "name": "collector-shelf-wall-night",
+          "path": "/@jelo.fragcom?mode=wall&climate=night",
+          "fullPage": false
+        },
+        { "name": "collector-shelf-tray", "path": "/@jelo.fragcom?mode=tray", "fullPage": true },
+        {
+          "name": "collector-shelf-spotlight",
+          "path": "/@jelo.fragcom?mode=spotlight",
+          "fullPage": false
+        }
+      ]
     }
   ]
 }
