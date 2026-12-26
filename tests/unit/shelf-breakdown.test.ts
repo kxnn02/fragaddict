@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import type { HouseOriginTier, WearContext } from '@/domain/catalog';
+import type { HouseOriginTier, ImageFraming, WearContext } from '@/domain/catalog';
 import {
+  OG_CARD_HEIGHT,
+  OG_CARD_WIDTH,
+  buildCollectorOgImagePath,
   buildPublicShelfHref,
   computeOwnedShelfBreakdown,
   countShelfEntriesByStatus,
   formatCollectorHandle,
+  formatOgBottleFormatSummary,
   isValidCollectorHandle,
   normalizeCollectorHandle,
   parseBottleFormatFilter,
   parseShelfStatus,
   parseShelfViewMode,
   parseWallClimateFilter,
+  resolveSiteOriginFromHeaders,
+  selectOgShowcaseEntries,
+  truncateOgLabel,
   type BottleFormat,
   type PublicShelfEntry,
   type ShelfStatus,
@@ -28,6 +35,9 @@ function makeEntry(overrides: {
   bottleFormat: BottleFormat;
   accords: string[];
   inferredWearContexts: WearContext[];
+  isSignatureTray?: boolean;
+  imageUrl?: string | null;
+  imageFraming?: ImageFraming;
 }): PublicShelfEntry {
   return {
     id: overrides.id,
@@ -35,7 +45,7 @@ function makeEntry(overrides: {
     bottleFormat: overrides.bottleFormat,
     personalRating: 5,
     displayOrder: 0,
-    isSignatureTray: false,
+    isSignatureTray: overrides.isSignatureTray ?? false,
     pairedShelfSlugs: [],
     fragrance: {
       id: `frag-${overrides.id}`,
@@ -47,8 +57,8 @@ function makeEntry(overrides: {
       accords: overrides.accords,
       notes: { top: ['Bergamot'], heart: ['Sage'], base: ['Musk'] },
       description: 'Public editorial catalog description.',
-      imageUrl: null,
-      imageFraming: 'typographic',
+      imageUrl: overrides.imageUrl ?? null,
+      imageFraming: overrides.imageFraming ?? 'typographic',
       imageWidePad: false,
       imageSoftBg: false,
       inferredWearContexts: overrides.inferredWearContexts,
@@ -338,5 +348,231 @@ describe('Deterministic Owned Shelf breakdown', () => {
     const breakdown = computeOwnedShelfBreakdown(entries);
     expect(breakdown.wearContextGaps).toEqual([]);
     expect(breakdown.lightestWearContext).toBe('Night Out / Date');
+  });
+});
+
+describe('Shelf Open Graph card helpers', () => {
+  const baseMeta = {
+    houseId: 'h-1',
+    houseSlug: 'house-one',
+    houseName: 'House One',
+    originTier: 'Filipino Artisan' as const,
+    accords: ['Citrus', 'Woody'],
+    inferredWearContexts: ['Commute / Heat'] as WearContext[],
+  };
+
+  it('exports exact 1200x630 dimensions and builds canonical /@[handle] OG image paths', () => {
+    expect(OG_CARD_WIDTH).toBe(1200);
+    expect(OG_CARD_HEIGHT).toBe(630);
+    expect(buildCollectorOgImagePath('@MikoScent')).toBe('/@mikoscent/opengraph-image');
+    expect(buildCollectorOgImagePath('jelo.fragcom')).toBe('/@jelo.fragcom/opengraph-image');
+  });
+
+  it('promotes unrepresented Decant and Sample into trailing typographic Full Bottle slots without displacing slot 0 or photos', () => {
+    const entries: PublicShelfEntry[] = [
+      makeEntry({
+        ...baseMeta,
+        id: 'slot-0',
+        slug: 'chanel',
+        name: 'Bleu de Chanel',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: null,
+        imageFraming: 'typographic',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: 'slot-1',
+        slug: 'armaf',
+        name: 'Club de Nuit',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: '/bottles/armaf-club-de-nuit-intense-man-edt.jpg',
+        imageFraming: 'cutout',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: 'slot-2',
+        slug: 'debonair',
+        name: 'Debonair',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: null,
+        imageFraming: 'typographic',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: 'slot-3',
+        slug: 'hawas',
+        name: 'Hawas',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: null,
+        imageFraming: 'typographic',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: 'decant-1',
+        slug: 'aventus',
+        name: 'Aventus',
+        status: 'Owned',
+        bottleFormat: 'Decant',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: 'sample-1',
+        slug: 'smoky-gourmand',
+        name: 'Smoky Gourmand',
+        status: 'Owned',
+        bottleFormat: 'Sample',
+      }),
+    ];
+
+    const showcase = selectOgShowcaseEntries(entries, 4);
+    expect(showcase.map((item) => item.fragrance.slug)).toEqual([
+      'chanel',
+      'armaf',
+      'smoky-gourmand',
+      'aventus',
+    ]);
+  });
+
+  it('keeps all 4 signature entries when Owned has only Full Bottles, and handles small/empty Shelves', () => {
+    const fullOnly: PublicShelfEntry[] = [
+      makeEntry({
+        ...baseMeta,
+        id: '1',
+        slug: 'khamrah',
+        name: 'Khamrah',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: '/bottles/lattafa-khamrah.jpg',
+        imageFraming: 'cutout',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: '2',
+        slug: 'liquid-brun',
+        name: 'Liquid Brun',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: '/bottles/french-avenue-liquid-brun.jpg',
+        imageFraming: 'cutout',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: '3',
+        slug: 'snoi',
+        name: 'SNOI',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: '/bottles/afnan-supremacy-not-only-intense.jpg',
+        imageFraming: 'cutout',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: '4',
+        slug: 'yosi-break',
+        name: 'Yosi Break',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+        isSignatureTray: true,
+        imageUrl: null,
+        imageFraming: 'typographic',
+      }),
+      makeEntry({
+        ...baseMeta,
+        id: '5',
+        slug: 'extra',
+        name: 'Extra',
+        status: 'Owned',
+        bottleFormat: 'Full Bottle',
+      }),
+    ];
+
+    expect(selectOgShowcaseEntries(fullOnly, 4).map((e) => e.fragrance.slug)).toEqual([
+      'khamrah',
+      'liquid-brun',
+      'snoi',
+      'yosi-break',
+    ]);
+
+    const shortList = fullOnly.slice(0, 2);
+    expect(selectOgShowcaseEntries(shortList, 4)).toHaveLength(2);
+
+    const wishlistFallback = [
+      makeEntry({
+        ...baseMeta,
+        id: 'w-1',
+        slug: 'wish',
+        name: 'Wishlist Pick',
+        status: 'Wishlist',
+        bottleFormat: 'Full Bottle',
+      }),
+    ];
+    expect(selectOgShowcaseEntries(wishlistFallback, 4).map((e) => e.fragrance.slug)).toEqual([
+      'wish',
+    ]);
+
+    expect(selectOgShowcaseEntries([], 4)).toEqual([]);
+  });
+
+  it('formats Bottle Format summaries cleanly for mixed, single, and empty counts', () => {
+    expect(
+      formatOgBottleFormatSummary({ 'Full Bottle': 4, Decant: 1, Sample: 1 }),
+    ).toBe('4 Full Bottle · 1 Decant · 1 Sample');
+    expect(
+      formatOgBottleFormatSummary({ 'Full Bottle': 7, Decant: 0, Sample: 0 }),
+    ).toBe('7 Full Bottle');
+    expect(
+      formatOgBottleFormatSummary({ 'Full Bottle': 0, Decant: 0, Sample: 0 }),
+    ).toBe('No bottles yet');
+  });
+
+  it('truncates long labels cleanly on word boundaries when past threshold', () => {
+    expect(truncateOgLabel('Short', 10)).toBe('Short');
+    expect(truncateOgLabel('ExactTenCh', 10)).toBe('ExactTenCh');
+    expect(truncateOgLabel('  Club   de   Nuit  Intense  Man  ', 18)).toBe('Club de Nuit…');
+    expect(truncateOgLabel('Supercalifragilistic', 10)).toBe('Supercali…');
+  });
+
+  it('resolves site origin from configured URL, forwarded headers, host header, or fallback port', () => {
+    expect(
+      resolveSiteOriginFromHeaders(
+        new Headers({ host: '127.0.0.1:3100' }),
+        'https://fragaddict.ph/shelf',
+        '3100',
+      ),
+    ).toBe('https://fragaddict.ph');
+
+    expect(
+      resolveSiteOriginFromHeaders(
+        new Headers({
+          'x-forwarded-proto': 'https',
+          'x-forwarded-host': 'preview.fragaddict.ph, proxy.internal',
+          host: '127.0.0.1:3000',
+        }),
+        '',
+      ),
+    ).toBe('https://preview.fragaddict.ph');
+
+    expect(
+      resolveSiteOriginFromHeaders(new Headers({ host: '127.0.0.1:3100' })),
+    ).toBe('http://127.0.0.1:3100');
+
+    expect(
+      resolveSiteOriginFromHeaders(new Headers({ host: 'fragaddict.ph' })),
+    ).toBe('https://fragaddict.ph');
+
+    expect(resolveSiteOriginFromHeaders(new Headers(), 'not-a-url', '3101')).toBe(
+      'http://localhost:3101',
+    );
   });
 });

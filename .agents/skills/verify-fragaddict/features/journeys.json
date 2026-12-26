@@ -76,6 +76,17 @@
           "fullPage": false
         }
       ]
+    },
+    {
+      "id": "shelf-og-card",
+      "title": "Dynamic 1200x630 Shelf Open Graph Share Card",
+      "ticket": "#19",
+      "doc": "features/shelf-og-card.md",
+      "spec": "tests/e2e/shelf-og-card.spec.ts",
+      "captures": [
+        { "name": "shelf-og-mikoscent", "path": "/@mikoscent", "fullPage": false },
+        { "name": "shelf-og-jelo", "path": "/@jelo.fragcom", "fullPage": false }
+      ]
     }
   ]
 }

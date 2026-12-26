@@ -1,0 +1,10 @@
+Vendored static TTF fonts for offline next/og (Satori) Open Graph card rendering.
+
+Fonts included:
+- Baskervville (Regular 400) — SIL Open Font License 1.1
+  Source: https://fonts.google.com/specimen/Baskervville
+- Hanken Grotesk (Regular 400, Medium 500, SemiBold 600, Bold 700) — SIL Open Font License 1.1
+  Source: https://fonts.google.com/specimen/Hanken+Grotesk
+
+These font files are licensed under the SIL Open Font License, Version 1.1
+(https://openfontlicense.org).
