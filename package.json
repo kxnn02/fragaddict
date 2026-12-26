@@ -11,7 +11,8 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify": "node .agents/skills/verify-fragaddict/scripts/verify.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
