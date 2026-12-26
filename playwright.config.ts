@@ -56,6 +56,13 @@ export default defineConfig({
     env: {
       ...process.env,
       DATABASE_URL: testDatabaseUrl,
+      BETTER_AUTH_SECRET:
+        process.env.BETTER_AUTH_SECRET ||
+        'fragaddict-e2e-test-secret-do-not-use-in-production-32bytes',
+      BETTER_AUTH_URL: BASE_URL,
+      FRAGADDICT_TEST_AUTH_ENABLED: '1',
+      FRAGADDICT_TEST_AUTH_SECRET:
+        process.env.FRAGADDICT_TEST_AUTH_SECRET || 'fragaddict-e2e-seam-secret',
     },
   },
 });

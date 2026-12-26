@@ -75,6 +75,10 @@ When a new vertical slice lands (`#16`–`#27`), extend the journey map without 
    ```
 4. Add `tests/e2e/<journey-id>.spec.ts` and run `npm run verify -- --journey <journey-id>`.
 
+## Test-Mode Auth Seam (`#20+`)
+
+Authenticated Playwright specs (`#20`–`#27`) sign in as `collector` or `admin` users via `POST /api/test/auth/session` (and clean up via `DELETE /api/test/auth/session`) without calling external OAuth providers. The route is hard-disabled (`404`) unless `FRAGADDICT_TEST_AUTH_ENABLED="1"` and `VERCEL_ENV !== "production"`, and requires `x-test-auth-secret` when `FRAGADDICT_TEST_AUTH_SECRET` is configured (wired automatically by `playwright.config.ts`). See [`features/auth-onboarding.md`](./features/auth-onboarding.md) for the request/cleanup contract and `src/lib/session.ts` for the unified server session helpers.
+
 ## Periodic Drift Audit Checklist (Slices 1, 2, 3)
 
 1. Run `npm run verify` across all registered journeys in `features/journeys.json`.

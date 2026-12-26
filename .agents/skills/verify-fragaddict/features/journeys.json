@@ -87,6 +87,18 @@
         { "name": "shelf-og-mikoscent", "path": "/@mikoscent", "fullPage": false },
         { "name": "shelf-og-jelo", "path": "/@jelo.fragcom", "fullPage": false }
       ]
+    },
+    {
+      "id": "auth-onboarding",
+      "title": "Better Auth, @handle Onboarding & /login",
+      "ticket": "#20",
+      "doc": "features/auth-onboarding.md",
+      "spec": "tests/e2e/auth-onboarding.spec.ts",
+      "captures": [
+        { "name": "auth-login", "path": "/login", "fullPage": false },
+        { "name": "auth-login-register", "path": "/login?tab=register", "fullPage": false },
+        { "name": "auth-shelf-signed-out", "path": "/shelf", "fullPage": false }
+      ]
     }
   ]
 }
