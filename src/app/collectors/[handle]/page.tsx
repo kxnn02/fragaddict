@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { CollectorShelfClient } from '@/components/shelf/CollectorShelfClient';
 import { OwnedShelfBreakdown } from '@/components/shelf/OwnedShelfBreakdown';
 import { BRAND } from '@/config/brand';
-import { getPublicCollectorShelf } from '@/db/queries/shelf';
+import { getOwnerShelfPrivateNotes, getPublicCollectorShelf } from '@/db/queries/shelf';
 import { truncateMetaDescription } from '@/domain/catalog';
 import {
   OG_CARD_HEIGHT,
@@ -18,6 +18,7 @@ import {
   parseWallClimateFilter,
   resolveSiteOriginFromHeaders,
 } from '@/domain/shelf';
+import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,12 +113,22 @@ export default async function CollectorShelfPage({
   params,
   searchParams,
 }: CollectorShelfPageProps) {
-  const [{ handle }, query] = await Promise.all([params, searchParams]);
+  const [{ handle }, query, viewer] = await Promise.all([
+    params,
+    searchParams,
+    getViewerContext(),
+  ]);
   const shelf = await loadCollectorShelf(handle);
 
   if (!shelf) {
     notFound();
   }
+
+  // Cross-ticket contract #4: fetch privateNote strictly for the verified owner.
+  const isOwner = Boolean(viewer.collector && viewer.collector.id === shelf.collector.id);
+  const ownerPrivateNotes = isOwner
+    ? await getOwnerShelfPrivateNotes(viewer.collector!.id)
+    : undefined;
 
   const initialMode = parseShelfViewMode(firstParam(query.mode));
   const initialTab = parseShelfStatus(firstParam(query.tab));
@@ -138,6 +149,8 @@ export default async function CollectorShelfPage({
         initialFormat={initialFormat}
         initialClimate={initialClimate}
         initialEntrySlug={initialEntrySlug}
+        isOwner={isOwner}
+        ownerPrivateNotes={ownerPrivateNotes}
       />
 
       <OwnedShelfBreakdown

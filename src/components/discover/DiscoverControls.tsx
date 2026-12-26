@@ -161,7 +161,7 @@ export function DiscoverControls({
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Positioner sideOffset={4} align="start">
+              <Select.Positioner className="facet-select-positioner" sideOffset={4} align="start">
                 <Select.Popup className="facet-select-popup">
                   <Select.List>
                     {ORIGIN_OPTIONS.map((opt) => (
@@ -199,7 +199,7 @@ export function DiscoverControls({
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Positioner sideOffset={4} align="start">
+              <Select.Positioner className="facet-select-positioner" sideOffset={4} align="start">
                 <Select.Popup className="facet-select-popup">
                   <Select.List>
                     {PRICE_OPTIONS.map((opt) => (

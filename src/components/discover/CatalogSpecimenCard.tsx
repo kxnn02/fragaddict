@@ -3,13 +3,18 @@ import {
   SpecimenPlinth,
   isTypographicSpecimen,
 } from '@/components/discover/SpecimenPlinth';
+import { QuickShelfButton } from '@/components/shelf/CatalogShelfQuickAdd';
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 
 type CatalogSpecimenCardProps = {
   item: DiscoverSpecimen;
+  enableQuickShelf?: boolean;
 };
 
-export function CatalogSpecimenCard({ item }: CatalogSpecimenCardProps) {
+export function CatalogSpecimenCard({
+  item,
+  enableQuickShelf = false,
+}: CatalogSpecimenCardProps) {
   const isTypographic = isTypographicSpecimen(item);
 
   let dupeLine: string | null = null;
@@ -44,6 +49,16 @@ export function CatalogSpecimenCard({ item }: CatalogSpecimenCardProps) {
           </div>
         </div>
       </Link>
+      {enableQuickShelf ? (
+        <QuickShelfButton
+          fragrance={{
+            id: item.id,
+            slug: item.slug,
+            name: item.name,
+            houseName: item.house.name,
+          }}
+        />
+      ) : null}
     </article>
   );
 }

@@ -1,15 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Tabs } from '@base-ui/react/tabs';
 import { Toast } from '@base-ui/react/toast';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
+  LockSimple,
+  PencilSimple,
+  Plus,
   ShareNetwork,
-  X,
 } from '@phosphor-icons/react';
 import { ShelfArtifact } from '@/components/shelf/ShelfArtifact';
 import { getFlatTopNotes } from '@/domain/catalog';
@@ -18,10 +22,13 @@ import {
   SHELF_STATUSES,
   WALL_CLIMATE_OPTIONS,
   buildPublicShelfHref,
+  computeOwnedShelfBreakdown,
+  countShelfEntriesByStatus,
   formatCollectorHandle,
   getWallMood,
   type BottleFormat,
   type OwnedShelfBreakdown,
+  type OwnerShelfEntryDetail,
   type PublicCollectorProfile,
   type PublicShelfEntry,
   type ShelfStatus,
@@ -29,6 +36,12 @@ import {
   type ShelfViewMode,
   type WallClimateFilter,
 } from '@/domain/shelf';
+
+const LazyShelfEntrySheet = dynamic(
+  () =>
+    import('@/components/shelf/ShelfEntrySheet').then((mod) => mod.ShelfEntrySheet),
+  { ssr: false },
+);
 
 type CollectorShelfClientProps = {
   collector: PublicCollectorProfile;
@@ -40,6 +53,8 @@ type CollectorShelfClientProps = {
   initialFormat: BottleFormat | 'All';
   initialClimate: WallClimateFilter;
   initialEntrySlug: string | null;
+  isOwner?: boolean;
+  ownerPrivateNotes?: Record<string, string>;
 };
 
 type FormatFilter = BottleFormat | 'All';
@@ -62,55 +77,45 @@ function formatCaptionLabel(entry: PublicShelfEntry): string {
   return `${entry.fragrance.house.name} · ${entry.fragrance.name}`;
 }
 
-function ShelfToastViewport() {
-  const { toasts } = Toast.useToastManager();
-
-  return (
-    <Toast.Portal>
-      <Toast.Viewport className="shelf-toast-viewport" aria-label="Notifications">
-        {toasts.map((toast) => (
-          <Toast.Root key={toast.id} toast={toast} className="shelf-toast-root">
-            <Toast.Content className="shelf-toast-content">
-              <div className="shelf-toast-text">
-                {toast.title ? (
-                  <Toast.Title className="shelf-toast-title">{toast.title}</Toast.Title>
-                ) : null}
-                {toast.description ? (
-                  <Toast.Description className="shelf-toast-description">
-                    {toast.description}
-                  </Toast.Description>
-                ) : null}
-              </div>
-              <Toast.Close className="shelf-toast-close" aria-label="Dismiss notification">
-                <X size={14} weight="light" aria-hidden="true" />
-              </Toast.Close>
-            </Toast.Content>
-          </Toast.Root>
-        ))}
-      </Toast.Viewport>
-    </Toast.Portal>
-  );
-}
-
-function CollectorShelfInner({
+export function CollectorShelfClient({
   collector,
   entries,
-  counts,
-  breakdown,
   initialMode,
   initialTab,
   initialFormat,
   initialClimate,
   initialEntrySlug,
+  isOwner = false,
+  ownerPrivateNotes,
 }: CollectorShelfClientProps) {
+  const router = useRouter();
   const toastManager = Toast.useToastManager();
+  const [prevEntriesProp, setPrevEntriesProp] = useState<PublicShelfEntry[]>(entries);
+  const [localEntries, setLocalEntries] = useState<PublicShelfEntry[]>(entries);
+  const [prevNotesProp, setPrevNotesProp] = useState<Record<string, string> | undefined>(
+    ownerPrivateNotes,
+  );
+  const [localPrivateNotes, setLocalPrivateNotes] = useState<Record<string, string>>(
+    () => (isOwner && ownerPrivateNotes ? ownerPrivateNotes : {}),
+  );
   const [activeTab, setActiveTab] = useState<ShelfStatus>(initialTab);
   const [activeMode, setActiveMode] = useState<ShelfViewMode>(initialMode);
   const [formatFilter, setFormatFilter] = useState<FormatFilter>(initialFormat);
   const [climateFilter, setClimateFilter] = useState<WallClimateFilter>(initialClimate);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialEntrySlug);
+  const [editingEntry, setEditingEntry] = useState<PublicShelfEntry | null>(null);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [justCopied, setJustCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  if (prevEntriesProp !== entries) {
+    setPrevEntriesProp(entries);
+    setLocalEntries(entries);
+  }
+  if (prevNotesProp !== ownerPrivateNotes) {
+    setPrevNotesProp(ownerPrivateNotes);
+    setLocalPrivateNotes(isOwner && ownerPrivateNotes ? ownerPrivateNotes : {});
+  }
 
   useEffect(() => {
     return () => {
@@ -120,13 +125,22 @@ function CollectorShelfInner({
 
   const displayHandle = formatCollectorHandle(collector.handle);
 
+  const liveCounts = useMemo(
+    () => countShelfEntriesByStatus(localEntries),
+    [localEntries],
+  );
+  const liveBreakdown = useMemo(
+    () => computeOwnedShelfBreakdown(localEntries),
+    [localEntries],
+  );
+
   const entryBySlug = useMemo(() => {
     const map = new Map<string, PublicShelfEntry>();
-    for (const entry of entries) {
+    for (const entry of localEntries) {
       map.set(entry.fragrance.slug, entry);
     }
     return map;
-  }, [entries]);
+  }, [localEntries]);
 
   function syncUrl(next: {
     mode?: ShelfViewMode;
@@ -217,8 +231,84 @@ function CollectorShelfInner({
     });
   }
 
+  function openEditSheet(entry: PublicShelfEntry) {
+    if (!isOwner) return;
+    setEditingEntry(entry);
+    setEditSheetOpen(true);
+  }
+
+  function handleEntrySaved(saved: OwnerShelfEntryDetail) {
+    const updatedTarget = localEntries.find(
+      (item) => item.fragrance.id === saved.fragranceId,
+    );
+
+    setLocalEntries((prev) =>
+      prev.map((item) =>
+        item.fragrance.id === saved.fragranceId
+          ? {
+              ...item,
+              status: saved.status,
+              bottleFormat: saved.bottleFormat,
+              personalRating: saved.personalRating,
+              isSignatureTray: saved.isSignatureTray,
+              displayOrder: saved.displayOrder,
+            }
+          : item,
+      ),
+    );
+
+    setLocalPrivateNotes((prev) => {
+      const next = { ...prev };
+      if (saved.privateNote && saved.privateNote.trim().length > 0) {
+        next[saved.id] = saved.privateNote;
+      } else {
+        delete next[saved.id];
+      }
+      return next;
+    });
+
+    const nextFormat =
+      formatFilter !== 'All' && formatFilter !== saved.bottleFormat
+        ? 'All'
+        : formatFilter;
+    const nextSlug = updatedTarget?.fragrance.slug ?? selectedSlug;
+
+    setActiveTab(saved.status);
+    setFormatFilter(nextFormat);
+    setSelectedSlug(nextSlug);
+    syncUrl({
+      tab: saved.status,
+      format: nextFormat,
+      entry: nextSlug,
+    });
+    router.refresh();
+  }
+
+  function handleEntryRemoved(fragranceId: string) {
+    const removed = localEntries.find((item) => item.fragrance.id === fragranceId);
+
+    setLocalEntries((prev) =>
+      prev.filter((item) => item.fragrance.id !== fragranceId),
+    );
+
+    if (removed) {
+      setLocalPrivateNotes((prev) => {
+        if (!(removed.id in prev)) return prev;
+        const next = { ...prev };
+        delete next[removed.id];
+        return next;
+      });
+      if (selectedSlug === removed.fragrance.slug) {
+        setSelectedSlug(null);
+        syncUrl({ entry: null });
+      }
+    }
+
+    router.refresh();
+  }
+
   function renderPanelContent(tab: ShelfStatus) {
-    const tabEntries = entries.filter((entry) => entry.status === tab);
+    const tabEntries = localEntries.filter((entry) => entry.status === tab);
     const filteredEntries =
       formatFilter === 'All'
         ? tabEntries
@@ -397,7 +487,7 @@ function CollectorShelfInner({
           ? signatureCandidates.slice(0, 4)
           : filteredEntries.slice(0, 4);
 
-      const tickColors = breakdown.dominantAccords
+      const tickColors = liveBreakdown.dominantAccords
         .slice(0, 4)
         .map((item) => item.color);
       while (tickColors.length < 4) {
@@ -405,7 +495,7 @@ function CollectorShelfInner({
       }
 
       const wearCountFor = (context: string) =>
-        breakdown.wearContextCoverage.find((item) => item.context === context)?.count ?? 0;
+        liveBreakdown.wearContextCoverage.find((item) => item.context === context)?.count ?? 0;
       const heatCount = wearCountFor('Commute / Heat');
       const officeCount = wearCountFor('Aircon / Office');
       const nightCount = wearCountFor('Night Out / Date');
@@ -509,12 +599,12 @@ function CollectorShelfInner({
             <div className="archive-head">
               <strong>Full Archive</strong>
               <span className="tabular">
-                · Owned {counts.Owned} · Wishlist {counts.Wishlist} · Tried {counts.Tried}
+                · Owned {liveCounts.Owned} · Wishlist {liveCounts.Wishlist} · Tried {liveCounts.Tried}
               </span>
             </div>
 
             <div className="archive-rail">
-              {entries.map((entry) => (
+              {localEntries.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
@@ -557,9 +647,10 @@ function CollectorShelfInner({
     const activeEntry = filteredEntries[activeIndex] ?? filteredEntries[0];
     const heroAura =
       activeEntry.fragrance.accords.length > 0
-        ? breakdown.dominantAccords.find((a) => a.accord === activeEntry.fragrance.accords[0])
+        ? liveBreakdown.dominantAccords.find((a) => a.accord === activeEntry.fragrance.accords[0])
             ?.color ?? '#9B8566'
         : '#9B8566';
+    const activePrivateNote = isOwner ? (localPrivateNotes[activeEntry.id] ?? null) : null;
     const topNotes = getFlatTopNotes(activeEntry.fragrance.notes, 4).join(' · ');
     const pairedEntries = activeEntry.pairedShelfSlugs
       .map((slug) => entryBySlug.get(slug))
@@ -614,6 +705,16 @@ function CollectorShelfInner({
               {topNotes ? <span className="c-quote-notes-line">Notes: {topNotes}</span> : null}
             </blockquote>
 
+            {activePrivateNote ? (
+              <div className="c-private-note" data-owner-private-note="true">
+                <div className="c-private-note-head">
+                  <LockSimple size={12} weight="light" aria-hidden="true" />
+                  <span>Private note · only you</span>
+                </div>
+                <p className="c-private-note-text">{activePrivateNote}</p>
+              </div>
+            ) : null}
+
             {pairedEntries.length > 0 ? (
               <div className="paired-strip">
                 <span>Dupe pair on this Shelf:</span>
@@ -651,6 +752,16 @@ function CollectorShelfInner({
                   <ArrowRight size={14} weight="light" aria-hidden="true" />
                 </button>
               </div>
+              {isOwner ? (
+                <button
+                  type="button"
+                  className="btn-secondary c-edit-btn"
+                  onClick={() => openEditSheet(activeEntry)}
+                >
+                  <PencilSimple size={14} weight="light" aria-hidden="true" />
+                  <span>Edit Entry</span>
+                </button>
+              ) : null}
               <Link
                 href={`/fragrances/${activeEntry.fragrance.slug}`}
                 className="btn-primary"
@@ -736,8 +847,14 @@ function CollectorShelfInner({
 
           <div className="shelf-top-right">
             <span className="shelf-counts-inline tabular">
-              {counts.Owned} Owned · {counts.Wishlist} Wishlist · {counts.Tried} Tried
+              {liveCounts.Owned} Owned · {liveCounts.Wishlist} Wishlist · {liveCounts.Tried} Tried
             </span>
+            {isOwner ? (
+              <Link href="/catalog" className="share-pill-btn shelf-add-link" prefetch={false}>
+                <Plus size={13} weight="bold" aria-hidden="true" />
+                <span>Add</span>
+              </Link>
+            ) : null}
             <button
               type="button"
               className="share-pill-btn"
@@ -757,7 +874,7 @@ function CollectorShelfInner({
           <Tabs.List className="pill-tabs" aria-label="Shelf status">
             {SHELF_STATUSES.map((status) => (
               <Tabs.Tab key={status} value={status} className="pill-tab">
-                {status} <span className="pill-tab-count tabular">{counts[status]}</span>
+                {status} <span className="pill-tab-count tabular">{liveCounts[status]}</span>
               </Tabs.Tab>
             ))}
           </Tabs.List>
@@ -799,15 +916,30 @@ function CollectorShelfInner({
           {renderPanelContent(status)}
         </Tabs.Panel>
       ))}
-    </Tabs.Root>
-  );
-}
 
-export function CollectorShelfClient(props: CollectorShelfClientProps) {
-  return (
-    <Toast.Provider timeout={3200} limit={2}>
-      <CollectorShelfInner {...props} />
-      <ShelfToastViewport />
-    </Toast.Provider>
+      {isOwner && editingEntry ? (
+        <LazyShelfEntrySheet
+          open={editSheetOpen}
+          onOpenChange={setEditSheetOpen}
+          fragrance={{
+            id: editingEntry.fragrance.id,
+            slug: editingEntry.fragrance.slug,
+            name: editingEntry.fragrance.name,
+            houseName: editingEntry.fragrance.house.name,
+          }}
+          existingEntry={{
+            id: editingEntry.id,
+            fragranceId: editingEntry.fragrance.id,
+            status: editingEntry.status,
+            bottleFormat: editingEntry.bottleFormat,
+            personalRating: editingEntry.personalRating,
+          }}
+          initialPrivateNote={localPrivateNotes[editingEntry.id] ?? null}
+          initialPrivateNoteLoaded
+          onSaved={handleEntrySaved}
+          onRemoved={handleEntryRemoved}
+        />
+      ) : null}
+    </Tabs.Root>
   );
 }

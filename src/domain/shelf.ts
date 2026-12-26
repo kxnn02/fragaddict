@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { sanitizeCallbackUrl } from '@/domain/auth';
 import {
   WEAR_CONTEXTS,
   getAccordColor,
@@ -200,6 +202,88 @@ export type PublicShelfEntry = {
 export type OwnerShelfEntry = PublicShelfEntry & {
   privateNote: string | null;
 };
+
+export const PRIVATE_NOTE_MAX_LENGTH = 500;
+
+export const ShelfEntryUpsertSchema = z.object({
+  fragranceId: z.string().uuid('Select a valid Fragrance.'),
+  status: z.enum(SHELF_STATUSES),
+  bottleFormat: z.enum(BOTTLE_FORMATS),
+  personalRating: z
+    .number()
+    .int('Personal rating must be a whole number from 1 to 5.')
+    .min(1, 'Personal rating must be between 1 and 5.')
+    .max(5, 'Personal rating must be between 1 and 5.')
+    .nullable()
+    .optional(),
+  privateNote: z
+    .string()
+    .max(
+      PRIVATE_NOTE_MAX_LENGTH,
+      `Private note must be ${PRIVATE_NOTE_MAX_LENGTH} characters or fewer.`,
+    )
+    .nullable()
+    .optional(),
+});
+
+export type ShelfEntryUpsertInput = z.infer<typeof ShelfEntryUpsertSchema>;
+
+export function normalizePrivateNote(raw?: string | null): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function buildLoginRedirectHref(returnPath: string): string {
+  const safePath = sanitizeCallbackUrl(returnPath, '/shelf');
+  return `/login?next=${encodeURIComponent(safePath)}`;
+}
+
+/**
+ * Cross-ticket contract #4: strict badge DTO omitting `privateNote` so
+ * catalog, detail, and house views never receive or serialize private notes.
+ */
+export type ViewerShelfEntryBadge = {
+  id: string;
+  fragranceId: string;
+  status: ShelfStatus;
+  bottleFormat: BottleFormat;
+  personalRating: number | null;
+};
+
+/**
+ * Owner-authenticated Shelf Entry detail DTO used exclusively by owner API
+ * endpoints and the edit sheet.
+ */
+export type OwnerShelfEntryDetail = ViewerShelfEntryBadge & {
+  privateNote: string | null;
+  isSignatureTray: boolean;
+  displayOrder: number;
+};
+
+export type ShelfSheetFragranceTarget = {
+  id: string;
+  slug: string;
+  name: string;
+  houseName: string;
+};
+
+export type ViewerShelfAuthState =
+  | { kind: 'signed-out' }
+  | { kind: 'needs-onboarding' }
+  | { kind: 'collector'; handle: string };
+
+export function toViewerShelfEntryBadge(
+  entry: ViewerShelfEntryBadge & { privateNote?: string | null },
+): ViewerShelfEntryBadge {
+  return {
+    id: entry.id,
+    fragranceId: entry.fragranceId,
+    status: entry.status,
+    bottleFormat: entry.bottleFormat,
+    personalRating: entry.personalRating,
+  };
+}
 
 export type ShelfStatusCounts = Record<ShelfStatus, number>;
 

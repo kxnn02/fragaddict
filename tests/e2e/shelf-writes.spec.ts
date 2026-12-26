@@ -1,0 +1,376 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+
+const TEST_AUTH_SECRET =
+  process.env.FRAGADDICT_TEST_AUTH_SECRET || 'fragaddict-e2e-seam-secret';
+const BANNED_ECOMMERCE_TERMS = ['Add to Cart', 'Checkout', 'Buy Now', 'Shop Now'];
+const ARTIFACTS_DIR = path.resolve(process.cwd(), '.verification-artifacts', 'latest');
+
+test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
+  const createdEmails: string[] = [];
+  const createdHandles: string[] = [];
+
+  test.afterEach(async ({ request }) => {
+    for (const email of createdEmails.splice(0)) {
+      await request.delete('/api/test/auth/session', {
+        headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+        data: { email },
+      });
+    }
+    for (const handle of createdHandles.splice(0)) {
+      await request.delete('/api/test/auth/session', {
+        headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+        data: { handle },
+      });
+    }
+  });
+
+  test('guides signed-out visitors to /login and returns them to their Fragrance or Catalog context', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    const projTag = testInfo.project.name === 'mobile' ? 'm' : 'd';
+    const stamp = Date.now().toString(36).slice(-6);
+    const email = `ret.${projTag}.${stamp}@example.test`;
+    const password = 'FragAddictPassword!23';
+    const handle = `ret.${projTag}.${stamp}`;
+    createdEmails.push(email);
+    createdHandles.push(handle);
+
+    // Pre-create account using non-browser request context so `page` remains signed out.
+    const seedRes = await request.post('/api/test/auth/session', {
+      headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+      data: { email, password, handle, displayName: 'Return Flow Collector' },
+    });
+    expect(seedRes.status()).toBe(200);
+
+    // Catalog quick-add redirects signed-out visitors to /login?next=/catalog?q=kamrah
+    await page.goto('/catalog?q=kamrah', { waitUntil: 'load' });
+    await page.locator('[data-quick-shelf="lattafa-khamrah"]').click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fcatalog%3Fq%3Dkamrah/);
+
+    // Fragrance Detail Add to Shelf redirects to /login?next=/fragrances/lattafa-khamrah
+    await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
+    await page.getByRole('button', { name: /Add to Shelf/i }).click();
+    await expect(page).toHaveURL(/\/login\?next=%2Ffragrances%2Flattafa-khamrah/);
+
+    // Signing in returns directly to /fragrances/lattafa-khamrah
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Password').fill(password);
+    await page.locator('form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
+    await expect(page.getByRole('button', { name: /Add to Shelf/i })).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('supports 2-tap add/edit/remove via ResponsiveSheet, updates breakdown live, and strictly isolates private notes', async ({
+    page,
+    browser,
+    request,
+  }, testInfo) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    const isMobile = testInfo.project.name === 'mobile';
+    const projTag = isMobile ? 'm' : 'd';
+    const stamp = Date.now().toString(36).slice(-6);
+
+    const emailA = `owner.${projTag}.${stamp}@example.test`;
+    const handleA = `own.${projTag}.${stamp}`;
+    const emailB = `viewer.${projTag}.${stamp}@example.test`;
+    const handleB = `vwr.${projTag}.${stamp}`;
+    createdEmails.push(emailA, emailB);
+    createdHandles.push(handleA, handleB);
+
+    const secretNote = `SECRET_OWNER_NOTE_${projTag}_${stamp}_ONLY_FOR_ME`;
+    const updatedSecretNote = `UPDATED_SECRET_NOTE_${projTag}_${stamp}_PRIVATE`;
+
+    // Sign in Collector A with 1 starter Fragrance (Creed Aventus)
+    const loginARes = await page.request.post('/api/test/auth/session', {
+      headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+      data: {
+        email: emailA,
+        handle: handleA,
+        displayName: 'Shelf Writer Owner',
+        starterFragranceSlugs: ['creed-aventus'],
+      },
+    });
+    expect(loginARes.status()).toBe(200);
+
+    // 1) Open ResponsiveSheet on /fragrances/lattafa-khamrah
+    await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
+    const addBtn = page.getByRole('button', { name: /Add to Shelf/i });
+    await expect(addBtn).toBeVisible();
+    const khamrahId = await addBtn.getAttribute('data-fragrance-id');
+    expect(khamrahId).toBeTruthy();
+
+    await addBtn.click();
+
+    const expectedVariant = isMobile ? 'drawer' : 'dialog';
+    const sheet = page.locator(`[data-responsive-sheet="${expectedVariant}"]`);
+    await expect(sheet).toBeVisible();
+
+    // Verify >= 16px input/textarea font size, zero overflow, zero ecommerce UI
+    const sheetAudit = await sheet.evaluate((el) => {
+      const fields = Array.from(el.querySelectorAll('input, textarea, select'));
+      const fontSizes = fields.map((field) =>
+        Number.parseFloat(window.getComputedStyle(field).fontSize),
+      );
+      return {
+        fontSizes,
+        text: (el as HTMLElement).innerText,
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    expect(sheetAudit.overflow).toBe(false);
+    expect(sheetAudit.fontSizes.length).toBeGreaterThanOrEqual(1);
+    for (const size of sheetAudit.fontSizes) {
+      expect(size).toBeGreaterThanOrEqual(16);
+    }
+    for (const banned of BANNED_ECOMMERCE_TERMS) {
+      expect(sheetAudit.text).not.toContain(banned);
+    }
+
+    // 2-tap selection: Owned + Decant + optional 4/5 rating + owner-only private note
+    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Owned' }).click();
+    await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Decant' }).click();
+    const ratingFour = sheet.getByRole('button', { name: '4 out of 5' });
+    await ratingFour.click();
+    // Ensure pressed buttons preserve high-contrast Alabaster ink even while hovered
+    const pressedColors = await ratingFour.evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return { color: style.color, backgroundColor: style.backgroundColor };
+    });
+    expect(pressedColors).toEqual({
+      color: 'rgb(247, 246, 243)',
+      backgroundColor: 'rgb(20, 20, 19)',
+    });
+    await sheet.getByLabel(/Private Note/i).fill(secretNote);
+
+    // Proof screenshot of open ResponsiveSheet (wait for enter animation to settle)
+    await page.waitForTimeout(320);
+    fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
+    const vp = page.viewportSize() ?? { width: 390, height: 844 };
+    await page.screenshot({
+      path: path.join(
+        ARTIFACTS_DIR,
+        `shelf-writes-sheet-${testInfo.project.name}-${vp.width}x${vp.height}.png`,
+      ),
+      fullPage: false,
+    });
+
+    await sheet.getByRole('button', { name: 'Save to Shelf' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Saved to your Shelf');
+    await expect(page.locator(`[data-fragrance-id="${khamrahId}"]`)).toContainText(
+      'On Shelf · Owned · Decant',
+    );
+
+    // Owner HTML on Fragrance Detail must NOT serialize privateNote via badge DTO
+    const ownerDetailRes = await page.request.get('/fragrances/lattafa-khamrah');
+    expect(ownerDetailRes.status()).toBe(200);
+    expect(await ownerDetailRes.text()).not.toContain(secretNote);
+
+    // 2) Verify /catalog shows saved state and supports quick-add
+    await page.goto('/catalog', { waitUntil: 'load' });
+    await expect(page.locator('[data-quick-shelf="lattafa-khamrah"]')).toHaveAttribute(
+      'data-on-shelf',
+      'true',
+    );
+
+    await page.locator('[data-quick-shelf="wren-atelier-smoky-gourmand"]').click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Wishlist' }).click();
+    await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Sample' }).click();
+    await sheet.getByRole('button', { name: 'Save to Shelf' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Saved to your Shelf');
+    await expect(page.locator('[data-quick-shelf="wren-atelier-smoky-gourmand"]')).toHaveAttribute(
+      'data-on-shelf',
+      'true',
+    );
+
+    // 3) Owner Spotlight on /@[handle] displays private note, Edit Entry, and updated breakdown
+    await page.goto(`/@${handleA}?mode=spotlight&entry=lattafa-khamrah`, {
+      waitUntil: 'load',
+    });
+    const spotlight = page.locator('[data-shelf-mode="spotlight"]');
+    await expect(spotlight).toBeVisible();
+    await expect(spotlight.locator('.c-meta')).toContainText('Owned · Decant · 4/5');
+    await expect(spotlight.locator('[data-owner-private-note="true"]')).toContainText(secretNote);
+    await expect(spotlight.getByRole('button', { name: 'Edit Entry' })).toBeVisible();
+
+    const breakdownSection = page.locator('section[aria-label="Owned Shelf breakdown"]');
+    await expect(breakdownSection).toContainText('2 Owned Fragrances');
+    const formatCard = breakdownSection.locator('[data-breakdown-card="formats"]');
+    await expect(formatCard).toContainText('1 (50%)');
+    await expect(breakdownSection.locator('[data-breakdown-card="houses"]')).toContainText(
+      'Lattafa',
+    );
+
+    // Check cutout blending & broken images on owner Spotlight
+    const blendAudit = await page.evaluate(async () => {
+      const imgs = Array.from(document.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map((img) => {
+          if (img.complete) return Promise.resolve();
+          return new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true });
+            img.addEventListener('error', () => resolve(), { once: true });
+          });
+        }),
+      );
+      const broken = imgs
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src'));
+      const isolatingAncestors: string[] = [];
+      for (const img of imgs) {
+        if (window.getComputedStyle(img).mixBlendMode !== 'multiply') continue;
+        let current = img.parentElement;
+        while (current && current !== document.body) {
+          const style = window.getComputedStyle(current);
+          const opacity = Number.parseFloat(style.opacity);
+          if (style.transform !== 'none' || opacity < 1 || style.zIndex !== 'auto') {
+            isolatingAncestors.push(`${current.className || current.tagName}`);
+          }
+          current = current.parentElement;
+        }
+      }
+      return {
+        broken,
+        isolatingAncestors,
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    expect(blendAudit.broken).toEqual([]);
+    expect(blendAudit.isolatingAncestors).toEqual([]);
+    expect(blendAudit.overflow).toBe(false);
+
+    await page.screenshot({
+      path: path.join(
+        ARTIFACTS_DIR,
+        `shelf-writes-owner-spotlight-${testInfo.project.name}-${vp.width}x${vp.height}.png`,
+      ),
+      fullPage: true,
+    });
+
+    // 4) Strict Privacy Assertions: anonymous + second signed-in Collector
+    for (const publicRoute of [
+      `/@${handleA}`,
+      `/@${handleA}?mode=spotlight&entry=lattafa-khamrah`,
+      '/fragrances/lattafa-khamrah',
+    ]) {
+      const anonRes = await request.get(publicRoute);
+      expect(anonRes.status(), `status for ${publicRoute}`).toBe(200);
+      expect(await anonRes.text(), `secretNote leaked on ${publicRoute}`).not.toContain(
+        secretNote,
+      );
+    }
+
+    const anonApiRes = await request.get(`/api/shelf/entries/${khamrahId}`);
+    expect(anonApiRes.status()).toBe(401);
+
+    const contextB = await browser.newContext({
+      viewport: vp,
+      isMobile,
+      hasTouch: isMobile,
+    });
+    try {
+      const loginBRes = await contextB.request.post('/api/test/auth/session', {
+        headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+        data: {
+          email: emailB,
+          handle: handleB,
+          displayName: 'Second Viewer',
+        },
+      });
+      expect(loginBRes.status()).toBe(200);
+
+      const pageB = await contextB.newPage();
+      await pageB.goto(`/@${handleA}?mode=spotlight&entry=lattafa-khamrah`, {
+        waitUntil: 'load',
+      });
+      await expect(pageB.locator('[data-owner-private-note]')).toHaveCount(0);
+      await expect(pageB.getByRole('button', { name: 'Edit Entry' })).toHaveCount(0);
+      expect(await pageB.locator('body').innerText()).not.toContain(secretNote);
+      expect(await pageB.content()).not.toContain(secretNote);
+
+      const apiBRes = await contextB.request.get(`/api/shelf/entries/${khamrahId}`);
+      expect(apiBRes.status()).toBe(200);
+      const apiBJson = (await apiBRes.json()) as { entry: unknown };
+      expect(apiBJson.entry).toBeNull();
+    } finally {
+      await contextB.close();
+    }
+
+    // 5) Owner edits status/format/rating/note and verifies live updates + reload persistence
+    await spotlight.getByRole('button', { name: 'Edit Entry' }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByLabel(/Private Note/i)).toHaveValue(secretNote);
+    await expect(
+      sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Decant' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(sheet.getByRole('button', { name: '4 out of 5' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Full Bottle' }).click();
+    await sheet.getByRole('button', { name: '5 out of 5' }).click();
+    await sheet.getByLabel(/Private Note/i).fill(updatedSecretNote);
+    await sheet.getByRole('button', { name: 'Save Changes' }).click();
+
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Shelf Entry updated');
+    await expect(spotlight.locator('.c-meta')).toContainText('Owned · Full Bottle · 5/5');
+    await expect(spotlight.locator('[data-owner-private-note="true"]')).toContainText(
+      updatedSecretNote,
+    );
+    await expect(formatCard).toContainText('2 (100%)');
+    await expect(formatCard).toContainText('0 (0%)');
+
+    // Reload to verify Postgres persistence
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.locator('.c-meta')).toContainText('Owned · Full Bottle · 5/5');
+    await expect(page.locator('[data-owner-private-note="true"]')).toContainText(
+      updatedSecretNote,
+    );
+    await expect(page.locator('[data-breakdown-card="formats"]')).toContainText('2 (100%)');
+
+    const anonAfterEdit = await request.get(`/@${handleA}?mode=spotlight&entry=lattafa-khamrah`);
+    expect(anonAfterEdit.status()).toBe(200);
+    expect(await anonAfterEdit.text()).not.toContain(updatedSecretNote);
+
+    // 6) Owner removes entry and verifies live count + breakdown update
+    await page.locator('[data-shelf-mode="spotlight"]').getByRole('button', { name: 'Edit Entry' }).click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: 'Remove from Shelf' }).click();
+
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Removed from your Shelf');
+    await expect(page.getByRole('tab', { name: /Owned/i })).toContainText('1');
+    await expect(page.locator('section[aria-label="Owned Shelf breakdown"]')).toContainText(
+      '1 Owned Fragrance',
+    );
+    await expect(
+      page.locator('section[aria-label="Owned Shelf breakdown"] [data-breakdown-card="houses"]'),
+    ).not.toContainText('Lattafa');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+});

@@ -3,13 +3,17 @@ import Link from 'next/link';
 import { CaretLeft } from '@phosphor-icons/react/ssr';
 import { CatalogControls } from '@/components/catalog/CatalogControls';
 import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
+import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
 import { searchCatalog } from '@/db/queries/catalog';
+import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import {
   buildCatalogMetaDescription,
   buildCatalogPageTitle,
   hasActiveCatalogFilters,
   parseCatalogSearchParams,
 } from '@/domain/catalog-search';
+import type { ViewerShelfAuthState } from '@/domain/shelf';
+import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,8 +41,24 @@ export async function generateMetadata({
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const filters = parseCatalogSearchParams(await searchParams);
-  const { items, totalPublished } = await searchCatalog(filters);
+  const [{ items, totalPublished }, viewer] = await Promise.all([
+    searchCatalog(filters),
+    getViewerContext(),
+  ]);
   const hasFilters = hasActiveCatalogFilters(filters);
+
+  const viewerAuth: ViewerShelfAuthState = !viewer.session
+    ? { kind: 'signed-out' }
+    : !viewer.collector
+      ? { kind: 'needs-onboarding' }
+      : { kind: 'collector', handle: viewer.collector.handle };
+
+  const initialShelfEntries = viewer.collector
+    ? await getViewerShelfEntryBadges(
+        viewer.collector.id,
+        items.map((item) => item.id),
+      )
+    : [];
 
   return (
     <>
@@ -63,26 +83,33 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         totalCount={totalPublished}
       />
 
-      <section className="catalog-grid" aria-label="Catalog search results">
-        {items.length > 0 ? (
-          items.map((item) => <CatalogSpecimenCard key={item.id} item={item} />)
-        ) : (
-          <div className="catalog-empty">
-            <p>
-              {filters.q
-                ? `No published Fragrances match “${filters.q}” with the selected filters.`
-                : 'No published Fragrances match those filters yet.'}{' '}
-              Try clearing a Price Tier, Concentration, Wear Context, House origin, or Inspired-By
-              filter.
-            </p>
-            {hasFilters ? (
-              <Link href="/catalog" className="btn-secondary">
-                Clear all filters
-              </Link>
-            ) : null}
-          </div>
-        )}
-      </section>
+      <CatalogShelfQuickAddProvider
+        viewerAuth={viewerAuth}
+        initialEntries={initialShelfEntries}
+      >
+        <section className="catalog-grid" aria-label="Catalog search results">
+          {items.length > 0 ? (
+            items.map((item) => (
+              <CatalogSpecimenCard key={item.id} item={item} enableQuickShelf />
+            ))
+          ) : (
+            <div className="catalog-empty">
+              <p>
+                {filters.q
+                  ? `No published Fragrances match “${filters.q}” with the selected filters.`
+                  : 'No published Fragrances match those filters yet.'}{' '}
+                Try clearing a Price Tier, Concentration, Wear Context, House origin, or Inspired-By
+                filter.
+              </p>
+              {hasFilters ? (
+                <Link href="/catalog" className="btn-secondary">
+                  Clear all filters
+                </Link>
+              ) : null}
+            </div>
+          )}
+        </section>
+      </CatalogShelfQuickAddProvider>
     </>
   );
 }

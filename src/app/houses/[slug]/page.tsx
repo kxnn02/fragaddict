@@ -5,8 +5,12 @@ import { notFound } from 'next/navigation';
 import { CaretLeft } from '@phosphor-icons/react/ssr';
 import { ReferenceLinksBox } from '@/components/detail/ReferenceLinksBox';
 import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
+import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
 import { getHouseDetailBySlug } from '@/db/queries/catalog';
+import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import { formatPriceTierRange, truncateMetaDescription } from '@/domain/catalog';
+import type { ViewerShelfAuthState } from '@/domain/shelf';
+import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,11 +49,24 @@ export async function generateMetadata({ params }: HousePageProps): Promise<Meta
 
 export default async function HouseDetailPage({ params }: HousePageProps) {
   const { slug } = await params;
-  const house = await loadHouse(slug);
+  const [house, viewer] = await Promise.all([loadHouse(slug), getViewerContext()]);
 
   if (!house) {
     notFound();
   }
+
+  const viewerAuth: ViewerShelfAuthState = !viewer.session
+    ? { kind: 'signed-out' }
+    : !viewer.collector
+      ? { kind: 'needs-onboarding' }
+      : { kind: 'collector', handle: viewer.collector.handle };
+
+  const initialShelfEntries = viewer.collector
+    ? await getViewerShelfEntryBadges(
+        viewer.collector.id,
+        house.fragrances.map((item) => item.id),
+      )
+    : [];
 
   const count = house.fragrances.length;
   const priceRange = formatPriceTierRange(house.fragrances.map((item) => item.priceTier));
@@ -108,18 +125,25 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
           </span>
         </div>
 
-        <div className="catalog-grid">
-          {house.fragrances.length > 0 ? (
-            house.fragrances.map((item) => <CatalogSpecimenCard key={item.id} item={item} />)
-          ) : (
-            <div className="catalog-empty">
-              <p>No published Fragrances are cataloged for {house.name} yet.</p>
-              <Link href="/" className="btn-secondary">
-                Browse Discover
-              </Link>
-            </div>
-          )}
-        </div>
+        <CatalogShelfQuickAddProvider
+          viewerAuth={viewerAuth}
+          initialEntries={initialShelfEntries}
+        >
+          <div className="catalog-grid">
+            {house.fragrances.length > 0 ? (
+              house.fragrances.map((item) => (
+                <CatalogSpecimenCard key={item.id} item={item} enableQuickShelf />
+              ))
+            ) : (
+              <div className="catalog-empty">
+                <p>No published Fragrances are cataloged for {house.name} yet.</p>
+                <Link href="/" className="btn-secondary">
+                  Browse Discover
+                </Link>
+              </div>
+            )}
+          </div>
+        </CatalogShelfQuickAddProvider>
       </section>
     </>
   );

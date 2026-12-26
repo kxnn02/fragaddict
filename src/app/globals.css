@@ -371,6 +371,10 @@ select:focus-visible {
   border-color: var(--border-strong);
 }
 
+.facet-select-positioner {
+  z-index: 60;
+}
+
 .facet-select-popup {
   min-width: 170px;
   background: var(--surface);
@@ -860,6 +864,10 @@ select:focus-visible {
   position: absolute;
   top: 10px;
   left: 10px;
+  max-width: calc(100% - 54px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -1877,8 +1885,9 @@ select:focus-visible {
 
 .shelf-top-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
 }
 
 .shelf-counts-inline {
@@ -3483,13 +3492,13 @@ select:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Base UI Toast Viewport (Share /@handle copy confirmation) */
+/* Base UI Toast Viewport (Share /@handle & Shelf write confirmations) */
 .shelf-toast-viewport {
   position: fixed;
   left: 50%;
   bottom: calc(74px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: 80;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -4566,4 +4575,559 @@ select:focus-visible {
   .onboard-form-alert {
     margin: 16px 20px 0;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Issue #21 — Quick-Add Shelf Button, ResponsiveSheet & Owner Private Notes
+   -------------------------------------------------------------------------- */
+
+.quick-shelf-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.quick-shelf-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg);
+}
+
+.quick-shelf-btn.is-saved {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.quick-shelf-btn.is-saved:hover {
+  opacity: 0.9;
+}
+
+[data-specimen-kind='typographic'] .quick-shelf-btn {
+  top: 20px;
+  right: 20px;
+}
+
+[data-specimen-kind='typographic'] .typo-house {
+  padding-right: 34px;
+}
+
+/* Fragrance Detail Shelf Actions */
+.detail-shelf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.detail-shelf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  flex: 1 1 180px;
+  white-space: nowrap;
+}
+
+.detail-view-shelf-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.detail-view-shelf-link:hover {
+  color: var(--ink);
+}
+
+/* ResponsiveSheet (Base UI Drawer < 768px, Base UI Dialog >= 768px) */
+.rsheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(20, 20, 19, 0.44);
+  opacity: 1;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rsheet-backdrop[data-starting-style],
+.rsheet-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.rsheet-swipe-area {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  height: 16px;
+  z-index: 25;
+  pointer-events: auto;
+}
+
+.rsheet-swipe-area[data-disabled] {
+  pointer-events: none;
+}
+
+.rsheet-drawer-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: var(--drawer-keyboard-inset, 0px);
+  pointer-events: none;
+}
+
+.rsheet-drawer-popup {
+  pointer-events: auto;
+  width: 100%;
+  max-height: min(92dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px solid var(--border-strong);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -18px 40px -16px rgba(20, 20, 19, 0.28);
+  padding-bottom: env(safe-area-inset-bottom);
+  transform: translateY(
+    calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px))
+  );
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+
+.rsheet-drawer-popup[data-swiping] {
+  transition: none;
+}
+
+.rsheet-drawer-popup[data-starting-style],
+.rsheet-drawer-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+
+.rsheet-drag-zone {
+  flex-shrink: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.rsheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  margin: 10px auto 2px;
+}
+
+.rsheet-dialog-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.rsheet-dialog-popup {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 24px 48px -20px rgba(20, 20, 19, 0.32);
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+
+.rsheet-dialog-popup.is-md {
+  width: min(620px, 100%);
+}
+
+.rsheet-dialog-popup[data-starting-style],
+.rsheet-dialog-popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.rsheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.rsheet-head-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rsheet-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.rsheet-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.rsheet-description {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.rsheet-close {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.rsheet-close:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.rsheet-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rsheet-foot {
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.rsheet-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rsheet-submit-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+.rsheet-remove-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.rsheet-remove-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--border);
+}
+
+.rsheet-remove-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ShelfEntrySheet Controls */
+.rsheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rsheet-alert {
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.rsheet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rsheet-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rsheet-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.rsheet-note-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rsheet-owner-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.rsheet-seg-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rsheet-seg-btn {
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.rsheet-seg-btn:not([aria-pressed='true']):hover:not(:disabled) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.rsheet-seg-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.rsheet-seg-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.rsheet-rating-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rsheet-rating-btn {
+  min-height: 40px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.rsheet-rating-btn:not([aria-pressed='true']):hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.rsheet-rating-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.rsheet-clear-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.rsheet-clear-link:hover {
+  color: var(--ink);
+}
+
+/* Explicit 16px minimum prevents iOS Safari auto-zoom inside mobile sheets */
+.rsheet-textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+  resize: vertical;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.rsheet-textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.rsheet-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.rsheet-note-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rsheet-char-count {
+  white-space: nowrap;
+}
+
+/* Owner-only Spotlight Private Note & Shelf Header Add Action */
+.shelf-add-link {
+  text-decoration: none;
+}
+
+.c-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.c-private-note {
+  margin-top: 2px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--warn-ink);
+  border-radius: 4px;
+  background: var(--warn-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.c-private-note-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--warn-ink);
+}
+
+.c-private-note-text {
+  margin: 0;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
