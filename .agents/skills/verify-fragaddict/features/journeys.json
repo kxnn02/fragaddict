@@ -10,6 +10,30 @@
         { "name": "discover-home", "path": "/", "fullPage": true },
         { "name": "discover-dupes", "path": "/?dupe=1", "fullPage": false }
       ]
+    },
+    {
+      "id": "fragrance-house-detail",
+      "title": "Public Fragrance & House Detail",
+      "ticket": "#16",
+      "doc": "features/fragrance-house-detail.md",
+      "spec": "tests/e2e/fragrance-house-detail.spec.ts",
+      "captures": [
+        {
+          "name": "fragrance-detail-photographed",
+          "path": "/fragrances/armaf-club-de-nuit-intense-man-edt",
+          "fullPage": true
+        },
+        {
+          "name": "fragrance-detail-typographic",
+          "path": "/fragrances/creed-aventus",
+          "fullPage": true
+        },
+        {
+          "name": "house-detail",
+          "path": "/houses/wren-atelier",
+          "fullPage": true
+        }
+      ]
     }
   ]
 }
