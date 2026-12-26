@@ -1,16 +1,22 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { CollectorShelfClient } from '@/components/shelf/CollectorShelfClient';
 import { OwnedShelfBreakdown } from '@/components/shelf/OwnedShelfBreakdown';
+import { BRAND } from '@/config/brand';
 import { getPublicCollectorShelf } from '@/db/queries/shelf';
 import { truncateMetaDescription } from '@/domain/catalog';
 import {
+  OG_CARD_HEIGHT,
+  OG_CARD_WIDTH,
+  buildCollectorOgImagePath,
   formatCollectorHandle,
   parseBottleFormatFilter,
   parseShelfStatus,
   parseShelfViewMode,
   parseWallClimateFilter,
+  resolveSiteOriginFromHeaders,
 } from '@/domain/shelf';
 
 export const dynamic = 'force-dynamic';
@@ -61,17 +67,43 @@ export async function generateMetadata({
 
   const title = `${displayHandle} — ${shelf.collector.displayName}’s Shelf`;
   const description = truncateMetaDescription(summary);
+  const headerList = await headers();
+  const origin = resolveSiteOriginFromHeaders(
+    headerList,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.PORT,
+  );
+  const canonicalUrl = `${origin}/${displayHandle}`;
+  const ogImageUrl = `${origin}${buildCollectorOgImagePath(shelf.collector.handle)}`;
+  const ogImageAlt = `${displayHandle}’s Collector Shelf on ${BRAND.name} (${shelf.counts.Owned} Owned)`;
 
   return {
     title,
     description,
     alternates: {
-      canonical: `/${displayHandle}`,
+      canonical: canonicalUrl,
     },
     openGraph: {
       title,
       description,
       type: 'profile',
+      url: canonicalUrl,
+      siteName: BRAND.name,
+      images: [
+        {
+          url: ogImageUrl,
+          width: OG_CARD_WIDTH,
+          height: OG_CARD_HEIGHT,
+          alt: ogImageAlt,
+          type: 'image/png',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [{ url: ogImageUrl, alt: ogImageAlt }],
     },
   };
 }

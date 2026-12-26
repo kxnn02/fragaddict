@@ -395,3 +395,135 @@ export function computeOwnedShelfBreakdown(
     originTierDistribution,
   };
 }
+
+export const OG_CARD_WIDTH = 1200;
+export const OG_CARD_HEIGHT = 630;
+
+export function buildCollectorOgImagePath(handle: string): string {
+  return `/@${normalizeCollectorHandle(handle)}/opengraph-image`;
+}
+
+function isTypographicFullBottle(entry: PublicShelfEntry): boolean {
+  return (
+    entry.bottleFormat === 'Full Bottle' &&
+    (!entry.fragrance.imageUrl || entry.fragrance.imageFraming === 'typographic')
+  );
+}
+
+/**
+ * Selects up to `maxItems` showcase entries for the 1200x630 Shelf OG card.
+ * Prefers Owned entries (falling back to all entries if Owned is empty) and
+ * promotes one unrepresented Decant / Sample into trailing typographic Full
+ * Bottle slots so mixed Shelves showcase artifact variety without displacing
+ * slot 0 or photographed bottles.
+ */
+export function selectOgShowcaseEntries(
+  entries: readonly PublicShelfEntry[],
+  maxItems = 4,
+): PublicShelfEntry[] {
+  if (maxItems <= 0 || entries.length === 0) {
+    return [];
+  }
+
+  const owned = entries.filter((entry) => entry.status === 'Owned');
+  const pool = owned.length > 0 ? owned : entries;
+
+  if (pool.length <= maxItems) {
+    return [...pool];
+  }
+
+  const signature = pool.filter((entry) => entry.isSignatureTray);
+  const selected: PublicShelfEntry[] =
+    signature.length > 0 ? signature.slice(0, maxItems) : pool.slice(0, maxItems);
+
+  if (selected.length < maxItems) {
+    const selectedIds = new Set(selected.map((item) => item.id));
+    for (const candidate of pool) {
+      if (selected.length >= maxItems) break;
+      if (selectedIds.has(candidate.id)) continue;
+      selected.push(candidate);
+      selectedIds.add(candidate.id);
+    }
+  }
+
+  for (const format of ['Decant', 'Sample'] as const) {
+    if (selected.some((item) => item.bottleFormat === format)) continue;
+
+    const selectedIds = new Set(selected.map((item) => item.id));
+    const candidate = pool.find(
+      (item) => item.bottleFormat === format && !selectedIds.has(item.id),
+    );
+    if (!candidate) continue;
+
+    let replaceIndex = -1;
+    for (let i = selected.length - 1; i >= 1; i -= 1) {
+      if (isTypographicFullBottle(selected[i])) {
+        replaceIndex = i;
+        break;
+      }
+    }
+
+    if (replaceIndex !== -1) {
+      selected[replaceIndex] = candidate;
+    }
+  }
+
+  return selected;
+}
+
+export function formatOgBottleFormatSummary(
+  formatCounts: Record<BottleFormat, number>,
+): string {
+  const parts = BOTTLE_FORMATS.filter((format) => formatCounts[format] > 0).map(
+    (format) => `${formatCounts[format]} ${format}`,
+  );
+  return parts.length > 0 ? parts.join(' · ') : 'No bottles yet';
+}
+
+export function truncateOgLabel(value: string, maxLength: number): string {
+  const normalized = value.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxLength) {
+    return normalized;
+  }
+  const budget = Math.max(1, maxLength - 1);
+  const sliced = normalized.slice(0, budget);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed =
+    lastSpace > Math.floor(budget * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[,:;.\s-]+$/, '')}…`;
+}
+
+export function resolveSiteOriginFromHeaders(
+  headerList: Pick<Headers, 'get'>,
+  configuredSiteUrl?: string,
+  fallbackPort?: string,
+): string {
+  const trimmedConfigured = configuredSiteUrl?.trim();
+  if (trimmedConfigured) {
+    try {
+      const parsed = new URL(trimmedConfigured);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to request headers when configured URL is invalid.
+    }
+  }
+
+  const forwardedHost = headerList.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const host = forwardedHost || headerList.get('host')?.split(',')[0]?.trim();
+  if (host) {
+    const forwardedProto = headerList.get('x-forwarded-proto')?.split(',')[0]?.trim();
+    const isLocalHost =
+      /^localhost(?::\d+)?$/i.test(host) || /^127\.0\.0\.1(?::\d+)?$/.test(host);
+    const proto =
+      forwardedProto === 'http' || forwardedProto === 'https'
+        ? forwardedProto
+        : isLocalHost
+          ? 'http'
+          : 'https';
+    return `${proto}://${host}`;
+  }
+
+  return `http://localhost:${fallbackPort || '3000'}`;
+}
