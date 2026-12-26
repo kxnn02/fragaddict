@@ -99,6 +99,25 @@
         { "name": "auth-login-register", "path": "/login?tab=register", "fullPage": false },
         { "name": "auth-shelf-signed-out", "path": "/shelf", "fullPage": false }
       ]
+    },
+    {
+      "id": "shelf-writes",
+      "title": "2-Tap Shelf Entry Writes via ResponsiveSheet",
+      "ticket": "#21",
+      "doc": "features/shelf-writes.md",
+      "spec": "tests/e2e/shelf-writes.spec.ts",
+      "captures": [
+        {
+          "name": "shelf-writes-fragrance-cta",
+          "path": "/fragrances/lattafa-khamrah",
+          "fullPage": false
+        },
+        {
+          "name": "shelf-writes-catalog-quick-add",
+          "path": "/catalog",
+          "fullPage": false
+        }
+      ]
     }
   ]
 }

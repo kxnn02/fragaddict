@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { publishedFragrancesWhere } from '@/db/queries/catalog';
 import {
@@ -20,9 +20,13 @@ import {
   type BottleFormat,
   type DominantAccordStat,
   type OwnedShelfBreakdown,
+  type OwnerShelfEntryDetail,
   type PublicCollectorProfile,
   type PublicShelfEntry,
+  type ShelfEntryUpsertInput,
   type ShelfStatusCounts,
+  type ViewerShelfEntryBadge,
+  normalizePrivateNote,
 } from '@/domain/shelf';
 
 export type PublicCollectorShelf = {
@@ -338,4 +342,262 @@ export async function listPublicCollectorsDirectory(): Promise<PublicCollectorDi
       })),
     };
   });
+}
+
+/**
+ * Cross-ticket contract #4: badge-only query for the signed-in viewer on
+ * catalog, Discover, Fragrance Detail, and House pages. Explicitly omits
+ * `shelfEntries.privateNote`.
+ */
+export async function getViewerShelfEntryBadges(
+  collectorId: string,
+  fragranceIds?: readonly string[],
+): Promise<ViewerShelfEntryBadge[]> {
+  if (fragranceIds && fragranceIds.length === 0) {
+    return [];
+  }
+
+  const db = getDb();
+  const whereClause = fragranceIds
+    ? and(
+        eq(shelfEntries.collectorId, collectorId),
+        inArray(shelfEntries.fragranceId, [...fragranceIds]),
+      )
+    : eq(shelfEntries.collectorId, collectorId);
+
+  return db
+    .select({
+      id: shelfEntries.id,
+      fragranceId: shelfEntries.fragranceId,
+      status: shelfEntries.status,
+      bottleFormat: shelfEntries.bottleFormat,
+      personalRating: shelfEntries.personalRating,
+    })
+    .from(shelfEntries)
+    .where(whereClause);
+}
+
+/**
+ * Owner-only private notes map keyed by `shelf_entries.id`.
+ * Must ONLY be called after confirming `viewer.collector.id === shelf.collector.id`.
+ */
+export async function getOwnerShelfPrivateNotes(
+  collectorId: string,
+): Promise<Record<string, string>> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: shelfEntries.id,
+      privateNote: shelfEntries.privateNote,
+    })
+    .from(shelfEntries)
+    .where(and(eq(shelfEntries.collectorId, collectorId), isNotNull(shelfEntries.privateNote)));
+
+  const notesById: Record<string, string> = {};
+  for (const row of rows) {
+    if (row.privateNote && row.privateNote.trim().length > 0) {
+      notesById[row.id] = row.privateNote;
+    }
+  }
+  return notesById;
+}
+
+/**
+ * Owner-only single Shelf Entry read, strictly scoped to `collectorId`.
+ */
+export async function getOwnerShelfEntryByFragranceId(
+  collectorId: string,
+  fragranceId: string,
+): Promise<OwnerShelfEntryDetail | null> {
+  const db = getDb();
+  const [row] = await db
+    .select({
+      id: shelfEntries.id,
+      fragranceId: shelfEntries.fragranceId,
+      status: shelfEntries.status,
+      bottleFormat: shelfEntries.bottleFormat,
+      personalRating: shelfEntries.personalRating,
+      privateNote: shelfEntries.privateNote,
+      isSignatureTray: shelfEntries.isSignatureTray,
+      displayOrder: shelfEntries.displayOrder,
+    })
+    .from(shelfEntries)
+    .where(
+      and(
+        eq(shelfEntries.collectorId, collectorId),
+        eq(shelfEntries.fragranceId, fragranceId),
+      ),
+    )
+    .limit(1);
+
+  return row ?? null;
+}
+
+/**
+ * Creates or updates a Shelf Entry owned by `collectorId`.
+ * Permits published Fragrances and the Collector's own pending submissions.
+ */
+export async function upsertOwnerShelfEntry(
+  collectorId: string,
+  input: ShelfEntryUpsertInput,
+): Promise<{ entry: OwnerShelfEntryDetail; created: boolean } | null> {
+  const db = getDb();
+
+  const [targetFragrance] = await db
+    .select({ id: fragrances.id })
+    .from(fragrances)
+    .where(
+      and(
+        eq(fragrances.id, input.fragranceId),
+        or(
+          publishedFragrancesWhere(),
+          and(
+            eq(fragrances.status, 'pending'),
+            eq(fragrances.submittedByCollectorId, collectorId),
+          ),
+        ),
+      ),
+    )
+    .limit(1);
+
+  if (!targetFragrance) {
+    return null;
+  }
+
+  const privateNote = normalizePrivateNote(input.privateNote);
+  const personalRating = input.personalRating ?? null;
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({
+        id: shelfEntries.id,
+        isSignatureTray: shelfEntries.isSignatureTray,
+      })
+      .from(shelfEntries)
+      .where(
+        and(
+          eq(shelfEntries.collectorId, collectorId),
+          eq(shelfEntries.fragranceId, input.fragranceId),
+        ),
+      )
+      .limit(1);
+
+    const countConditions = [
+      eq(shelfEntries.collectorId, collectorId),
+      eq(shelfEntries.status, 'Owned'),
+      eq(shelfEntries.isSignatureTray, true),
+    ];
+    if (existing) {
+      countConditions.push(ne(shelfEntries.id, existing.id));
+    }
+
+    const [trayCountRow] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(shelfEntries)
+      .where(and(...countConditions));
+
+    const otherTrayCount = trayCountRow?.count ?? 0;
+    const isSignatureTray =
+      input.status !== 'Owned'
+        ? false
+        : existing?.isSignatureTray
+          ? true
+          : otherTrayCount < 4;
+
+    if (existing) {
+      const [updated] = await tx
+        .update(shelfEntries)
+        .set({
+          status: input.status,
+          bottleFormat: input.bottleFormat,
+          personalRating,
+          privateNote,
+          isSignatureTray,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(shelfEntries.id, existing.id),
+            eq(shelfEntries.collectorId, collectorId),
+          ),
+        )
+        .returning({
+          id: shelfEntries.id,
+          fragranceId: shelfEntries.fragranceId,
+          status: shelfEntries.status,
+          bottleFormat: shelfEntries.bottleFormat,
+          personalRating: shelfEntries.personalRating,
+          privateNote: shelfEntries.privateNote,
+          isSignatureTray: shelfEntries.isSignatureTray,
+          displayOrder: shelfEntries.displayOrder,
+        });
+
+      return { entry: updated, created: false };
+    }
+
+    const [maxOrderRow] = await tx
+      .select({ maxOrder: sql<number>`COALESCE(MAX(${shelfEntries.displayOrder}), -1)::int` })
+      .from(shelfEntries)
+      .where(eq(shelfEntries.collectorId, collectorId));
+
+    const nextOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+
+    const [saved] = await tx
+      .insert(shelfEntries)
+      .values({
+        collectorId,
+        fragranceId: input.fragranceId,
+        status: input.status,
+        bottleFormat: input.bottleFormat,
+        personalRating,
+        privateNote,
+        displayOrder: nextOrder,
+        isSignatureTray,
+      })
+      .onConflictDoUpdate({
+        target: [shelfEntries.collectorId, shelfEntries.fragranceId],
+        set: {
+          status: input.status,
+          bottleFormat: input.bottleFormat,
+          personalRating,
+          privateNote,
+          isSignatureTray,
+          updatedAt: now,
+        },
+      })
+      .returning({
+        id: shelfEntries.id,
+        fragranceId: shelfEntries.fragranceId,
+        status: shelfEntries.status,
+        bottleFormat: shelfEntries.bottleFormat,
+        personalRating: shelfEntries.personalRating,
+        privateNote: shelfEntries.privateNote,
+        isSignatureTray: shelfEntries.isSignatureTray,
+        displayOrder: shelfEntries.displayOrder,
+      });
+
+    return { entry: saved, created: true };
+  });
+}
+
+/**
+ * Deletes a Shelf Entry strictly scoped to `collectorId`.
+ */
+export async function deleteOwnerShelfEntry(
+  collectorId: string,
+  fragranceId: string,
+): Promise<boolean> {
+  const db = getDb();
+  const deleted = await db
+    .delete(shelfEntries)
+    .where(
+      and(
+        eq(shelfEntries.collectorId, collectorId),
+        eq(shelfEntries.fragranceId, fragranceId),
+      ),
+    )
+    .returning({ id: shelfEntries.id });
+
+  return deleted.length > 0;
 }
