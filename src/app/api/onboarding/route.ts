@@ -1,18 +1,51 @@
 import { NextResponse } from 'next/server';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
-import { publishedFragrancesWhere } from '@/db/queries/catalog';
-import { collectors, fragrances, shelfEntries } from '@/db/schema';
+import {
+  COLLECTOR_SAFE_COLUMNS,
+  insertStarterShelfEntries,
+} from '@/db/queries/collectors';
+import { collectors } from '@/db/schema';
 import { OnboardingPayloadSchema, validateCollectorHandle } from '@/domain/auth';
 import { formatCollectorHandle } from '@/domain/shelf';
 import { getCollectorByAuthUserId, getSessionFromHeaders } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-function isUniqueViolation(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const record = err as { code?: unknown; cause?: { code?: unknown } };
-  return record.code === '23505' || record.cause?.code === '23505';
+type PgErrorInfo = {
+  code?: string;
+  constraint?: string;
+};
+
+function getPgErrorInfo(err: unknown): PgErrorInfo {
+  if (!err || typeof err !== 'object') return {};
+  const record = err as {
+    code?: unknown;
+    constraint?: unknown;
+    constraint_name?: unknown;
+    cause?: {
+      code?: unknown;
+      constraint?: unknown;
+      constraint_name?: unknown;
+    };
+  };
+  const code =
+    typeof record.code === 'string'
+      ? record.code
+      : typeof record.cause?.code === 'string'
+        ? record.cause.code
+        : undefined;
+  const constraint =
+    typeof record.constraint === 'string'
+      ? record.constraint
+      : typeof record.constraint_name === 'string'
+        ? record.constraint_name
+        : typeof record.cause?.constraint === 'string'
+          ? record.cause.constraint
+          : typeof record.cause?.constraint_name === 'string'
+            ? record.cause.constraint_name
+            : undefined;
+  return { code, constraint };
 }
 
 export async function POST(request: Request) {
@@ -101,47 +134,12 @@ export async function POST(request: Request) {
           displayName: parsed.data.displayName,
           location: parsed.data.location?.trim() || null,
         })
-        .returning({
-          id: collectors.id,
-          handle: collectors.handle,
-          displayName: collectors.displayName,
-          location: collectors.location,
-          role: collectors.role,
-        });
+        .returning(COLLECTOR_SAFE_COLUMNS);
 
-      let addedCount = 0;
-
-      if (uniqueStarterIds.length > 0) {
-        // Cross-ticket contract #1: only published catalog Fragrances may be picked.
-        const publishedRows = await tx
-          .select({ id: fragrances.id })
-          .from(fragrances)
-          .where(
-            and(
-              inArray(fragrances.id, uniqueStarterIds),
-              publishedFragrancesWhere(),
-            ),
-          );
-
-        const publishedIdSet = new Set(publishedRows.map((row) => row.id));
-        const orderedIds = uniqueStarterIds.filter((id) => publishedIdSet.has(id));
-
-        if (orderedIds.length > 0) {
-          await tx.insert(shelfEntries).values(
-            orderedIds.map((fragranceId, idx) => ({
-              collectorId: created.id,
-              fragranceId,
-              status: 'Owned' as const,
-              bottleFormat: 'Full Bottle' as const,
-              personalRating: null,
-              privateNote: null,
-              displayOrder: idx,
-              isSignatureTray: idx < 4,
-            })),
-          );
-          addedCount = orderedIds.length;
-        }
-      }
+      const addedCount = await insertStarterShelfEntries(tx, created.id, {
+        by: 'id',
+        values: uniqueStarterIds,
+      });
 
       return { collector: created, addedCount };
     });
@@ -155,15 +153,30 @@ export async function POST(request: Request) {
       { status: 201, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      return NextResponse.json(
-        {
-          code: 'taken',
-          field: 'handle',
-          error: `${formatCollectorHandle(handleCheck.normalized)} is already claimed. Try another handle.`,
-        },
-        { status: 409, headers: { 'Cache-Control': 'no-store' } },
-      );
+    const pgErr = getPgErrorInfo(err);
+    if (pgErr.code === '23505') {
+      const racedCollector = await getCollectorByAuthUserId(session.user.id);
+      if (racedCollector) {
+        return NextResponse.json(
+          {
+            collector: racedCollector,
+            alreadyOnboarded: true,
+            redirectTo: `/${formatCollectorHandle(racedCollector.handle)}`,
+          },
+          { status: 200, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+
+      if (!pgErr.constraint || pgErr.constraint.includes('handle')) {
+        return NextResponse.json(
+          {
+            code: 'taken',
+            field: 'handle',
+            error: `${formatCollectorHandle(handleCheck.normalized)} is already claimed. Try another handle.`,
+          },
+          { status: 409, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
     }
 
     console.error('Failed to complete onboarding:', err);

@@ -7,12 +7,12 @@ import { SignOut } from '@phosphor-icons/react';
 import { formatCollectorHandle } from '@/domain/shelf';
 import { authClient } from '@/lib/auth-client';
 
-type AccountActionsProps = {
+type CollectorNavActionsProps = {
   signedIn: boolean;
   handle: string | null;
 };
 
-export function AccountActions({ signedIn, handle }: AccountActionsProps) {
+export function CollectorNavActions({ signedIn, handle }: CollectorNavActionsProps) {
   const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -37,7 +37,7 @@ export function AccountActions({ signedIn, handle }: AccountActionsProps) {
   }
 
   return (
-    <div className="header-account-group">
+    <div className="header-collector-actions">
       {handle ? (
         <Link
           href={`/${formatCollectorHandle(handle)}`}

@@ -3912,8 +3912,8 @@ select:focus-visible {
   }
 }
 
-/* Header Account Actions (#20) */
-.header-account-group {
+/* Header Collector Actions (#20) */
+.header-collector-actions {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3994,15 +3994,6 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.auth-kicker {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
 }
 
 .auth-title {
@@ -4094,13 +4085,14 @@ select:focus-visible {
 
 .auth-alert {
   padding: 10px 12px;
-  border: 1px solid #d5b4b4;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--ink);
   border-radius: 6px;
-  background: #f7ecec;
-  color: #6f1d1d;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
   font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 .auth-tab-panel {
@@ -4282,12 +4274,12 @@ select:focus-visible {
 }
 
 .handle-input-wrap.is-error {
-  border-color: #8f2a2a;
-  background: #f9f2f2;
+  border-color: var(--ink);
+  background: var(--warn-bg);
 }
 
 .handle-input-wrap.is-available {
-  border-color: var(--trust-ink);
+  border-color: var(--ink);
   background: var(--surface);
 }
 
@@ -4329,16 +4321,27 @@ select:focus-visible {
 }
 
 .handle-status.is-available {
-  color: var(--trust-ink);
-  background: var(--trust-bg);
+  color: var(--ink);
+  background: var(--plinth);
+  border: 1px solid var(--border-strong);
   padding: 3px 8px;
   border-radius: 4px;
 }
 
+.handle-status.is-unchecked {
+  color: var(--ink-2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
 .handle-status.is-error {
-  color: #6f1d1d;
-  background: #f7ecec;
-  border: 1px solid #d5b4b4;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--ink);
   padding: 4px 8px;
   border-radius: 4px;
 }
@@ -4355,9 +4358,9 @@ select:focus-visible {
 }
 
 .onboard-count-pill.is-ready {
-  color: var(--trust-ink);
-  background: var(--trust-bg);
-  border-color: #c2d4c8;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .onboard-filter-bar {
@@ -4403,11 +4406,11 @@ select:focus-visible {
 }
 
 .onboard-card:hover {
-  background: #f4f2ec;
+  background: var(--bg);
 }
 
 .onboard-card.is-selected {
-  background: var(--trust-bg);
+  background: var(--plinth);
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }

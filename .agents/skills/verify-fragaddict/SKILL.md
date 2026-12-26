@@ -77,7 +77,7 @@ When a new vertical slice lands (`#16`–`#27`), extend the journey map without 
 
 ## Test-Mode Auth Seam (`#20+`)
 
-Authenticated Playwright specs (`#20`–`#27`) sign in as `collector` or `admin` users via `POST /api/test/auth/session` (and clean up via `DELETE /api/test/auth/session`) without calling external OAuth providers. The route is hard-disabled (`404`) unless `FRAGADDICT_TEST_AUTH_ENABLED="1"` and `VERCEL_ENV !== "production"`, and requires `x-test-auth-secret` when `FRAGADDICT_TEST_AUTH_SECRET` is configured (wired automatically by `playwright.config.ts`). See [`features/auth-onboarding.md`](./features/auth-onboarding.md) for the request/cleanup contract and `src/lib/session.ts` for the unified server session helpers.
+Authenticated Playwright specs (`#20`–`#27`) sign in as `collector` or `admin` users via `POST /api/test/auth/session` (and clean up via `DELETE /api/test/auth/session`) without calling external OAuth providers. The route fails closed (`404`) unless `FRAGADDICT_TEST_AUTH_ENABLED="1"`, `VERCEL_ENV !== "production"`, and `FRAGADDICT_TEST_AUTH_SECRET` is non-empty, and always requires header `x-test-auth-secret` (`403` on mismatch; wired automatically by `playwright.config.ts`). See [`features/auth-onboarding.md`](./features/auth-onboarding.md) for the request/cleanup contract and `src/lib/session.ts` for the unified server session helpers.
 
 ## Periodic Drift Audit Checklist (Slices 1, 2, 3)
 

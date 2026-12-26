@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
+import { SpecimenPlinth } from '@/components/discover/SpecimenPlinth';
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import { validateCollectorHandle } from '@/domain/auth';
-import { getAccordColor, getFlatTopNotes } from '@/domain/catalog';
+import { getFlatTopNotes, type HouseOriginTier } from '@/domain/catalog';
 import { formatCollectorHandle, normalizeCollectorHandle } from '@/domain/shelf';
 
 type OnboardingClientProps = {
@@ -12,21 +13,28 @@ type OnboardingClientProps = {
   catalog: DiscoverSpecimen[];
 };
 
+type OnboardingOriginFilter = 'All' | HouseOriginTier | 'Global';
+
 type HandleStatus =
   | { kind: 'idle' }
   | { kind: 'checking'; normalized: string }
   | { kind: 'available'; normalized: string; message: string }
+  | { kind: 'unchecked'; normalized: string; message: string }
   | { kind: 'error'; normalized: string; code: string; message: string };
 
-const ORIGIN_PILLS = [
+const ORIGIN_PILLS: readonly { value: OnboardingOriginFilter; label: string }[] = [
   { value: 'All', label: 'All' },
   { value: 'Filipino Artisan', label: 'Filipino Artisan' },
-  { value: 'Filipino Inspired', label: 'Filipino Inspired' },
+  { value: 'Filipino Inspired-By', label: 'Filipino Inspired-By' },
   { value: 'Middle Eastern', label: 'Middle Eastern' },
   { value: 'Global', label: 'Global' },
-] as const;
+];
 
-const GLOBAL_TIERS = new Set(['Global Niche', 'Global Designer', 'Mass-Market']);
+const GLOBAL_TIERS: ReadonlySet<HouseOriginTier> = new Set<HouseOriginTier>([
+  'Global Niche',
+  'Global Designer',
+  'Mass-Market',
+]);
 
 export function OnboardingClient({
   initialDisplayName,
@@ -38,7 +46,7 @@ export function OnboardingClient({
   const [location, setLocation] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
-  const [originFilter, setOriginFilter] = useState<string>('All');
+  const [originFilter, setOriginFilter] = useState<OnboardingOriginFilter>('All');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -88,7 +96,16 @@ export function OnboardingClient({
           `/api/handles/check?handle=${encodeURIComponent(validation.normalized)}`,
           { signal: controller.signal, cache: 'no-store' },
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (checkSeqRef.current !== seq) return;
+          setHandleStatus({
+            kind: 'unchecked',
+            normalized: validation.normalized,
+            message:
+              'Could not verify availability right now. You can still submit and we will check on save.',
+          });
+          return;
+        }
         const data = (await res.json()) as {
           available: boolean;
           normalized: string;
@@ -112,6 +129,13 @@ export function OnboardingClient({
         }
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;
+        if (checkSeqRef.current !== seq) return;
+        setHandleStatus({
+          kind: 'unchecked',
+          normalized: validation.normalized,
+          message:
+            'Could not verify availability right now. You can still submit and we will check on save.',
+        });
       }
     }, 220);
 
@@ -306,6 +330,11 @@ export function OnboardingClient({
                     <span>{handleStatus.message}</span>
                   </p>
                 ) : null}
+                {handleStatus.kind === 'unchecked' ? (
+                  <p className="handle-status is-unchecked" aria-live="polite">
+                    {handleStatus.message}
+                  </p>
+                ) : null}
                 {handleStatus.kind === 'error' ? (
                   <p className="handle-status is-error" role="alert">
                     {handleStatus.message}
@@ -418,20 +447,6 @@ export function OnboardingClient({
             {filteredCatalog.length > 0 ? (
               filteredCatalog.map((item) => {
                 const isSelected = selectedSet.has(item.id);
-                const isTypographic = !item.imageUrl || item.imageFraming === 'typographic';
-                const topNotes = getFlatTopNotes(item.notes, 3).join(' · ');
-                const topAccords = item.accords.slice(0, 3);
-                const accordWeights = [5, 3, 2];
-
-                const photoClasses = [
-                  'specimen-photo',
-                  item.imageFraming === 'cover' ? 'is-cover' : '',
-                  item.imageFraming === 'png' ? 'is-png' : '',
-                  item.imageFraming === 'cutout' && item.imageWidePad ? 'is-wide-pad' : '',
-                  item.imageFraming === 'cutout' && item.imageSoftBg ? 'is-soft-bg' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ');
 
                 return (
                   <button
@@ -442,39 +457,7 @@ export function OnboardingClient({
                     data-starter-slug={item.slug}
                     onClick={() => toggleFragrance(item.id)}
                   >
-                    {isTypographic ? (
-                      <div className="specimen-plinth is-typographic">
-                        <div className="typo-frame">
-                          <div className="typo-house">{item.house.name}</div>
-                          <div className="typo-center">
-                            <div className="typo-name">{item.name}</div>
-                            {topNotes ? <div className="typo-notes">{topNotes}</div> : null}
-                          </div>
-                          <div className="accord-strip" aria-hidden="true">
-                            {topAccords.map((accord, idx) => (
-                              <span
-                                key={`${item.slug}-${accord}`}
-                                style={{
-                                  flex: accordWeights[idx] ?? 2,
-                                  backgroundColor: getAccordColor(accord),
-                                }}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        className={`specimen-plinth ${item.imageFraming === 'cover' ? 'is-cover' : ''}`}
-                      >
-                        <img
-                          className={photoClasses}
-                          src={item.imageUrl ?? undefined}
-                          alt={`${item.house.name} ${item.name} bottle`}
-                          loading="lazy"
-                        />
-                      </div>
-                    )}
+                    <SpecimenPlinth item={item} />
 
                     <span className="onboard-pick-indicator" aria-hidden="true">
                       {isSelected ? (

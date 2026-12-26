@@ -1,16 +1,24 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db';
-import { publishedFragrancesWhere } from '@/db/queries/catalog';
-import { collectors, fragrances, shelfEntries, user } from '@/db/schema';
+import {
+  COLLECTOR_SAFE_COLUMNS,
+  insertStarterShelfEntries,
+} from '@/db/queries/collectors';
+import { collectors, user } from '@/db/schema';
 import {
   SEEDED_COLLECTOR_HANDLES,
   isTestAuthSeamEnabled,
   validateCollectorHandle,
 } from '@/domain/auth';
-import { COLLECTOR_ROLES, normalizeCollectorHandle } from '@/domain/shelf';
+import {
+  COLLECTOR_ROLES,
+  normalizeCollectorHandle,
+  type CollectorRole,
+  type PublicCollectorProfile,
+} from '@/domain/shelf';
 import { getAuth } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -34,28 +42,26 @@ const TestAuthDeleteSchema = z.object({
 });
 
 function guardTestAuthRequest(request: Request): NextResponse | null {
-  if (!isTestAuthSeamEnabled()) {
+  const expectedSecret = process.env.FRAGADDICT_TEST_AUTH_SECRET?.trim();
+  if (!isTestAuthSeamEnabled() || !expectedSecret) {
     return NextResponse.json(
       { error: 'Not found' },
       { status: 404, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 
-  const expectedSecret = process.env.FRAGADDICT_TEST_AUTH_SECRET?.trim();
-  if (expectedSecret) {
-    const supplied = request.headers.get('x-test-auth-secret')?.trim() ?? '';
-    const expectedBuf = Buffer.from(expectedSecret, 'utf8');
-    const suppliedBuf = Buffer.from(supplied, 'utf8');
-    const match =
-      expectedBuf.length === suppliedBuf.length &&
-      crypto.timingSafeEqual(expectedBuf, suppliedBuf);
+  const supplied = request.headers.get('x-test-auth-secret')?.trim() ?? '';
+  const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+  const suppliedBuf = Buffer.from(supplied, 'utf8');
+  const match =
+    expectedBuf.length === suppliedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, suppliedBuf);
 
-    if (!match) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403, headers: { 'Cache-Control': 'no-store' } },
-      );
-    }
+  if (!match) {
+    return NextResponse.json(
+      { error: 'Forbidden' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 
   return null;
@@ -150,17 +156,11 @@ export async function POST(request: Request) {
       ? authResponse.headers.getSetCookie()
       : [];
 
-  let collector: {
-    id: string;
-    handle: string;
-    role: 'collector' | 'admin';
-    displayName: string;
-    location: string | null;
-  } | null = null;
+  let collector: PublicCollectorProfile | null = null;
 
   if (parsed.data.handle) {
     const normalizedHandle = normalizeCollectorHandle(parsed.data.handle);
-    const desiredRole = parsed.data.role ?? 'collector';
+    const desiredRole: CollectorRole = parsed.data.role ?? 'collector';
 
     const [byHandle] = await db
       .select({
@@ -174,7 +174,7 @@ export async function POST(request: Request) {
 
     if (byHandle && byHandle.authUserId !== authData.user.id) {
       return NextResponse.json(
-        { error: `@${normalizedHandle} is already owned by another account.` },
+        { error: `@${normalizedHandle} is already owned by another Collector.` },
         { status: 409, headers: { 'Cache-Control': 'no-store' } },
       );
     }
@@ -196,13 +196,7 @@ export async function POST(request: Request) {
           updatedAt: new Date(),
         })
         .where(eq(collectors.id, byAuthUser.id))
-        .returning({
-          id: collectors.id,
-          handle: collectors.handle,
-          role: collectors.role,
-          displayName: collectors.displayName,
-          location: collectors.location,
-        });
+        .returning(COLLECTOR_SAFE_COLUMNS);
       collector = updated;
     } else {
       const [inserted] = await db
@@ -214,60 +208,21 @@ export async function POST(request: Request) {
           displayName,
           location: parsed.data.location?.trim() || null,
         })
-        .returning({
-          id: collectors.id,
-          handle: collectors.handle,
-          role: collectors.role,
-          displayName: collectors.displayName,
-          location: collectors.location,
-        });
+        .returning(COLLECTOR_SAFE_COLUMNS);
       collector = inserted;
     }
 
-    const slugs = Array.from(new Set(parsed.data.starterFragranceSlugs ?? []));
-    if (collector && slugs.length > 0) {
-      const publishedRows = await db
-        .select({ id: fragrances.id, slug: fragrances.slug })
-        .from(fragrances)
-        .where(and(inArray(fragrances.slug, slugs), publishedFragrancesWhere()));
-
-      const idBySlug = new Map(publishedRows.map((row) => [row.slug, row.id]));
-      const orderedIds = slugs
-        .map((slug) => idBySlug.get(slug))
-        .filter((id): id is string => Boolean(id));
-
-      for (let idx = 0; idx < orderedIds.length; idx += 1) {
-        await db
-          .insert(shelfEntries)
-          .values({
-            collectorId: collector.id,
-            fragranceId: orderedIds[idx],
-            status: 'Owned',
-            bottleFormat: 'Full Bottle',
-            personalRating: null,
-            privateNote: null,
-            displayOrder: idx,
-            isSignatureTray: idx < 4,
-          })
-          .onConflictDoUpdate({
-            target: [shelfEntries.collectorId, shelfEntries.fragranceId],
-            set: {
-              displayOrder: idx,
-              isSignatureTray: idx < 4,
-              updatedAt: new Date(),
-            },
-          });
-      }
+    if (collector && (parsed.data.starterFragranceSlugs?.length ?? 0) > 0) {
+      await insertStarterShelfEntries(
+        db,
+        collector.id,
+        { by: 'slug', values: parsed.data.starterFragranceSlugs ?? [] },
+        { upsert: true },
+      );
     }
   } else {
     const [existingCollector] = await db
-      .select({
-        id: collectors.id,
-        handle: collectors.handle,
-        role: collectors.role,
-        displayName: collectors.displayName,
-        location: collectors.location,
-      })
+      .select(COLLECTOR_SAFE_COLUMNS)
       .from(collectors)
       .where(eq(collectors.authUserId, authData.user.id))
       .limit(1);
@@ -277,13 +232,7 @@ export async function POST(request: Request) {
         .update(collectors)
         .set({ role: parsed.data.role, updatedAt: new Date() })
         .where(eq(collectors.id, existingCollector.id))
-        .returning({
-          id: collectors.id,
-          handle: collectors.handle,
-          role: collectors.role,
-          displayName: collectors.displayName,
-          location: collectors.location,
-        });
+        .returning(COLLECTOR_SAFE_COLUMNS);
       collector = updated;
     } else {
       collector = existingCollector ?? null;

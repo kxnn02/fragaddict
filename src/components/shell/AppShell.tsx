@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AccountActions } from '@/components/shell/AccountActions';
+import { CollectorNavActions } from '@/components/shell/CollectorNavActions';
 import { DesktopNavLinks, MobileNavLinks } from '@/components/shell/NavLinks';
 import { BRAND } from '@/config/brand';
 import { getViewerContext } from '@/lib/session';
@@ -22,7 +22,7 @@ export async function AppShell({ children }: AppShellProps) {
 
           <DesktopNavLinks />
 
-          <AccountActions
+          <CollectorNavActions
             signedIn={Boolean(session)}
             handle={collector?.handle ?? null}
           />

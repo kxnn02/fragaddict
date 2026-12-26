@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowRight } from '@phosphor-icons/react';
 import { BRAND } from '@/config/brand';
+import { buildPostAuthRedirectTarget } from '@/domain/auth';
 import { authClient } from '@/lib/auth-client';
 
 type LoginTab = 'signin' | 'register';
@@ -14,6 +15,7 @@ type LoginClientProps = {
   facebookEnabled: boolean;
   initialTab: LoginTab;
   nextPath: string;
+  initialError?: string | null;
 };
 
 function GoogleMark() {
@@ -43,15 +45,17 @@ export function LoginClient({
   facebookEnabled,
   initialTab,
   nextPath,
+  initialError = null,
 }: LoginClientProps) {
   const [tab, setTab] = useState<LoginTab>(initialTab);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
 
   const hasSocial = googleEnabled || facebookEnabled;
+  const postAuthTarget = buildPostAuthRedirectTarget(nextPath);
 
   function handleTabChange(value: string) {
     if (value === 'signin' || value === 'register') {
@@ -87,7 +91,7 @@ export function LoginClient({
         return;
       }
 
-      window.location.assign(nextPath || '/shelf');
+      window.location.assign(postAuthTarget);
     } catch {
       setError('Unable to sign in right now. Please try again.');
       setPending(false);
@@ -101,7 +105,7 @@ export function LoginClient({
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     if (!trimmedName) {
-      setError('Enter your name to create your Collector account.');
+      setError('Enter your name to create your Collector Shelf.');
       return;
     }
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
@@ -122,14 +126,14 @@ export function LoginClient({
       });
 
       if (result.error) {
-        setError(result.error.message || 'Unable to create your account right now.');
+        setError(result.error.message || 'Unable to create your Collector Shelf right now.');
         setPending(false);
         return;
       }
 
       window.location.assign('/onboarding');
     } catch {
-      setError('Unable to create your account right now. Please try again.');
+      setError('Unable to create your Collector Shelf right now. Please try again.');
       setPending(false);
     }
   }
@@ -140,7 +144,9 @@ export function LoginClient({
     try {
       const result = await authClient.signIn.social({
         provider,
-        callbackURL: nextPath || '/shelf',
+        callbackURL: postAuthTarget,
+        newUserCallbackURL: '/onboarding',
+        errorCallbackURL: '/login',
       });
       if (result.error) {
         setError(result.error.message || 'Unable to continue with social sign-in.');

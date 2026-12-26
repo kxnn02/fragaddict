@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
+import { BRAND } from '@/config/brand';
 import { getDb } from '@/db';
 import { account, session, user, verification } from '@/db/schema';
 import {
@@ -11,14 +12,25 @@ import {
 
 const LOCAL_DEV_FALLBACK_SECRET =
   'fragaddict-local-dev-only-secret-change-in-production-32b';
+const MIN_AUTH_SECRET_LENGTH = 32;
 
-function resolveAuthSecret(): string {
-  const configured = process.env.BETTER_AUTH_SECRET?.trim();
+export function resolveAuthSecret(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const configured = env.BETTER_AUTH_SECRET?.trim();
+  const isProd = env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
+  const requireProdSecret = isProd && !isTestAuthSeamEnabled(env);
+
   if (configured) {
+    if (requireProdSecret && configured.length < MIN_AUTH_SECRET_LENGTH) {
+      throw new Error(
+        'BETTER_AUTH_SECRET must be at least 32 characters in production.',
+      );
+    }
     return configured;
   }
 
-  if (process.env.VERCEL_ENV === 'production') {
+  if (requireProdSecret) {
     throw new Error(
       'BETTER_AUTH_SECRET must be set in production (at least 32 random characters).',
     );
@@ -76,7 +88,7 @@ function createAuth() {
   }
 
   return betterAuth({
-    appName: 'FragAddict',
+    appName: BRAND.name,
     baseURL,
     secret: resolveAuthSecret(),
     trustedOrigins: resolveTrustedOrigins(baseURL),

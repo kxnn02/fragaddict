@@ -19,10 +19,10 @@
 
 1. Signed-out visitors browse `/`, `/@mikoscent`, and `/shelf` unimpeded; `/shelf` displays `Sign in`, `Claim your @handle`, and all 3 public sample Shelf links (`/@mikoscent`, `/@claire.sniffs`, `/@jelo.fragcom`).
 2. Visiting `/onboarding` while signed out redirects to `/login?next=/onboarding`.
-3. `/login` renders Gallery Monochrome `Sign in` / `Create account` tabs, `>= 16px` input font sizes, zero horizontal overflow, and zero ecommerce UI.
-4. Registering via Email creates a Better Auth user/session and navigates to `/onboarding`.
+3. `/login` renders Gallery Monochrome `Sign in` / `Create account` tabs, `>= 16px` input font sizes, zero horizontal overflow, and zero ecommerce UI; `/login?error=access_denied` renders an inline `role="alert"` message cleanly.
+4. Registering via Email creates a Better Auth user/session and navigates to `/onboarding`; signing in via email without a claimed `@handle` (even with `?next=<non-/shelf>`) routes through `/shelf?next=...` and redirects to `/onboarding`.
 5. Entering reserved handles (`admin`, `shelf`, `catalog`) or a duplicate handle (`mikoscent`) displays inline `role="alert"` feedback and blocks submission both client-side and server-side.
-6. Entering a valid unique `@handle`, optional PH location, and picking 3+ published starter Fragrances passes cutout blending checks (zero `transform`, `opacity < 1`, or `z-index` isolation on wrappers around `mix-blend-mode: multiply` bottle photos) and submits to `POST /api/onboarding`, redirecting to `/@[handle]` with all picked entries on the Wall.
+6. Filtering starter Fragrances by the canonical `Filipino Inspired-By` pill returns matching published Fragrances (`count > 0`); entering a valid unique `@handle`, optional PH location, and picking 3+ published starter Fragrances passes cutout blending checks (zero `transform`, `opacity < 1`, or `z-index` isolation on wrappers around `mix-blend-mode: multiply` bottle photos) and submits to `POST /api/onboarding`, redirecting to `/@[handle]` with all picked entries on the Wall.
 7. Visiting `/shelf` while signed in smart-redirects straight to `/@[handle]`; unauthenticated HTML/RSC responses for `/@[handle]` never expose `authUserId`, email, or seeded `privateNote` values.
 8. Clicking `Sign out` clears the session cookie, returns header chrome to `Sign in`, and restores the signed-out `/shelf` view; re-logging in via `/login` restores the smart redirect to `/@[handle]`.
 9. `POST /api/test/auth/session` creates real Better Auth sessions/cookies for both `role: 'collector'` and `role: 'admin'`, and rejects invalid secrets with HTTP `403`.
@@ -31,7 +31,7 @@
 
 Downstream tickets (`#21`–`#27`) should establish authenticated Playwright sessions via `/api/test/auth/session` instead of calling external OAuth providers:
 
-- **Guard:** Strictly gated by `FRAGADDICT_TEST_AUTH_ENABLED === '1'` AND `VERCEL_ENV !== 'production'` (returns `404` otherwise), plus optional `x-test-auth-secret` matching `FRAGADDICT_TEST_AUTH_SECRET` via `crypto.timingSafeEqual` (returns `403` on mismatch).
+- **Guard:** Fails closed and strictly gated by `FRAGADDICT_TEST_AUTH_ENABLED === '1'`, `VERCEL_ENV !== 'production'`, AND a non-empty `FRAGADDICT_TEST_AUTH_SECRET` (returns `404` if disabled or secret is unset/empty). Every request must send header `x-test-auth-secret` matching `FRAGADDICT_TEST_AUTH_SECRET` via `crypto.timingSafeEqual` (returns `403` on mismatch).
 - **Create / Sign In (`POST /api/test/auth/session`):**
   ```json
   {

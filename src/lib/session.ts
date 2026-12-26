@@ -2,8 +2,9 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
+import { COLLECTOR_SAFE_COLUMNS } from '@/db/queries/collectors';
 import { collectors } from '@/db/schema';
-import type { CollectorRole } from '@/domain/shelf';
+import type { PublicCollectorProfile } from '@/domain/shelf';
 import { getAuth } from '@/lib/auth';
 
 export type AuthenticatedSession = {
@@ -16,14 +17,7 @@ export type AuthenticatedSession = {
   };
 };
 
-export type CurrentCollector = {
-  id: string;
-  handle: string;
-  role: CollectorRole;
-  displayName: string;
-  location: string | null;
-  bio: string | null;
-};
+export type CurrentCollector = PublicCollectorProfile;
 
 export type ViewerContext = {
   session: AuthenticatedSession | null;
@@ -70,14 +64,7 @@ export async function getCollectorByAuthUserId(
 ): Promise<CurrentCollector | null> {
   const db = getDb();
   const [row] = await db
-    .select({
-      id: collectors.id,
-      handle: collectors.handle,
-      role: collectors.role,
-      displayName: collectors.displayName,
-      location: collectors.location,
-      bio: collectors.bio,
-    })
+    .select(COLLECTOR_SAFE_COLUMNS)
     .from(collectors)
     .where(eq(collectors.authUserId, authUserId))
     .limit(1);

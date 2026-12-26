@@ -104,6 +104,11 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     );
     expect(loginOverflow).toBe(false);
 
+    // /login?error=access_denied renders an inline role="alert" banner cleanly
+    const oauthErrRes = await page.goto('/login?error=access_denied', { waitUntil: 'load' });
+    expect(oauthErrRes?.status()).toBe(200);
+    await expect(page.locator('.auth-alert[role="alert"]')).toContainText(/cancelled/i);
+
     const loginText = await page.locator('main').innerText();
     for (const banned of BANNED_ECOMMERCE_TERMS) {
       expect(loginText).not.toContain(banned);
@@ -173,6 +178,12 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
       `@${handle} is available`,
     );
     await page.locator('#onboard-location').fill('Quezon City, PH');
+
+    // Filter by canonical Filipino Inspired-By pill and confirm matching published Fragrances appear
+    await page.getByRole('button', { name: 'Filipino Inspired-By' }).click();
+    const filipinoInspiredCards = page.locator('[data-starter-slug]');
+    expect(await filipinoInspiredCards.count()).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'All', exact: true }).click();
 
     // Pick 3 starter Fragrances from published catalog (mix of cutout & typographic)
     const picks = [
@@ -374,5 +385,29 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     await page.goto('/shelf', { waitUntil: 'load' });
     await expect(page).toHaveURL(new RegExp(`/@${adminHandle.replaceAll('.', '\\.')}$`));
     await expect(page.locator('header').getByRole('link', { name: `@${adminHandle}` })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.locator('header').getByRole('link', { name: 'Sign in' })).toBeVisible();
+
+    // 3) Un-onboarded email user signing in via /login?next=<non-/shelf> still lands on /onboarding
+    const pendingEmail = `seam.new.${projTag}.${stamp}@example.test`;
+    const pendingPassword = 'FragAddictPassword!23';
+    createdEmails.push(pendingEmail);
+
+    const pendingRes = await request.post('/api/test/auth/session', {
+      headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+      data: {
+        email: pendingEmail,
+        password: pendingPassword,
+        name: 'Pending Onboarding Collector',
+      },
+    });
+    expect(pendingRes.status()).toBe(200);
+
+    await page.goto('/login?next=/fragrances/lattafa-khamrah', { waitUntil: 'load' });
+    await page.getByLabel('Email address').fill(pendingEmail);
+    await page.getByLabel('Password').fill(pendingPassword);
+    await page.locator('form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/onboarding$/);
   });
 });

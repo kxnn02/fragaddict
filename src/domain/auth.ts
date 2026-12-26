@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BRAND } from '@/config/brand';
 import { formatCollectorHandle, normalizeCollectorHandle } from '@/domain/shelf';
 
 /**
@@ -142,7 +143,7 @@ export function validateCollectorHandle(raw: string): HandleValidationResult {
       ok: false,
       normalized,
       code: 'reserved',
-      message: `${formatCollectorHandle(normalized)} is reserved for a FragAddict route. Please choose a different handle.`,
+      message: `${formatCollectorHandle(normalized)} is reserved for a ${BRAND.name} route. Please choose a different handle.`,
     };
   }
 
@@ -150,7 +151,6 @@ export function validateCollectorHandle(raw: string): HandleValidationResult {
 }
 
 export type AuthProviderFlags = {
-  emailEnabled: true;
   googleEnabled: boolean;
   facebookEnabled: boolean;
 };
@@ -170,7 +170,6 @@ export function resolveAuthProviderConfig(
     hasNonEmptyEnv(env.FACEBOOK_CLIENT_SECRET);
 
   return {
-    emailEnabled: true,
     googleEnabled,
     facebookEnabled,
   };
@@ -196,16 +195,61 @@ export function sanitizeCallbackUrl(raw?: string | null, fallback = '/shelf'): s
   return trimmed;
 }
 
+export function buildPostAuthRedirectTarget(rawNext?: string | null): string {
+  const safeNext = sanitizeCallbackUrl(rawNext, '/shelf');
+  const pathname = safeNext.split('?')[0].split('#')[0];
+
+  if (pathname === '/shelf') {
+    return '/shelf';
+  }
+  if (pathname === '/onboarding') {
+    return safeNext;
+  }
+  return `/shelf?next=${encodeURIComponent(safeNext)}`;
+}
+
+export function mapAuthErrorMessage(rawError?: string | null): string | null {
+  if (!rawError) return null;
+  const code = rawError.trim().toLowerCase();
+  if (!code) return null;
+
+  switch (code) {
+    case 'access_denied':
+      return 'Sign-in was cancelled. Try again or continue with email.';
+    case 'account_not_linked':
+    case 'oauth_account_already_linked':
+    case 'email_already_exists':
+      return 'This email is already registered with another sign-in method. Sign in with your original method first.';
+    case 'state_mismatch':
+    case 'invalid_state':
+    case 'state_not_found':
+      return 'Your sign-in session expired. Please try signing in again.';
+    case 'email_not_found':
+    case 'no_email':
+    case 'unable_to_get_user_info':
+    case 'unable_to_create_user':
+      return 'We could not read an email address from that provider. Try again or continue with email.';
+    case 'invalid_code':
+    case 'oauth_code_missing':
+    case 'please_restart_the_process':
+      return 'Sign-in could not be completed. Please start again or continue with email.';
+    default:
+      return 'Sign-in could not be completed. Please try again or continue with email.';
+  }
+}
+
 /**
  * Cross-ticket contract #5:
- * Strictly test-only auth seam guard. Disabled by default and hard-blocked
- * whenever `VERCEL_ENV === 'production'`.
+ * Strictly test-only auth seam guard. Fails closed unless explicitly enabled,
+ * outside Vercel production, and backed by a non-empty shared secret.
  */
 export function isTestAuthSeamEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   return (
-    env.FRAGADDICT_TEST_AUTH_ENABLED === '1' && env.VERCEL_ENV !== 'production'
+    env.FRAGADDICT_TEST_AUTH_ENABLED === '1' &&
+    env.VERCEL_ENV !== 'production' &&
+    hasNonEmptyEnv(env.FRAGADDICT_TEST_AUTH_SECRET)
   );
 }
 
