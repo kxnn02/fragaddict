@@ -21,6 +21,7 @@ Thumbs.db
 # Test artifacts & TypeScript build cache
 playwright-report/
 test-results/
+.verification-artifacts/
 tsconfig.tsbuildinfo
 
 # Impeccable local/scratch runtime state (keep config.json, design.json, surfaces/ tracked)

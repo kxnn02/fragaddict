@@ -29,6 +29,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `public/icons/` — Gallery Monochrome PWA SVG/PNG icons.
 - `tests/unit/` — Vitest pure domain tests.
 - `tests/e2e/` — Playwright E2E suite + `global-setup.ts` seeding `TEST_DATABASE_URL`.
+- `.agents/skills/verify-fragaddict/` — Project-local `pstack` verification skill (`SKILL.md`, `features/`, `scripts/verify.mjs`).
 - `prototype/` — Read-only visual parity reference (`styles.css`, `app.js`, `index.html`). Excluded from TS/ESLint.
 
 ## Commands
@@ -40,6 +41,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `npm run db:push` — `drizzle-kit push` (reads `DATABASE_URL` from `.env.local` or env override)
 - `npm run db:seed` — `tsx src/db/seed.ts` (idempotent starter seed)
 - `npm run test:e2e` — `playwright test` (boots production server on `:3100` against `TEST_DATABASE_URL`)
+- `npm run verify` — Full `verify-fragaddict` harness (typecheck, lint, unit, build, `db:push` on `test`, Playwright E2E, mobile/desktop proof screenshots, `summary.json`; supports `--journey <id>`, `--skip-build`)
 
 ## Database (Neon Postgres)
 

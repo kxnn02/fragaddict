@@ -1,0 +1,15 @@
+{
+  "journeys": [
+    {
+      "id": "discover",
+      "title": "Discover Catalog Landing",
+      "ticket": "#14",
+      "doc": "features/discover.md",
+      "spec": "tests/e2e/discover.spec.ts",
+      "captures": [
+        { "name": "discover-home", "path": "/", "fullPage": true },
+        { "name": "discover-dupes", "path": "/?dupe=1", "fullPage": false }
+      ]
+    }
+  ]
+}
