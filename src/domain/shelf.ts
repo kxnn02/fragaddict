@@ -273,6 +273,19 @@ export type ViewerShelfAuthState =
   | { kind: 'needs-onboarding' }
   | { kind: 'collector'; handle: string };
 
+export function toViewerShelfAuthState(viewer: {
+  session: unknown | null;
+  collector: { handle: string } | null;
+}): ViewerShelfAuthState {
+  if (!viewer.session) {
+    return { kind: 'signed-out' };
+  }
+  if (!viewer.collector) {
+    return { kind: 'needs-onboarding' };
+  }
+  return { kind: 'collector', handle: viewer.collector.handle };
+}
+
 export function toViewerShelfEntryBadge(
   entry: ViewerShelfEntryBadge & { privateNote?: string | null },
 ): ViewerShelfEntryBadge {

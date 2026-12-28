@@ -7,23 +7,19 @@ import {
   useMemo,
   useState,
 } from 'react';
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { Check, Plus } from '@phosphor-icons/react';
 import {
-  buildLoginRedirectHref,
+  LazyShelfEntrySheet,
+  resolveViewerAuthRedirect,
+} from '@/components/shelf/LazyShelfEntrySheet';
+import {
   toViewerShelfEntryBadge,
   type OwnerShelfEntryDetail,
   type ShelfSheetFragranceTarget,
   type ViewerShelfAuthState,
   type ViewerShelfEntryBadge,
 } from '@/domain/shelf';
-
-const LazyShelfEntrySheet = dynamic(
-  () =>
-    import('@/components/shelf/ShelfEntrySheet').then((mod) => mod.ShelfEntrySheet),
-  { ssr: false },
-);
 
 type QuickAddContextValue = {
   getEntry: (fragranceId: string) => ViewerShelfEntryBadge | null;
@@ -44,11 +40,18 @@ export function CatalogShelfQuickAddProvider({
   children,
 }: CatalogShelfQuickAddProviderProps) {
   const router = useRouter();
+  const [prevInitialEntries, setPrevInitialEntries] =
+    useState<ViewerShelfEntryBadge[]>(initialEntries);
   const [entriesById, setEntriesById] = useState<Map<string, ViewerShelfEntryBadge>>(
     () => new Map(initialEntries.map((item) => [item.fragranceId, item])),
   );
   const [activeTarget, setActiveTarget] = useState<ShelfSheetFragranceTarget | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  if (prevInitialEntries !== initialEntries) {
+    setPrevInitialEntries(initialEntries);
+    setEntriesById(new Map(initialEntries.map((item) => [item.fragranceId, item])));
+  }
 
   const getEntry = useCallback(
     (fragranceId: string) => entriesById.get(fragranceId) ?? null,
@@ -57,22 +60,19 @@ export function CatalogShelfQuickAddProvider({
 
   const openForFragrance = useCallback(
     (fragrance: ShelfSheetFragranceTarget) => {
-      if (viewerAuth.kind === 'signed-out') {
-        const currentPath =
-          typeof window !== 'undefined'
-            ? `${window.location.pathname}${window.location.search}`
-            : '/catalog';
-        router.push(buildLoginRedirectHref(currentPath));
-        return;
-      }
-      if (viewerAuth.kind === 'needs-onboarding') {
-        router.push('/onboarding');
+      const currentPath =
+        typeof window !== 'undefined'
+          ? `${window.location.pathname}${window.location.search}`
+          : '/catalog';
+      const redirectHref = resolveViewerAuthRedirect(viewerAuth, currentPath);
+      if (redirectHref) {
+        router.push(redirectHref);
         return;
       }
       setActiveTarget(fragrance);
       setSheetOpen(true);
     },
-    [router, viewerAuth.kind],
+    [router, viewerAuth],
   );
 
   const handleSaved = useCallback(
@@ -148,9 +148,9 @@ export function QuickShelfButton({ fragrance }: QuickShelfButtonProps) {
       onClick={() => ctx.openForFragrance(fragrance)}
     >
       {isSaved ? (
-        <Check size={14} weight="bold" aria-hidden="true" />
+        <Check size={14} weight="light" aria-hidden="true" />
       ) : (
-        <Plus size={14} weight="bold" aria-hidden="true" />
+        <Plus size={14} weight="light" aria-hidden="true" />
       )}
     </button>
   );

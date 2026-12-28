@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Tabs } from '@base-ui/react/tabs';
@@ -15,6 +14,7 @@ import {
   Plus,
   ShareNetwork,
 } from '@phosphor-icons/react';
+import { LazyShelfEntrySheet } from '@/components/shelf/LazyShelfEntrySheet';
 import { ShelfArtifact } from '@/components/shelf/ShelfArtifact';
 import { getFlatTopNotes } from '@/domain/catalog';
 import {
@@ -27,27 +27,17 @@ import {
   formatCollectorHandle,
   getWallMood,
   type BottleFormat,
-  type OwnedShelfBreakdown,
   type OwnerShelfEntryDetail,
   type PublicCollectorProfile,
   type PublicShelfEntry,
   type ShelfStatus,
-  type ShelfStatusCounts,
   type ShelfViewMode,
   type WallClimateFilter,
 } from '@/domain/shelf';
 
-const LazyShelfEntrySheet = dynamic(
-  () =>
-    import('@/components/shelf/ShelfEntrySheet').then((mod) => mod.ShelfEntrySheet),
-  { ssr: false },
-);
-
 type CollectorShelfClientProps = {
   collector: PublicCollectorProfile;
   entries: PublicShelfEntry[];
-  counts: ShelfStatusCounts;
-  breakdown: OwnedShelfBreakdown;
   initialMode: ShelfViewMode;
   initialTab: ShelfStatus;
   initialFormat: BottleFormat | 'All';
@@ -851,7 +841,7 @@ export function CollectorShelfClient({
             </span>
             {isOwner ? (
               <Link href="/catalog" className="share-pill-btn shelf-add-link" prefetch={false}>
-                <Plus size={13} weight="bold" aria-hidden="true" />
+                <Plus size={13} weight="light" aria-hidden="true" />
                 <span>Add</span>
               </Link>
             ) : null}
@@ -861,7 +851,7 @@ export function CollectorShelfClient({
               onClick={handleShareClick}
             >
               {justCopied ? (
-                <Check size={13} weight="bold" aria-hidden="true" />
+                <Check size={13} weight="light" aria-hidden="true" />
               ) : (
                 <ShareNetwork size={13} weight="light" aria-hidden="true" />
               )}

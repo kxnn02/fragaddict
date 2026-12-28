@@ -9,7 +9,7 @@ import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQui
 import { getHouseDetailBySlug } from '@/db/queries/catalog';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import { formatPriceTierRange, truncateMetaDescription } from '@/domain/catalog';
-import type { ViewerShelfAuthState } from '@/domain/shelf';
+import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -55,11 +55,7 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
     notFound();
   }
 
-  const viewerAuth: ViewerShelfAuthState = !viewer.session
-    ? { kind: 'signed-out' }
-    : !viewer.collector
-      ? { kind: 'needs-onboarding' }
-      : { kind: 'collector', handle: viewer.collector.handle };
+  const viewerAuth = toViewerShelfAuthState(viewer);
 
   const initialShelfEntries = viewer.collector
     ? await getViewerShelfEntryBadges(

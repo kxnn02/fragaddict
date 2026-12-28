@@ -28,7 +28,7 @@ export type ShelfEntrySheetProps = {
 
 const RATING_VALUES = [1, 2, 3, 4, 5] as const;
 
-function ShelfEntrySheetInner({
+export function ShelfEntrySheet({
   open,
   onOpenChange,
   fragrance,
@@ -43,8 +43,12 @@ function ShelfEntrySheetInner({
   const formId = `shelf-entry-form-${rawId.replace(/:/g, '')}`;
   const noteInputId = `shelf-private-note-${rawId.replace(/:/g, '')}`;
 
-  const needsNoteFetch = open && Boolean(existingEntry) && !initialPrivateNoteLoaded;
+  const initialLoadNeeded = Boolean(existingEntry) && !initialPrivateNoteLoaded;
+  const sessionSig = open
+    ? `open:${fragrance.id}:${existingEntry?.id ?? 'new'}:${existingEntry?.status ?? ''}:${existingEntry?.bottleFormat ?? ''}:${existingEntry?.personalRating ?? ''}:${initialPrivateNoteLoaded ? (initialPrivateNote ?? '') : 'fetch'}`
+    : 'closed';
 
+  const [prevSessionSig, setPrevSessionSig] = useState<string>(sessionSig);
   const [status, setStatus] = useState<ShelfStatus>(existingEntry?.status ?? 'Owned');
   const [bottleFormat, setBottleFormat] = useState<BottleFormat>(
     existingEntry?.bottleFormat ?? 'Full Bottle',
@@ -53,13 +57,30 @@ function ShelfEntrySheetInner({
     existingEntry?.personalRating ?? null,
   );
   const [privateNote, setPrivateNote] = useState<string>(initialPrivateNote ?? '');
-  const [loadingNote, setLoadingNote] = useState<boolean>(needsNoteFetch);
+  const [loadingNote, setLoadingNote] = useState<boolean>(open && initialLoadNeeded);
+  const [noteLoadFailed, setNoteLoadFailed] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (prevSessionSig !== sessionSig) {
+    setPrevSessionSig(sessionSig);
+    if (open) {
+      setStatus(existingEntry?.status ?? 'Owned');
+      setBottleFormat(existingEntry?.bottleFormat ?? 'Full Bottle');
+      setPersonalRating(existingEntry?.personalRating ?? null);
+      setPrivateNote(initialPrivateNote ?? '');
+      setLoadingNote(initialLoadNeeded);
+      setNoteLoadFailed(false);
+      setSubmitting(false);
+      setRemoving(false);
+      setError(null);
+    }
+  }
+
   useEffect(() => {
-    if (!needsNoteFetch) {
+    if (!open || !initialLoadNeeded) {
       return;
     }
 
@@ -85,12 +106,16 @@ function ShelfEntrySheetInner({
           setPersonalRating(data.entry.personalRating);
           setPrivateNote(data.entry.privateNote ?? '');
         }
+        setNoteLoadFailed(false);
         setLoadingNote(false);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError('Unable to load your existing Shelf Entry note. Try closing and reopening.');
+        setError(
+          'Unable to load your saved private note. Retry before saving so your note is not overwritten.',
+        );
+        setNoteLoadFailed(true);
         setLoadingNote(false);
       });
 
@@ -98,14 +123,22 @@ function ShelfEntrySheetInner({
       cancelled = true;
       controller.abort();
     };
-  }, [fragrance.id, needsNoteFetch]);
+  }, [open, fragrance.id, initialLoadNeeded, retryNonce]);
 
   const isBusy = submitting || removing || loadingNote;
+  const saveBlocked = isBusy || noteLoadFailed;
   const isEditing = Boolean(existingEntry);
+
+  function handleRetryNoteLoad() {
+    setError(null);
+    setNoteLoadFailed(false);
+    setLoadingNote(true);
+    setRetryNonce((prev) => prev + 1);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isBusy) return;
+    if (saveBlocked) return;
     setError(null);
     setSubmitting(true);
 
@@ -203,7 +236,7 @@ function ShelfEntrySheetInner({
         type="submit"
         form={formId}
         className="btn-primary rsheet-submit-btn"
-        disabled={isBusy}
+        disabled={saveBlocked}
       >
         {submitting
           ? 'Saving…'
@@ -218,7 +251,7 @@ function ShelfEntrySheetInner({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow={fragrance.houseName}
+      contextLabel={fragrance.houseName}
       title={fragrance.name}
       description={
         isEditing
@@ -232,7 +265,18 @@ function ShelfEntrySheetInner({
       <form id={formId} className="rsheet-form" onSubmit={handleSubmit} noValidate>
         {error ? (
           <div className="rsheet-alert" role="alert">
-            {error}
+            <div className="rsheet-alert-row">
+              <span>{error}</span>
+              {noteLoadFailed ? (
+                <button
+                  type="button"
+                  className="rsheet-retry-btn"
+                  onClick={handleRetryNoteLoad}
+                >
+                  Retry
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -326,13 +370,15 @@ function ShelfEntrySheetInner({
             className="rsheet-textarea"
             rows={3}
             maxLength={PRIVATE_NOTE_MAX_LENGTH}
-            disabled={isBusy}
+            disabled={saveBlocked}
             value={privateNote}
             onChange={(event) => setPrivateNote(event.target.value)}
             placeholder={
               loadingNote
                 ? 'Loading your private note…'
-                : 'Optional — e.g., 2 sprays max for Makati MRT heat'
+                : noteLoadFailed
+                  ? 'Private note unavailable — retry to load before editing'
+                  : 'Optional — e.g., 2 sprays max for Makati MRT heat'
             }
           />
           <div className="rsheet-note-meta">
@@ -345,12 +391,4 @@ function ShelfEntrySheetInner({
       </form>
     </ResponsiveSheet>
   );
-}
-
-export function ShelfEntrySheet(props: ShelfEntrySheetProps) {
-  const formKey = props.open
-    ? `${props.fragrance.id}:${props.existingEntry?.id ?? 'new'}:${props.existingEntry?.status ?? ''}:${props.existingEntry?.bottleFormat ?? ''}:${props.existingEntry?.personalRating ?? ''}:${props.initialPrivateNoteLoaded ? (props.initialPrivateNote ?? '') : 'fetch'}`
-    : `closed:${props.fragrance.id}`;
-
-  return <ShelfEntrySheetInner key={formKey} {...props} />;
 }

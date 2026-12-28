@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { publishedFragrancesWhere } from '@/db/queries/catalog';
 import {
@@ -402,6 +402,17 @@ export async function getOwnerShelfPrivateNotes(
   return notesById;
 }
 
+const OWNER_SHELF_ENTRY_DETAIL_COLUMNS = {
+  id: shelfEntries.id,
+  fragranceId: shelfEntries.fragranceId,
+  status: shelfEntries.status,
+  bottleFormat: shelfEntries.bottleFormat,
+  personalRating: shelfEntries.personalRating,
+  privateNote: shelfEntries.privateNote,
+  isSignatureTray: shelfEntries.isSignatureTray,
+  displayOrder: shelfEntries.displayOrder,
+};
+
 /**
  * Owner-only single Shelf Entry read, strictly scoped to `collectorId`.
  */
@@ -411,16 +422,7 @@ export async function getOwnerShelfEntryByFragranceId(
 ): Promise<OwnerShelfEntryDetail | null> {
   const db = getDb();
   const [row] = await db
-    .select({
-      id: shelfEntries.id,
-      fragranceId: shelfEntries.fragranceId,
-      status: shelfEntries.status,
-      bottleFormat: shelfEntries.bottleFormat,
-      personalRating: shelfEntries.personalRating,
-      privateNote: shelfEntries.privateNote,
-      isSignatureTray: shelfEntries.isSignatureTray,
-      displayOrder: shelfEntries.displayOrder,
-    })
+    .select(OWNER_SHELF_ENTRY_DETAIL_COLUMNS)
     .from(shelfEntries)
     .where(
       and(
@@ -434,8 +436,8 @@ export async function getOwnerShelfEntryByFragranceId(
 }
 
 /**
- * Creates or updates a Shelf Entry owned by `collectorId`.
- * Permits published Fragrances and the Collector's own pending submissions.
+ * Creates or updates a Shelf Entry owned by `collectorId` for a published Fragrance.
+ * Pending-submission Shelf writes are deferred until Catalog Submission (#23).
  */
 export async function upsertOwnerShelfEntry(
   collectorId: string,
@@ -446,26 +448,13 @@ export async function upsertOwnerShelfEntry(
   const [targetFragrance] = await db
     .select({ id: fragrances.id })
     .from(fragrances)
-    .where(
-      and(
-        eq(fragrances.id, input.fragranceId),
-        or(
-          publishedFragrancesWhere(),
-          and(
-            eq(fragrances.status, 'pending'),
-            eq(fragrances.submittedByCollectorId, collectorId),
-          ),
-        ),
-      ),
-    )
+    .where(and(eq(fragrances.id, input.fragranceId), publishedFragrancesWhere()))
     .limit(1);
 
   if (!targetFragrance) {
     return null;
   }
 
-  const privateNote = normalizePrivateNote(input.privateNote);
-  const personalRating = input.personalRating ?? null;
   const now = new Date();
 
   return db.transaction(async (tx) => {
@@ -473,6 +462,8 @@ export async function upsertOwnerShelfEntry(
       .select({
         id: shelfEntries.id,
         isSignatureTray: shelfEntries.isSignatureTray,
+        personalRating: shelfEntries.personalRating,
+        privateNote: shelfEntries.privateNote,
       })
       .from(shelfEntries)
       .where(
@@ -505,33 +496,35 @@ export async function upsertOwnerShelfEntry(
           ? true
           : otherTrayCount < 4;
 
+    const nextPersonalRating =
+      input.personalRating !== undefined
+        ? input.personalRating
+        : (existing?.personalRating ?? null);
+    const nextPrivateNote =
+      input.privateNote !== undefined
+        ? normalizePrivateNote(input.privateNote)
+        : (existing?.privateNote ?? null);
+
+    const mutableFields = {
+      status: input.status,
+      bottleFormat: input.bottleFormat,
+      personalRating: nextPersonalRating,
+      privateNote: nextPrivateNote,
+      isSignatureTray,
+      updatedAt: now,
+    };
+
     if (existing) {
       const [updated] = await tx
         .update(shelfEntries)
-        .set({
-          status: input.status,
-          bottleFormat: input.bottleFormat,
-          personalRating,
-          privateNote,
-          isSignatureTray,
-          updatedAt: now,
-        })
+        .set(mutableFields)
         .where(
           and(
             eq(shelfEntries.id, existing.id),
             eq(shelfEntries.collectorId, collectorId),
           ),
         )
-        .returning({
-          id: shelfEntries.id,
-          fragranceId: shelfEntries.fragranceId,
-          status: shelfEntries.status,
-          bottleFormat: shelfEntries.bottleFormat,
-          personalRating: shelfEntries.personalRating,
-          privateNote: shelfEntries.privateNote,
-          isSignatureTray: shelfEntries.isSignatureTray,
-          displayOrder: shelfEntries.displayOrder,
-        });
+        .returning(OWNER_SHELF_ENTRY_DETAIL_COLUMNS);
 
       return { entry: updated, created: false };
     }
@@ -550,32 +543,16 @@ export async function upsertOwnerShelfEntry(
         fragranceId: input.fragranceId,
         status: input.status,
         bottleFormat: input.bottleFormat,
-        personalRating,
-        privateNote,
+        personalRating: nextPersonalRating,
+        privateNote: nextPrivateNote,
         displayOrder: nextOrder,
         isSignatureTray,
       })
       .onConflictDoUpdate({
         target: [shelfEntries.collectorId, shelfEntries.fragranceId],
-        set: {
-          status: input.status,
-          bottleFormat: input.bottleFormat,
-          personalRating,
-          privateNote,
-          isSignatureTray,
-          updatedAt: now,
-        },
+        set: mutableFields,
       })
-      .returning({
-        id: shelfEntries.id,
-        fragranceId: shelfEntries.fragranceId,
-        status: shelfEntries.status,
-        bottleFormat: shelfEntries.bottleFormat,
-        personalRating: shelfEntries.personalRating,
-        privateNote: shelfEntries.privateNote,
-        isSignatureTray: shelfEntries.isSignatureTray,
-        displayOrder: shelfEntries.displayOrder,
-      });
+      .returning(OWNER_SHELF_ENTRY_DETAIL_COLUMNS);
 
     return { entry: saved, created: true };
   });

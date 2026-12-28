@@ -408,6 +408,6 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     await page.getByLabel('Email address').fill(pendingEmail);
     await page.getByLabel('Password').fill(pendingPassword);
     await page.locator('form button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/onboarding$/);
+    await expect(page).toHaveURL(/\/onboarding\?next=%2Ffragrances%2Flattafa-khamrah$/);
   });
 });

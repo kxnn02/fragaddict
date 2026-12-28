@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '@/config/brand';
 import {
+  buildOnboardingRedirectHref,
   buildPostAuthRedirectTarget,
   isReservedCollectorHandle,
   isTestAuthSeamEnabled,
   mapAuthErrorMessage,
   resolveAuthProviderConfig,
+  resolveOnboardingRedirectTarget,
   sanitizeCallbackUrl,
   validateCollectorHandle,
 } from '@/domain/auth';
@@ -184,6 +186,40 @@ describe('Callback URL sanitization, OAuth errors & auth guards', () => {
       '/shelf?next=%2Ffragrances%2Flattafa-khamrah',
     );
     expect(buildPostAuthRedirectTarget('https://evil.example/phish')).toBe('/shelf');
+  });
+
+  it('preserves safe next paths through /onboarding and falls back to /@handle for /shelf, /onboarding, or unsafe URLs', () => {
+    expect(buildOnboardingRedirectHref('/fragrances/lattafa-khamrah')).toBe(
+      '/onboarding?next=%2Ffragrances%2Flattafa-khamrah',
+    );
+    expect(buildOnboardingRedirectHref('/catalog?q=kamrah&dupe=is-dupe')).toBe(
+      '/onboarding?next=%2Fcatalog%3Fq%3Dkamrah%26dupe%3Dis-dupe',
+    );
+    expect(buildOnboardingRedirectHref('/shelf')).toBe('/onboarding');
+    expect(buildOnboardingRedirectHref('/onboarding')).toBe('/onboarding');
+    expect(buildOnboardingRedirectHref('https://evil.example/phish')).toBe('/onboarding');
+    expect(buildOnboardingRedirectHref('//evil.example/phish')).toBe('/onboarding');
+    expect(buildOnboardingRedirectHref('/login?tab=register')).toBe('/onboarding');
+    expect(buildOnboardingRedirectHref('/api/shelf/entries')).toBe('/onboarding');
+
+    expect(
+      resolveOnboardingRedirectTarget('mikoscent', '/fragrances/lattafa-khamrah'),
+    ).toBe('/fragrances/lattafa-khamrah');
+    expect(
+      resolveOnboardingRedirectTarget('@MikoScent', '/catalog?q=kamrah'),
+    ).toBe('/catalog?q=kamrah');
+    expect(resolveOnboardingRedirectTarget('mikoscent', '/shelf')).toBe('/@mikoscent');
+    expect(resolveOnboardingRedirectTarget('mikoscent', '/onboarding')).toBe('/@mikoscent');
+    expect(
+      resolveOnboardingRedirectTarget('mikoscent', 'https://evil.example/phish'),
+    ).toBe('/@mikoscent');
+    expect(resolveOnboardingRedirectTarget('mikoscent', '//evil.example/phish')).toBe(
+      '/@mikoscent',
+    );
+    expect(resolveOnboardingRedirectTarget('mikoscent', '/login')).toBe('/@mikoscent');
+    expect(resolveOnboardingRedirectTarget('mikoscent', '/api/auth/sign-out')).toBe(
+      '/@mikoscent',
+    );
   });
 
   it('maps OAuth error codes safely without echoing untrusted query strings', () => {

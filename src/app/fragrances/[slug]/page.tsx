@@ -17,7 +17,7 @@ import {
   getAccordColor,
   truncateMetaDescription,
 } from '@/domain/catalog';
-import type { ViewerShelfAuthState } from '@/domain/shelf';
+import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -66,11 +66,7 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
     notFound();
   }
 
-  const viewerAuth: ViewerShelfAuthState = !viewer.session
-    ? { kind: 'signed-out' }
-    : !viewer.collector
-      ? { kind: 'needs-onboarding' }
-      : { kind: 'collector', handle: viewer.collector.handle };
+  const viewerAuth = toViewerShelfAuthState(viewer);
 
   const viewerBadges = viewer.collector
     ? await getViewerShelfEntryBadges(viewer.collector.id, [fragrance.id])

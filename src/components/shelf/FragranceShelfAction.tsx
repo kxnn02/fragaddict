@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Plus } from '@phosphor-icons/react';
 import {
-  buildLoginRedirectHref,
+  LazyShelfEntrySheet,
+  resolveViewerAuthRedirect,
+} from '@/components/shelf/LazyShelfEntrySheet';
+import {
   formatCollectorHandle,
   toViewerShelfEntryBadge,
   type OwnerShelfEntryDetail,
@@ -14,12 +16,6 @@ import {
   type ViewerShelfAuthState,
   type ViewerShelfEntryBadge,
 } from '@/domain/shelf';
-
-const LazyShelfEntrySheet = dynamic(
-  () =>
-    import('@/components/shelf/ShelfEntrySheet').then((mod) => mod.ShelfEntrySheet),
-  { ssr: false },
-);
 
 type FragranceShelfActionProps = {
   fragrance: ShelfSheetFragranceTarget;
@@ -33,17 +29,24 @@ export function FragranceShelfAction({
   initialEntry,
 }: FragranceShelfActionProps) {
   const router = useRouter();
+  const [prevInitialEntry, setPrevInitialEntry] =
+    useState<ViewerShelfEntryBadge | null>(initialEntry);
   const [entry, setEntry] = useState<ViewerShelfEntryBadge | null>(initialEntry);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
 
+  if (prevInitialEntry !== initialEntry) {
+    setPrevInitialEntry(initialEntry);
+    setEntry(initialEntry);
+  }
+
   function handleActionClick() {
-    if (viewerAuth.kind === 'signed-out') {
-      router.push(buildLoginRedirectHref(`/fragrances/${fragrance.slug}`));
-      return;
-    }
-    if (viewerAuth.kind === 'needs-onboarding') {
-      router.push('/onboarding');
+    const redirectHref = resolveViewerAuthRedirect(
+      viewerAuth,
+      `/fragrances/${fragrance.slug}`,
+    );
+    if (redirectHref) {
+      router.push(redirectHref);
       return;
     }
     setHasOpened(true);
@@ -74,14 +77,14 @@ export function FragranceShelfAction({
         >
           {entry ? (
             <>
-              <Check size={15} weight="bold" aria-hidden="true" />
+              <Check size={15} weight="light" aria-hidden="true" />
               <span>
                 On Shelf · {entry.status} · {entry.bottleFormat}
               </span>
             </>
           ) : (
             <>
-              <Plus size={15} weight="bold" aria-hidden="true" />
+              <Plus size={15} weight="light" aria-hidden="true" />
               <span>Add to Shelf</span>
             </>
           )}

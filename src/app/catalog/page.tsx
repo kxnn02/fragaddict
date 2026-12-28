@@ -12,7 +12,7 @@ import {
   hasActiveCatalogFilters,
   parseCatalogSearchParams,
 } from '@/domain/catalog-search';
-import type { ViewerShelfAuthState } from '@/domain/shelf';
+import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -47,11 +47,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   ]);
   const hasFilters = hasActiveCatalogFilters(filters);
 
-  const viewerAuth: ViewerShelfAuthState = !viewer.session
-    ? { kind: 'signed-out' }
-    : !viewer.collector
-      ? { kind: 'needs-onboarding' }
-      : { kind: 'collector', handle: viewer.collector.handle };
+  const viewerAuth = toViewerShelfAuthState(viewer);
 
   const initialShelfEntries = viewer.collector
     ? await getViewerShelfEntryBadges(

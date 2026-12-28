@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowRight } from '@phosphor-icons/react';
 import { BRAND } from '@/config/brand';
-import { buildPostAuthRedirectTarget } from '@/domain/auth';
+import {
+  buildOnboardingRedirectHref,
+  buildPostAuthRedirectTarget,
+} from '@/domain/auth';
 import { authClient } from '@/lib/auth-client';
 
 type LoginTab = 'signin' | 'register';
@@ -56,6 +59,7 @@ export function LoginClient({
 
   const hasSocial = googleEnabled || facebookEnabled;
   const postAuthTarget = buildPostAuthRedirectTarget(nextPath);
+  const onboardingTarget = buildOnboardingRedirectHref(nextPath);
 
   function handleTabChange(value: string) {
     if (value === 'signin' || value === 'register') {
@@ -131,7 +135,7 @@ export function LoginClient({
         return;
       }
 
-      window.location.assign('/onboarding');
+      window.location.assign(onboardingTarget);
     } catch {
       setError('Unable to create your Collector Shelf right now. Please try again.');
       setPending(false);
@@ -145,7 +149,7 @@ export function LoginClient({
       const result = await authClient.signIn.social({
         provider,
         callbackURL: postAuthTarget,
-        newUserCallbackURL: '/onboarding',
+        newUserCallbackURL: onboardingTarget,
         errorCallbackURL: '/login',
       });
       if (result.error) {

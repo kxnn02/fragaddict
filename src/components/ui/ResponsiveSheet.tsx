@@ -37,13 +37,13 @@ export type ResponsiveSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  eyebrow?: string;
+  /** Strictly domain subject metadata (e.g., House name per DESIGN.md Label) — never marketing kickers/eyebrows. */
+  contextLabel?: string;
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
   snapPoints?: DrawerRoot.Props['snapPoints'];
   defaultSnapPoint?: DrawerRoot.Props['defaultSnapPoint'];
-  enableSwipeArea?: boolean;
   maxWidth?: 'sm' | 'md';
 };
 
@@ -57,13 +57,12 @@ export function ResponsiveSheet({
   open,
   onOpenChange,
   title,
-  eyebrow,
+  contextLabel,
   description,
   children,
   footer,
   snapPoints = [0.65, 1],
   defaultSnapPoint = 1,
-  enableSwipeArea = false,
   maxWidth = 'sm',
 }: ResponsiveSheetProps) {
   const isMobile = useIsMobileSheet();
@@ -80,7 +79,6 @@ export function ResponsiveSheet({
       >
         <Drawer.SwipeArea
           className="rsheet-swipe-area"
-          disabled={open || !enableSwipeArea}
           aria-hidden="true"
         />
         <Drawer.VirtualKeyboardProvider>
@@ -95,7 +93,9 @@ export function ResponsiveSheet({
                   <div className="rsheet-handle" aria-hidden="true" />
                   <div className="rsheet-head">
                     <div className="rsheet-head-copy">
-                      {eyebrow ? <p className="rsheet-eyebrow">{eyebrow}</p> : null}
+                      {contextLabel ? (
+                        <p className="rsheet-context-label">{contextLabel}</p>
+                      ) : null}
                       <Drawer.Title className="rsheet-title">{title}</Drawer.Title>
                       {description ? (
                         <Drawer.Description className="rsheet-description">
@@ -134,7 +134,9 @@ export function ResponsiveSheet({
           >
             <div className="rsheet-head">
               <div className="rsheet-head-copy">
-                {eyebrow ? <p className="rsheet-eyebrow">{eyebrow}</p> : null}
+                {contextLabel ? (
+                  <p className="rsheet-context-label">{contextLabel}</p>
+                ) : null}
                 <Dialog.Title className="rsheet-title">{title}</Dialog.Title>
                 {description ? (
                   <Dialog.Description className="rsheet-description">

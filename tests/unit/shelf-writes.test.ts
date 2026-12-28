@@ -5,6 +5,7 @@ import {
   buildLoginRedirectHref,
   computeOwnedShelfBreakdown,
   normalizePrivateNote,
+  toViewerShelfAuthState,
   toViewerShelfEntryBadge,
   type PublicShelfEntry,
 } from '@/domain/shelf';
@@ -132,6 +133,21 @@ describe('Shelf Entry write validation & helpers (#21)', () => {
       personalRating: 4,
     });
     expect('privateNote' in badge).toBe(false);
+  });
+
+  it('derives ViewerShelfAuthState consistently across signed-out, needs-onboarding, and collector states', () => {
+    expect(toViewerShelfAuthState({ session: null, collector: null })).toEqual({
+      kind: 'signed-out',
+    });
+    expect(
+      toViewerShelfAuthState({ session: { user: { id: 'u-1' } }, collector: null }),
+    ).toEqual({ kind: 'needs-onboarding' });
+    expect(
+      toViewerShelfAuthState({
+        session: { user: { id: 'u-1' } },
+        collector: { handle: 'mikoscent' },
+      }),
+    ).toEqual({ kind: 'collector', handle: 'mikoscent' });
   });
 
   it('recomputes deterministic breakdown accurately across add, edit, and remove deltas', () => {

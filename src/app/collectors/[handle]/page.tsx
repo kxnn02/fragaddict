@@ -142,8 +142,6 @@ export default async function CollectorShelfPage({
       <CollectorShelfClient
         collector={shelf.collector}
         entries={shelf.entries}
-        counts={shelf.counts}
-        breakdown={shelf.breakdown}
         initialMode={initialMode}
         initialTab={initialTab}
         initialFormat={initialFormat}

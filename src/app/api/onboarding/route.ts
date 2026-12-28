@@ -6,7 +6,11 @@ import {
   insertStarterShelfEntries,
 } from '@/db/queries/collectors';
 import { collectors } from '@/db/schema';
-import { OnboardingPayloadSchema, validateCollectorHandle } from '@/domain/auth';
+import {
+  OnboardingPayloadSchema,
+  resolveOnboardingRedirectTarget,
+  validateCollectorHandle,
+} from '@/domain/auth';
 import { formatCollectorHandle } from '@/domain/shelf';
 import { getCollectorByAuthUserId, getSessionFromHeaders } from '@/lib/session';
 
@@ -59,11 +63,13 @@ export async function POST(request: Request) {
 
   const existingCollector = await getCollectorByAuthUserId(session.user.id);
   if (existingCollector) {
+    const rawBody = (await request.json().catch(() => null)) as { next?: unknown } | null;
+    const rawNext = typeof rawBody?.next === 'string' ? rawBody.next : undefined;
     return NextResponse.json(
       {
         collector: existingCollector,
         alreadyOnboarded: true,
-        redirectTo: `/${formatCollectorHandle(existingCollector.handle)}`,
+        redirectTo: resolveOnboardingRedirectTarget(existingCollector.handle, rawNext),
       },
       { status: 200, headers: { 'Cache-Control': 'no-store' } },
     );
@@ -148,7 +154,7 @@ export async function POST(request: Request) {
       {
         collector: result.collector,
         addedCount: result.addedCount,
-        redirectTo: `/${formatCollectorHandle(result.collector.handle)}`,
+        redirectTo: resolveOnboardingRedirectTarget(result.collector.handle, parsed.data.next),
       },
       { status: 201, headers: { 'Cache-Control': 'no-store' } },
     );
@@ -161,7 +167,7 @@ export async function POST(request: Request) {
           {
             collector: racedCollector,
             alreadyOnboarded: true,
-            redirectTo: `/${formatCollectorHandle(racedCollector.handle)}`,
+            redirectTo: resolveOnboardingRedirectTarget(racedCollector.handle, parsed.data.next),
           },
           { status: 200, headers: { 'Cache-Control': 'no-store' } },
         );

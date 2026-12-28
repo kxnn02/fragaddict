@@ -69,6 +69,35 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
     await expect(page.getByRole('button', { name: /Add to Shelf/i })).toBeVisible();
 
+    // New account sign-up also preserves `next` through /onboarding?next=...
+    const newEmail = `retnew.${projTag}.${stamp}@example.test`;
+    const newHandle = `rnw.${projTag}.${stamp}`;
+    createdEmails.push(newEmail);
+    createdHandles.push(newHandle);
+
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.locator('header').getByRole('link', { name: 'Sign in' })).toBeVisible();
+
+    await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
+    await page.getByRole('button', { name: /Add to Shelf/i }).click();
+    await expect(page).toHaveURL(/\/login\?next=%2Ffragrances%2Flattafa-khamrah/);
+
+    await page.getByRole('tab', { name: 'Create account' }).click();
+    const registerPanel = page.getByRole('tabpanel', { name: 'Create account' });
+    await registerPanel.getByLabel('Display name').fill('New Signup Returner');
+    await registerPanel.getByLabel('Email address').fill(newEmail);
+    await registerPanel.getByLabel('Password').fill(password);
+    await registerPanel.getByRole('button', { name: /Create account/i }).click();
+    await expect(page).toHaveURL(/\/onboarding\?next=%2Ffragrances%2Flattafa-khamrah$/);
+
+    await page.locator('#onboard-handle').fill(newHandle);
+    await expect(
+      page.locator('#onboard-handle-feedback .handle-status.is-available'),
+    ).toContainText(`@${newHandle} is available`);
+    await page.locator('.onboard-submit-btn').click();
+    await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
+    await expect(page.getByRole('button', { name: /Add to Shelf/i })).toBeVisible();
+
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
@@ -80,8 +109,18 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
   }, testInfo) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
+    let allowInjected500ConsoleError = false;
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (msg.type() !== 'error') return;
+      const text = msg.text();
+      if (
+        allowInjected500ConsoleError &&
+        text.includes('status of 500 (Internal Server Error)')
+      ) {
+        allowInjected500ConsoleError = false;
+        return;
+      }
+      consoleErrors.push(text);
     });
     page.on('pageerror', (err) => pageErrors.push(String(err)));
 
@@ -185,12 +224,55 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     expect(ownerDetailRes.status()).toBe(200);
     expect(await ownerDetailRes.text()).not.toContain(secretNote);
 
-    // 2) Verify /catalog shows saved state and supports quick-add
-    await page.goto('/catalog', { waitUntil: 'load' });
+    // 2) Verify /catalog shows saved state, syncs across client filter changes,
+    //    fails closed with Retry if private note load fails, and supports quick-add
+    await page.goto('/catalog?q=aventus', { waitUntil: 'load' });
+    await expect(page.locator('[data-quick-shelf="creed-aventus"]')).toHaveAttribute(
+      'data-on-shelf',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(page).toHaveURL(/\/catalog$/);
     await expect(page.locator('[data-quick-shelf="lattafa-khamrah"]')).toHaveAttribute(
       'data-on-shelf',
       'true',
     );
+
+    // Fail the first GET /api/shelf/entries/* with 500 to confirm Save Changes is blocked
+    // until Retry successfully loads the saved private note.
+    let failOnce = true;
+    const noteRoutePattern = `**/api/shelf/entries/${khamrahId}`;
+    await page.route(noteRoutePattern, async (route) => {
+      if (route.request().method() === 'GET' && failOnce) {
+        failOnce = false;
+        allowInjected500ConsoleError = true;
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Injected failure' }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.locator('[data-quick-shelf="lattafa-khamrah"]').click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('.rsheet-alert')).toContainText(/Retry before saving/i);
+    await expect(sheet.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    await sheet.getByRole('button', { name: 'Retry' }).click();
+    await expect(sheet.getByLabel(/Private Note/i)).toHaveValue(secretNote);
+    await expect(sheet.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    await sheet.getByRole('button', { name: isMobile ? 'Close sheet' : 'Close dialog' }).click();
+    await expect(sheet).toBeHidden();
+    await page.unroute(noteRoutePattern);
+    expect(allowInjected500ConsoleError).toBe(false);
+
+    if (isMobile) {
+      const swipeArea = page.locator('.rsheet-swipe-area');
+      await expect(swipeArea).toHaveCount(1);
+      await expect(swipeArea).not.toHaveAttribute('data-disabled', '');
+    }
 
     await page.locator('[data-quick-shelf="wren-atelier-smoky-gourmand"]').click();
     await expect(sheet).toBeVisible();
@@ -268,7 +350,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       fullPage: true,
     });
 
-    // 4) Strict Privacy Assertions: anonymous + second signed-in Collector
+    // 4) Strict Privacy Assertions: anonymous + second signed-in Collector (HTML + direct RSC: 1)
     for (const publicRoute of [
       `/@${handleA}`,
       `/@${handleA}?mode=spotlight&entry=lattafa-khamrah`,
@@ -277,6 +359,18 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       const anonRes = await request.get(publicRoute);
       expect(anonRes.status(), `status for ${publicRoute}`).toBe(200);
       expect(await anonRes.text(), `secretNote leaked on ${publicRoute}`).not.toContain(
+        secretNote,
+      );
+    }
+
+    for (const rscRoute of [
+      `/@${handleA}`,
+      `/@${handleA}?mode=spotlight&entry=lattafa-khamrah`,
+    ]) {
+      const anonRscRes = await request.get(rscRoute, { headers: { RSC: '1' } });
+      expect(anonRscRes.status(), `RSC status for ${rscRoute}`).toBe(200);
+      expect(anonRscRes.headers()['content-type'] ?? '').toContain('text/x-component');
+      expect(await anonRscRes.text(), `secretNote leaked in RSC ${rscRoute}`).not.toContain(
         secretNote,
       );
     }
@@ -309,6 +403,21 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       expect(await pageB.locator('body').innerText()).not.toContain(secretNote);
       expect(await pageB.content()).not.toContain(secretNote);
 
+      for (const rscRoute of [
+        `/@${handleA}`,
+        `/@${handleA}?mode=spotlight&entry=lattafa-khamrah`,
+      ]) {
+        const viewerBRscRes = await contextB.request.get(rscRoute, {
+          headers: { RSC: '1' },
+        });
+        expect(viewerBRscRes.status(), `Viewer B RSC status for ${rscRoute}`).toBe(200);
+        expect(viewerBRscRes.headers()['content-type'] ?? '').toContain('text/x-component');
+        expect(
+          await viewerBRscRes.text(),
+          `secretNote leaked in Viewer B RSC ${rscRoute}`,
+        ).not.toContain(secretNote);
+      }
+
       const apiBRes = await contextB.request.get(`/api/shelf/entries/${khamrahId}`);
       expect(apiBRes.status()).toBe(200);
       const apiBJson = (await apiBRes.json()) as { entry: unknown };
@@ -317,7 +426,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       await contextB.close();
     }
 
-    // 5) Owner edits status/format/rating/note and verifies live updates + reload persistence
+    // 5) Owner edits status (Owned -> Tried -> Owned), format, rating, and private note
     await spotlight.getByRole('button', { name: 'Edit Entry' }).click();
     await expect(sheet).toBeVisible();
     await expect(sheet.getByLabel(/Private Note/i)).toHaveValue(secretNote);
@@ -329,6 +438,17 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       'true',
     );
 
+    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Tried' }).click();
+    await sheet.getByRole('button', { name: 'Save Changes' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('tab', { name: /Owned/i })).toContainText('1');
+    await expect(page.getByRole('tab', { name: /Tried/i })).toContainText('1');
+    await expect(breakdownSection).toContainText('1 Owned Fragrance');
+    await expect(spotlight.locator('.c-meta')).toContainText('Tried · Decant · 4/5');
+
+    await spotlight.getByRole('button', { name: 'Edit Entry' }).click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Owned' }).click();
     await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Full Bottle' }).click();
     await sheet.getByRole('button', { name: '5 out of 5' }).click();
     await sheet.getByLabel(/Private Note/i).fill(updatedSecretNote);
