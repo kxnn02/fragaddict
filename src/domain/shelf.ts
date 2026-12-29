@@ -227,6 +227,8 @@ export const ShelfEntryUpsertSchema = z.object({
     )
     .nullable()
     .optional(),
+  /** When true, never overwrites an existing Shelf Entry (used by 1-click Wishlist saves). */
+  createOnly: z.boolean().optional(),
 });
 
 export type ShelfEntryUpsertInput = z.infer<typeof ShelfEntryUpsertSchema>;

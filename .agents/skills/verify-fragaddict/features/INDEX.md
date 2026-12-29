@@ -13,10 +13,10 @@ Every row maps to a runnable journey entry in [`journeys.json`](./journeys.json)
 | `shelf-writes` | `/fragrances/[slug]`, `/catalog`, `/`, `/houses/[slug]`, `/@[handle]` | `#21` | [`shelf-writes.md`](./shelf-writes.md) | `tests/e2e/shelf-writes.spec.ts` | `shelf-writes-fragrance-cta`, `shelf-writes-catalog-quick-add`, `shelf-writes-sheet`, `shelf-writes-owner-spotlight` |
 | `reviews-signals` | `/fragrances/[slug]`, `/api/reviews/*`, `/api/similarity-votes/*`, `/api/inspired-by-links/*` | `#22` | [`reviews-signals.md`](./reviews-signals.md) | `tests/e2e/reviews-signals.spec.ts` | `reviews-signals-detail-empty`, `reviews-signals-sheet`, `reviews-signals-detail` |
 | `catalog-submission` | `/catalog`, `/@[handle]`, `/api/uploads/presign`, `/api/catalog/submissions` | `#23` | [`catalog-submission.md`](./catalog-submission.md) | `tests/e2e/catalog-submission.spec.ts` | `catalog-submission-empty`, `catalog-submission-sheet`, `catalog-submission-owner-spotlight`, `catalog-submission-owner-wall` |
+| `rec-requests` | `/recs`, `/recs/[id]`, `/api/recs/*` | `#25` | [`rec-requests.md`](./rec-requests.md) | `tests/e2e/rec-requests.spec.ts` | `rec-requests-feed`, `rec-requests-filtered`, `rec-requests-detail-seeded`, `rec-requests-post-sheet`, `rec-requests-thread-live` |
 
 ## Upcoming Slices (Append Here)
 
 - `#24` — `admin-moderation` (`/admin` approve/merge/hide)
-- `#25` — `rec-requests` (`/recs`, `/recs/[id]`)
 - `#26` — `copilot-retrieval` (`/copilot` Hybrid RRF + Vibe/Dupe Finder + quota)
 - `#27` — `copilot-personal` (`Shelf Audit` + `What to Wear Today` + private-note guard)

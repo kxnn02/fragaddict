@@ -43,12 +43,16 @@ export default async function globalSetup() {
       first.similarityVotes !== 4 ||
       first.collectors !== 3 ||
       first.shelfEntries !== 30 ||
+      first.recRequests < 3 ||
+      first.recReplies < 2 ||
       second.houses !== first.houses ||
       second.fragrances !== first.fragrances ||
       second.inspiredByLinks !== first.inspiredByLinks ||
       second.similarityVotes !== first.similarityVotes ||
       second.collectors !== first.collectors ||
-      second.shelfEntries !== first.shelfEntries
+      second.shelfEntries !== first.shelfEntries ||
+      second.recRequests !== first.recRequests ||
+      second.recReplies !== first.recReplies
     ) {
       throw new Error(
         `Seed idempotency check failed: first=${JSON.stringify(first)} second=${JSON.stringify(second)}`,

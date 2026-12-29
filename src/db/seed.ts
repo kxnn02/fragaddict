@@ -10,6 +10,8 @@ import {
   PRICE_TIERS,
   canonicalizeUuidPair,
   type ImageFraming,
+  type PriceTier,
+  type WearContext,
 } from '@/domain/catalog';
 import {
   STARTER_FRAGRANCE_ALIASES,
@@ -21,11 +23,15 @@ import {
   normalizeCollectorHandle,
 } from '@/domain/shelf';
 import { createDb, type AppDatabase } from './index';
+import { buildPublicOwnedShelfSnapshot } from './queries/recs';
 import {
   collectors,
   fragrances,
   houses,
   inspiredByLinks,
+  recReplies,
+  recReplyFragrances,
+  recRequests,
   shelfEntries,
   similarityVotes,
 } from './schema';
@@ -167,7 +173,87 @@ export type SeedCounts = {
   similarityVotes: number;
   collectors: number;
   shelfEntries: number;
+  recRequests: number;
+  recReplies: number;
 };
+
+type StarterRecRequestSeed = {
+  id: string;
+  collectorHandle: string;
+  prompt: string;
+  wearContext: WearContext;
+  priceTier: PriceTier;
+  preferredNotes: string[];
+  avoidedNotes: string[];
+  createdAtIso: string;
+  replies: Array<{
+    id: string;
+    collectorHandle: string;
+    explanation: string;
+    fragranceSlugs: string[];
+    isPicked: boolean;
+    createdAtIso: string;
+  }>;
+};
+
+const STARTER_REC_REQUESTS: readonly StarterRecRequestSeed[] = [
+  {
+    id: 'a5000001-0000-4000-8000-000000000001',
+    collectorHandle: 'mikoscent',
+    prompt:
+      'Need a clean daily driver that survives a humid BGC commute and stays polite in cold office aircon.',
+    wearContext: 'Commute / Heat',
+    priceTier: '₱₱',
+    preferredNotes: ['sea salt', 'sage', 'crisp citrus'],
+    avoidedNotes: ['heavy oud', 'syrupy vanilla'],
+    createdAtIso: '2026-04-12T02:00:00.000Z',
+    replies: [
+      {
+        id: 'a5000001-0000-4000-8001-000000000001',
+        collectorHandle: 'claire.sniffs',
+        explanation:
+          'Woody Sage cuts cleanly through midday Manila humidity without cloying once you step into freezing office aircon. Ulan is a softer petrichor backup when you want something ultra-local and understated.',
+        fragranceSlugs: ['scent-therapy-woody-sage', 'simoy-ng-haraya-ulan'],
+        isPicked: false,
+        createdAtIso: '2026-04-12T04:30:00.000Z',
+      },
+    ],
+  },
+  {
+    id: 'a5000002-0000-4000-8000-000000000002',
+    collectorHandle: 'claire.sniffs',
+    prompt:
+      'Looking for a quiet signature scent for Makati boardrooms that stays crisp through an 8-hour workday.',
+    wearContext: 'Aircon / Office',
+    priceTier: '₱₱₱',
+    preferredNotes: ['cedar', 'grapefruit', 'clean musk'],
+    avoidedNotes: ['heavy smoke'],
+    createdAtIso: '2026-04-11T08:00:00.000Z',
+    replies: [
+      {
+        id: 'a5000002-0000-4000-8001-000000000001',
+        collectorHandle: 'jelo.fragcom',
+        explanation:
+          'Bleu de Chanel EDP is the gold standard for cold Makati boardrooms—polished citrus-woody trail with reliable 7–8h longevity. Pair a 10ml decant of Wood Sage & Sea Salt for lighter Fridays.',
+        fragranceSlugs: ['chanel-bleu-de-chanel-edp', 'jo-malone-wood-sage-sea-salt'],
+        isPicked: true,
+        createdAtIso: '2026-04-11T10:15:00.000Z',
+      },
+    ],
+  },
+  {
+    id: 'a5000003-0000-4000-8000-000000000003',
+    collectorHandle: 'jelo.fragcom',
+    prompt:
+      'Best cozy date-night pick for Poblacion evenings or cool Tagaytay weekends under ₱3,000?',
+    wearContext: 'Night Out / Date',
+    priceTier: '₱₱',
+    preferredNotes: ['warm spice', 'vanilla', 'praline'],
+    avoidedNotes: ['sharp aquatics'],
+    createdAtIso: '2026-04-10T11:30:00.000Z',
+    replies: [],
+  },
+];
 
 export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
   const repoRoot = process.cwd();
@@ -326,6 +412,7 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
       });
   }
 
+  const collectorIdByHandle = new Map<string, string>();
   for (const collector of seed.sampleCollectors) {
     const normalizedHandle = normalizeCollectorHandle(collector.handle);
     const [collectorRow] = await targetDb
@@ -347,6 +434,8 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
         },
       })
       .returning({ id: collectors.id });
+
+    collectorIdByHandle.set(normalizedHandle, collectorRow.id);
 
     let ownedRank = 0;
     for (let idx = 0; idx < collector.shelfEntries.length; idx += 1) {
@@ -390,6 +479,103 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
     }
   }
 
+  for (const recSeed of STARTER_REC_REQUESTS) {
+    const requesterId = collectorIdByHandle.get(recSeed.collectorHandle);
+    if (!requesterId) {
+      throw new Error(
+        `Missing collector "${recSeed.collectorHandle}" for starter Rec Request "${recSeed.id}".`,
+      );
+    }
+
+    const shelfSnapshot = await buildPublicOwnedShelfSnapshot(requesterId, targetDb);
+    const createdAt = new Date(recSeed.createdAtIso);
+
+    await targetDb
+      .insert(recRequests)
+      .values({
+        id: recSeed.id,
+        collectorId: requesterId,
+        prompt: recSeed.prompt,
+        wearContext: recSeed.wearContext,
+        priceTier: recSeed.priceTier,
+        preferredNotes: recSeed.preferredNotes,
+        avoidedNotes: recSeed.avoidedNotes,
+        shelfSnapshot,
+        status: 'open',
+        createdAt,
+        updatedAt: createdAt,
+      })
+      .onConflictDoUpdate({
+        target: recRequests.id,
+        set: {
+          collectorId: requesterId,
+          prompt: recSeed.prompt,
+          wearContext: recSeed.wearContext,
+          priceTier: recSeed.priceTier,
+          preferredNotes: recSeed.preferredNotes,
+          avoidedNotes: recSeed.avoidedNotes,
+          shelfSnapshot,
+          status: 'open',
+        },
+      });
+
+    for (const replySeed of recSeed.replies) {
+      const responderId = collectorIdByHandle.get(replySeed.collectorHandle);
+      if (!responderId) {
+        throw new Error(
+          `Missing collector "${replySeed.collectorHandle}" for starter Rec Reply "${replySeed.id}".`,
+        );
+      }
+
+      const replyCreatedAt = new Date(replySeed.createdAtIso);
+      await targetDb
+        .insert(recReplies)
+        .values({
+          id: replySeed.id,
+          recRequestId: recSeed.id,
+          collectorId: responderId,
+          explanation: replySeed.explanation,
+          isPicked: replySeed.isPicked,
+          pickedAt: replySeed.isPicked ? replyCreatedAt : null,
+          status: 'visible',
+          createdAt: replyCreatedAt,
+          updatedAt: replyCreatedAt,
+        })
+        .onConflictDoUpdate({
+          target: recReplies.id,
+          set: {
+            recRequestId: recSeed.id,
+            collectorId: responderId,
+            explanation: replySeed.explanation,
+            isPicked: replySeed.isPicked,
+            pickedAt: replySeed.isPicked ? replyCreatedAt : null,
+            status: 'visible',
+          },
+        });
+
+      for (let idx = 0; idx < replySeed.fragranceSlugs.length; idx += 1) {
+        const fragId = fragranceIdBySlug.get(replySeed.fragranceSlugs[idx]);
+        if (!fragId) {
+          throw new Error(
+            `Missing fragrance "${replySeed.fragranceSlugs[idx]}" for starter Rec Reply "${replySeed.id}".`,
+          );
+        }
+
+        await targetDb
+          .insert(recReplyFragrances)
+          .values({
+            replyId: replySeed.id,
+            fragranceId: fragId,
+            displayOrder: idx,
+          })
+          .onConflictDoUpdate({
+            target: [recReplyFragrances.replyId, recReplyFragrances.fragranceId],
+            set: { displayOrder: idx },
+          });
+      }
+    }
+  }
+
   const [houseCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })
     .from(houses);
@@ -408,6 +594,12 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
   const [shelfEntryCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })
     .from(shelfEntries);
+  const [recRequestCount] = await targetDb
+    .select({ count: sql<number>`count(*)::int` })
+    .from(recRequests);
+  const [recReplyCount] = await targetDb
+    .select({ count: sql<number>`count(*)::int` })
+    .from(recReplies);
 
   return {
     houses: houseCount.count,
@@ -416,6 +608,8 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
     similarityVotes: similarityCount.count,
     collectors: collectorCount.count,
     shelfEntries: shelfEntryCount.count,
+    recRequests: recRequestCount.count,
+    recReplies: recReplyCount.count,
   };
 }
 
@@ -428,7 +622,7 @@ async function main() {
   try {
     const counts = await seedCatalog(handle.db);
     console.log(
-      `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links, ${counts.similarityVotes} similarity pairs, ${counts.collectors} collectors, ${counts.shelfEntries} shelf entries`,
+      `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links, ${counts.similarityVotes} similarity pairs, ${counts.collectors} collectors, ${counts.shelfEntries} shelf entries, ${counts.recRequests} rec requests, ${counts.recReplies} rec replies`,
     );
   } finally {
     await handle.pool.end();

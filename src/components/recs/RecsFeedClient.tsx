@@ -1,0 +1,176 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Plus } from '@phosphor-icons/react';
+import { LazyPostRecRequestSheet } from '@/components/recs/LazyPostRecRequestSheet';
+import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
+import {
+  PRICE_TIERS,
+  WEAR_CONTEXTS,
+  type PriceTier,
+  type WearContext,
+} from '@/domain/catalog';
+import {
+  buildRecListHref,
+  hasActiveRecFilters,
+  type RecListFilters,
+} from '@/domain/recs';
+import type { ViewerShelfAuthState } from '@/domain/shelf';
+
+type RecsFeedClientProps = {
+  viewerAuth: ViewerShelfAuthState;
+  ownedShelfCount: number;
+  filters: RecListFilters;
+  resultCount: number;
+  totalOpen: number;
+  initialComposeOpen?: boolean;
+  initialPrompt?: string;
+};
+
+export function RecsFeedClient({
+  viewerAuth,
+  ownedShelfCount,
+  filters,
+  resultCount,
+  totalOpen,
+  initialComposeOpen = false,
+  initialPrompt = '',
+}: RecsFeedClientProps) {
+  const router = useRouter();
+  const shouldAutoOpen = initialComposeOpen && viewerAuth.kind === 'collector';
+  const [prevShouldAutoOpen, setPrevShouldAutoOpen] = useState(shouldAutoOpen);
+  const [sheetOpen, setSheetOpen] = useState(shouldAutoOpen);
+  const [sheetMounted, setSheetMounted] = useState(shouldAutoOpen);
+
+  if (prevShouldAutoOpen !== shouldAutoOpen) {
+    setPrevShouldAutoOpen(shouldAutoOpen);
+    if (shouldAutoOpen) {
+      setSheetMounted(true);
+      setSheetOpen(true);
+    }
+  }
+
+  const activeFilters = hasActiveRecFilters(filters);
+
+  function handleOpenPostSheet() {
+    const currentPath =
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : buildRecListHref(filters);
+    const redirectHref = resolveViewerAuthRedirect(viewerAuth, currentPath);
+    if (redirectHref) {
+      router.push(redirectHref);
+      return;
+    }
+    setSheetMounted(true);
+    setSheetOpen(true);
+  }
+
+  return (
+    <section className="recs-controls" aria-label="Rec Request filters and actions">
+      <div className="recs-toolbar">
+        <div className="recs-count-meta tabular">
+          {activeFilters
+            ? `Showing ${resultCount} of ${totalOpen} open Rec ${totalOpen === 1 ? 'Request' : 'Requests'}`
+            : `${totalOpen} open Rec ${totalOpen === 1 ? 'Request' : 'Requests'}`}
+          {activeFilters ? (
+            <>
+              {' · '}
+              <Link href="/recs" className="recs-clear-link">
+                Clear filters
+              </Link>
+            </>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          className="btn-primary recs-post-btn"
+          data-post-rec-btn="true"
+          onClick={handleOpenPostSheet}
+        >
+          <Plus size={15} weight="light" aria-hidden="true" />
+          <span>Post Rec Request</span>
+        </button>
+      </div>
+
+      <div className="recs-filter-stack">
+        <div className="recs-filter-row" role="group" aria-label="Filter by Wear Context">
+          <span className="recs-filter-label">Wear Context</span>
+          <div className="chip-scroll recs-chip-row">
+            <Link
+              href={buildRecListHref({ wearContext: null, priceTier: filters.priceTier })}
+              className={`filter-chip ${filters.wearContext === null ? 'is-active' : ''}`.trim()}
+              aria-current={filters.wearContext === null ? 'true' : undefined}
+              data-rec-wear-filter="all"
+            >
+              All
+            </Link>
+            {WEAR_CONTEXTS.map((ctx: WearContext) => {
+              const active = filters.wearContext === ctx;
+              return (
+                <Link
+                  key={ctx}
+                  href={buildRecListHref({
+                    wearContext: active ? null : ctx,
+                    priceTier: filters.priceTier,
+                  })}
+                  className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
+                  aria-current={active ? 'true' : undefined}
+                  data-rec-wear-filter={ctx}
+                >
+                  {ctx}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="recs-filter-row" role="group" aria-label="Filter by PHP Price Tier">
+          <span className="recs-filter-label">Price Tier</span>
+          <div className="chip-scroll recs-chip-row">
+            <Link
+              href={buildRecListHref({ wearContext: filters.wearContext, priceTier: null })}
+              className={`filter-chip ${filters.priceTier === null ? 'is-active' : ''}`.trim()}
+              aria-current={filters.priceTier === null ? 'true' : undefined}
+              data-rec-price-filter="all"
+            >
+              All
+            </Link>
+            {PRICE_TIERS.map((tier: PriceTier) => {
+              const active = filters.priceTier === tier;
+              return (
+                <Link
+                  key={tier}
+                  href={buildRecListHref({
+                    wearContext: filters.wearContext,
+                    priceTier: active ? null : tier,
+                  })}
+                  className={`filter-chip tabular ${active ? 'is-active' : ''}`.trim()}
+                  aria-current={active ? 'true' : undefined}
+                  data-rec-price-filter={tier}
+                >
+                  {tier}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {sheetMounted && viewerAuth.kind === 'collector' ? (
+        <LazyPostRecRequestSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          collectorHandle={viewerAuth.handle}
+          ownedShelfCount={ownedShelfCount}
+          initialPrompt={initialPrompt}
+          initialWearContext={filters.wearContext}
+          initialPriceTier={filters.priceTier}
+        />
+      ) : null}
+    </section>
+  );
+}

@@ -146,6 +146,30 @@
           "fullPage": false
         }
       ]
+    },
+    {
+      "id": "rec-requests",
+      "title": "Human-Only Rec Requests & Catalog-Linked Replies",
+      "ticket": "#25",
+      "doc": "features/rec-requests.md",
+      "spec": "tests/e2e/rec-requests.spec.ts",
+      "captures": [
+        {
+          "name": "rec-requests-feed",
+          "path": "/recs",
+          "fullPage": true
+        },
+        {
+          "name": "rec-requests-filtered",
+          "path": "/recs?wearContext=Commute+%2F+Heat&priceTier=%E2%82%B1%E2%82%B1",
+          "fullPage": false
+        },
+        {
+          "name": "rec-requests-detail-seeded",
+          "path": "/recs/a5000001-0000-4000-8000-000000000001",
+          "fullPage": true
+        }
+      ]
     }
   ]
 }
