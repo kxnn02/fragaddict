@@ -459,12 +459,7 @@ export async function upsertOwnerShelfEntry(
 
   return db.transaction(async (tx) => {
     const [existing] = await tx
-      .select({
-        id: shelfEntries.id,
-        isSignatureTray: shelfEntries.isSignatureTray,
-        personalRating: shelfEntries.personalRating,
-        privateNote: shelfEntries.privateNote,
-      })
+      .select(OWNER_SHELF_ENTRY_DETAIL_COLUMNS)
       .from(shelfEntries)
       .where(
         and(
@@ -473,6 +468,10 @@ export async function upsertOwnerShelfEntry(
         ),
       )
       .limit(1);
+
+    if (existing && input.createOnly) {
+      return { entry: existing, created: false };
+    }
 
     const countConditions = [
       eq(shelfEntries.collectorId, collectorId),
@@ -536,18 +535,47 @@ export async function upsertOwnerShelfEntry(
 
     const nextOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
 
+    const insertValues = {
+      collectorId,
+      fragranceId: input.fragranceId,
+      status: input.status,
+      bottleFormat: input.bottleFormat,
+      personalRating: nextPersonalRating,
+      privateNote: nextPrivateNote,
+      displayOrder: nextOrder,
+      isSignatureTray,
+    };
+
+    if (input.createOnly) {
+      const [inserted] = await tx
+        .insert(shelfEntries)
+        .values(insertValues)
+        .onConflictDoNothing({
+          target: [shelfEntries.collectorId, shelfEntries.fragranceId],
+        })
+        .returning(OWNER_SHELF_ENTRY_DETAIL_COLUMNS);
+
+      if (inserted) {
+        return { entry: inserted, created: true };
+      }
+
+      const [concurrent] = await tx
+        .select(OWNER_SHELF_ENTRY_DETAIL_COLUMNS)
+        .from(shelfEntries)
+        .where(
+          and(
+            eq(shelfEntries.collectorId, collectorId),
+            eq(shelfEntries.fragranceId, input.fragranceId),
+          ),
+        )
+        .limit(1);
+
+      return { entry: concurrent, created: false };
+    }
+
     const [saved] = await tx
       .insert(shelfEntries)
-      .values({
-        collectorId,
-        fragranceId: input.fragranceId,
-        status: input.status,
-        bottleFormat: input.bottleFormat,
-        personalRating: nextPersonalRating,
-        privateNote: nextPrivateNote,
-        displayOrder: nextOrder,
-        isSignatureTray,
-      })
+      .values(insertValues)
       .onConflictDoUpdate({
         target: [shelfEntries.collectorId, shelfEntries.fragranceId],
         set: mutableFields,

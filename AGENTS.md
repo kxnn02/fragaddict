@@ -24,16 +24,18 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `src/domain/auth.ts` — Handle validation, reserved slugs, callback URL sanitization, onboarding redirect builders, and `isTestAuthSeamEnabled()`.
 - `src/domain/shelf.ts` — Shelf enums, `PublicShelfEntry` / `OwnerShelfEntry` / `ViewerShelfEntryBadge` / `OwnerShelfEntryDetail` DTOs, `ShelfEntryUpsertSchema`, and breakdown/OG helpers.
 - `src/domain/reviews.ts` — Review & Community Signal enums, Ownership Badge derivation, review/inspired-by aggregate helpers, and Zod schemas.
+- `src/domain/recs.ts` — Human-Only Rec Request & Catalog-Linked Reply DTOs, filter/sort helpers, and Zod schemas.
 - `src/lib/auth.ts` — Better Auth server configuration (`Google` + `Email`).
 - `src/lib/session.ts` — Server auth/session helpers (`getCurrentSession()`, `getCurrentCollector()`, `getViewerContext()`, `getSessionFromHeaders()`).
 - `src/lib/shelf-api.ts` — Shared Shelf API route helpers (`PRIVATE_SHELF_HEADERS`, `FragranceIdSchema`, auth/param guards, path revalidation).
 - `src/lib/og/shelf-og-card.tsx` — Dynamic `1200x630` Shelf Open Graph share card renderer (`next/og`).
 - `src/db/index.ts` — `createDb()`, `getDb()`, `closeDb()` (`pg` Pool + Drizzle ORM).
-- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`, `similarity_votes`, `collectors`, `shelf_entries`, auth tables).
+- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`, `similarity_votes`, `collectors`, `shelf_entries`, `reviews`, `rec_requests`, `rec_replies`, `rec_reply_fragrances`, `rec_reply_upvotes`, `rec_reply_reports`, auth tables).
 - `src/db/queries/catalog.ts` — `publishedFragrancesWhere()`, Discover catalog, typo-tolerant search/autocomplete, and Fragrance/House detail queries.
 - `src/db/queries/collectors.ts` — Collector lookup, handle availability, and onboarding mutations.
 - `src/db/queries/shelf.ts` — Public shelf/directory queries (omitting `privateNote`) and owner-authenticated Shelf Entry CRUD.
 - `src/db/queries/reviews.ts` — Live Fragrance Reviews (with dynamic `LEFT JOIN shelf_entries` Ownership Badge derivation), Similarity Vote toggles, Inspired-By Link ratings, and Review reports.
+- `src/db/queries/recs.ts` — Public Rec Request feed/detail queries, Owned Shelf snapshot builder (omitting `privateNote`), catalog-linked replies, upvote/pick toggles, and reply reports.
 - `src/db/seed.ts` — Idempotent CLI + exported `seedCatalog(db)` loader reading `data/prototype-seed.json`.
 - `src/app/` — Next.js App Router routes (`/` Discover, `/catalog`, `/fragrances/[slug]`, `/houses/[slug]`, `/@[handle]` via `/collectors/[handle]` + OG card, `/shelf`, `/login`, `/onboarding`, `/recs`, `/copilot`, `/api/*`).
 - `src/components/shell/` — `AppShell`, `NavLinks`, and `CollectorNavActions`.
@@ -42,6 +44,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `src/components/catalog/` — `CatalogControls` and `CatalogSearchAutocomplete`.
 - `src/components/detail/` — `FragranceHeroVisual`, `InspiredByCard`, `InspiredBySection`, `SimilarityVotesSection`, and `ReferenceLinksBox`.
 - `src/components/reviews/` — `FragranceReviewsProvider`, `ReviewSheet`, `LazyReviewSheet`, `ReportReviewSheet`, `LazyReportReviewSheet`, `InspiredByRatingSheet`, and `LazyInspiredByRatingSheet`.
+- `src/components/recs/` — `RecsFeedClient`, `PostRecRequestSheet`, `LazyPostRecRequestSheet`, `RecThreadClient`, `FragranceComboboxPicker` (Base UI `ComboboxChips`), `ReportRecReplySheet`, and `LazyReportRecReplySheet`.
 - `src/components/discover/` — `DiscoverControls`, `CatalogSpecimenCard`, and `SpecimenPlinth`.
 - `src/components/shelf/` — `LazyShelfEntrySheet`, `ShelfEntrySheet`, `CatalogShelfQuickAdd`, `FragranceShelfAction`, `CollectorShelfClient`, `OwnedShelfBreakdown`, and `ShelfArtifact`.
 - `public/bottles/` — 12 valid non-zero, non-watermarked bottle images (excludes 0-byte `creed-aventus.jpg` and watermarked `rasasi-hawas-for-him.jpg`).

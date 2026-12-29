@@ -23,6 +23,13 @@ import type {
   WearContext,
 } from '@/domain/catalog';
 import type {
+  RecReplyReportReason,
+  RecReplyReportStatus,
+  RecReplyStatus,
+  RecRequestShelfSnapshotItem,
+  RecRequestStatus,
+} from '@/domain/recs';
+import type {
   ReviewReportReason,
   ReviewReportStatus,
   ReviewStatus,
@@ -364,6 +371,128 @@ export const reviewReports = pgTable(
   ],
 );
 
+export const recRequests = pgTable(
+  'rec_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    prompt: text('prompt').notNull(),
+    wearContext: text('wear_context').$type<WearContext>(),
+    priceTier: text('price_tier').$type<PriceTier>(),
+    preferredNotes: jsonb('preferred_notes').$type<string[]>().notNull().default([]),
+    avoidedNotes: jsonb('avoided_notes').$type<string[]>().notNull().default([]),
+    // Cross-ticket contract #4: public Owned Shelf snapshot ONLY (never privateNote).
+    shelfSnapshot: jsonb('shelf_snapshot')
+      .$type<RecRequestShelfSnapshotItem[]>()
+      .notNull()
+      .default([]),
+    status: text('status').$type<RecRequestStatus>().notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('rec_requests_status_created_idx').on(table.status, table.createdAt),
+    index('rec_requests_wear_context_idx').on(table.wearContext),
+    index('rec_requests_price_tier_idx').on(table.priceTier),
+    index('rec_requests_collector_idx').on(table.collectorId),
+  ],
+);
+
+export const recReplies = pgTable(
+  'rec_replies',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    recRequestId: uuid('rec_request_id')
+      .notNull()
+      .references(() => recRequests.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    explanation: text('explanation').notNull(),
+    isPicked: boolean('is_picked').notNull().default(false),
+    pickedAt: timestamp('picked_at', { withTimezone: true }),
+    status: text('status').$type<RecReplyStatus>().notNull().default('visible'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('rec_replies_request_status_idx').on(
+      table.recRequestId,
+      table.status,
+      table.createdAt,
+    ),
+    index('rec_replies_collector_idx').on(table.collectorId),
+  ],
+);
+
+export const recReplyFragrances = pgTable(
+  'rec_reply_fragrances',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    replyId: uuid('reply_id')
+      .notNull()
+      .references(() => recReplies.id, { onDelete: 'cascade' }),
+    fragranceId: uuid('fragrance_id')
+      .notNull()
+      .references(() => fragrances.id, { onDelete: 'cascade' }),
+    displayOrder: integer('display_order').notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex('rec_reply_fragrances_reply_fragrance_uidx').on(
+      table.replyId,
+      table.fragranceId,
+    ),
+    index('rec_reply_fragrances_fragrance_idx').on(table.fragranceId),
+  ],
+);
+
+export const recReplyUpvotes = pgTable(
+  'rec_reply_upvotes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    replyId: uuid('reply_id')
+      .notNull()
+      .references(() => recReplies.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('rec_reply_upvotes_reply_collector_uidx').on(
+      table.replyId,
+      table.collectorId,
+    ),
+    index('rec_reply_upvotes_collector_idx').on(table.collectorId),
+  ],
+);
+
+export const recReplyReports = pgTable(
+  'rec_reply_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    replyId: uuid('reply_id')
+      .notNull()
+      .references(() => recReplies.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    reason: text('reason').$type<RecReplyReportReason>().notNull(),
+    details: text('details'),
+    status: text('status').$type<RecReplyReportStatus>().notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('rec_reply_reports_reply_collector_uidx').on(
+      table.replyId,
+      table.collectorId,
+    ),
+    index('rec_reply_reports_status_idx').on(table.status),
+  ],
+);
+
 export type AuthUserRow = typeof user.$inferSelect;
 export type AuthSessionRow = typeof session.$inferSelect;
 export type HouseRow = typeof houses.$inferSelect;
@@ -376,3 +505,8 @@ export type ReviewRow = typeof reviews.$inferSelect;
 export type SimilarityVoteEntryRow = typeof similarityVoteEntries.$inferSelect;
 export type InspiredByRatingRow = typeof inspiredByRatings.$inferSelect;
 export type ReviewReportRow = typeof reviewReports.$inferSelect;
+export type RecRequestRow = typeof recRequests.$inferSelect;
+export type RecReplyRow = typeof recReplies.$inferSelect;
+export type RecReplyFragranceRow = typeof recReplyFragrances.$inferSelect;
+export type RecReplyUpvoteRow = typeof recReplyUpvotes.$inferSelect;
+export type RecReplyReportRow = typeof recReplyReports.$inferSelect;
