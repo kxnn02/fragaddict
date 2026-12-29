@@ -134,6 +134,20 @@
       ]
     },
     {
+      "id": "catalog-submission",
+      "title": "Catalog Submission (Instant Pending on Submitter Shelf) + R2 Upload",
+      "ticket": "#23",
+      "doc": "features/catalog-submission.md",
+      "spec": "tests/e2e/catalog-submission.spec.ts",
+      "captures": [
+        {
+          "name": "catalog-submission-empty",
+          "path": "/catalog?q=UnlistedPinoyScent",
+          "fullPage": false
+        }
+      ]
+    },
+    {
       "id": "rec-requests",
       "title": "Human-Only Rec Requests & Catalog-Linked Replies",
       "ticket": "#25",

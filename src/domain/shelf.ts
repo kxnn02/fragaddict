@@ -3,6 +3,7 @@ import { sanitizeCallbackUrl } from '@/domain/auth';
 import {
   WEAR_CONTEXTS,
   getAccordColor,
+  type CatalogStatus,
   type Concentration,
   type FragranceNotes,
   type HouseOriginTier,
@@ -171,7 +172,7 @@ export type PublicShelfFragrance = {
   name: string;
   concentration: Concentration;
   launchYear: number | null;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   accords: string[];
   notes: FragranceNotes;
   description: string;
@@ -179,12 +180,14 @@ export type PublicShelfFragrance = {
   imageFraming: ImageFraming;
   imageWidePad: boolean;
   imageSoftBg: boolean;
+  catalogStatus?: CatalogStatus;
   inferredWearContexts: WearContext[];
   house: {
     id: string;
     slug: string;
     name: string;
     originTier: HouseOriginTier;
+    catalogStatus?: CatalogStatus;
   };
 };
 
@@ -343,6 +346,7 @@ export type HouseDistributionStat = {
   houseSlug: string;
   houseName: string;
   originTier: HouseOriginTier;
+  houseStatus?: CatalogStatus;
   count: number;
   sharePct: number;
 };
@@ -387,6 +391,7 @@ export function computeOwnedShelfBreakdown(
       houseSlug: string;
       houseName: string;
       originTier: HouseOriginTier;
+      houseStatus?: CatalogStatus;
       count: number;
     }
   >();
@@ -417,6 +422,7 @@ export function computeOwnedShelfBreakdown(
         houseSlug: house.slug,
         houseName: house.name,
         originTier: house.originTier,
+        houseStatus: house.catalogStatus,
         count: 1,
       });
     }

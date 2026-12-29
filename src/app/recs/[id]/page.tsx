@@ -182,7 +182,8 @@ export default async function RecDetailPage({ params }: RecDetailPageProps) {
                     <span className="rec-snapshot-house">{item.houseName}</span>
                     <span className="rec-snapshot-name">{item.fragranceName}</span>
                     <span className="rec-snapshot-meta tabular">
-                      {item.bottleFormat} · {item.concentration} · {item.priceTier}
+                      {item.bottleFormat} · {item.concentration}
+                      {item.priceTier ? ` · ${item.priceTier}` : ''}
                     </span>
                   </Link>
                 </li>

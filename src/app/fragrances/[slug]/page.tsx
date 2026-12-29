@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: FragrancePageProps): Promise<
 
   const title = `${fragrance.name} by ${fragrance.house.name}`;
   const description = truncateMetaDescription(
-    `${fragrance.house.name} ${fragrance.name} (${fragrance.concentration}, ${fragrance.priceTier}). ${fragrance.description}`,
+    `${fragrance.house.name} ${fragrance.name} (${fragrance.concentration}${fragrance.priceTier ? `, ${fragrance.priceTier}` : ''}). ${fragrance.description}`,
   );
 
   return {
@@ -109,7 +109,7 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
   const initialShelfEntry = viewerBadges[0] ?? null;
 
   const isTypographic = !fragrance.imageUrl || fragrance.imageFraming === 'typographic';
-  const priceBand = PRICE_TIER_BANDS[fragrance.priceTier];
+  const priceBand = fragrance.priceTier ? PRICE_TIER_BANDS[fragrance.priceTier] : null;
   const combinedSources = Array.from(
     new Set([...fragrance.sources, ...fragrance.house.sources]),
   );
@@ -180,8 +180,10 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
                   <span className="spec-val">{fragrance.concentration}</span>
                 </div>
                 <div className="spec-cell">
-                  <span className="spec-label">Price Tier ({priceBand})</span>
-                  <span className="spec-val">{fragrance.priceTier}</span>
+                  <span className="spec-label">
+                    Price Tier{priceBand ? ` (${priceBand})` : ''}
+                  </span>
+                  <span className="spec-val">{fragrance.priceTier ?? '—'}</span>
                 </div>
                 <div className="spec-cell">
                   <span className="spec-label">Community Rating</span>

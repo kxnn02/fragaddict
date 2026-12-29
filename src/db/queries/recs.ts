@@ -1,6 +1,10 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb, type AppDatabase } from '@/db';
-import { publishedFragrancesWhere, type CatalogAutocompleteItem } from '@/db/queries/catalog';
+import {
+  publishedFragrancesWhere,
+  publishedHousesWhere,
+  type CatalogAutocompleteItem,
+} from '@/db/queries/catalog';
 import {
   collectors,
   fragrances,
@@ -55,6 +59,7 @@ export async function buildPublicOwnedShelfSnapshot(
         eq(shelfEntries.collectorId, collectorId),
         eq(shelfEntries.status, 'Owned'),
         publishedFragrancesWhere(),
+        publishedHousesWhere(),
       ),
     )
     .orderBy(asc(shelfEntries.displayOrder), asc(fragrances.name));
@@ -80,11 +85,13 @@ export async function countCollectorOwnedPublishedFragrances(
     .select({ count: sql<number>`count(*)::int` })
     .from(shelfEntries)
     .innerJoin(fragrances, eq(shelfEntries.fragranceId, fragrances.id))
+    .innerJoin(houses, eq(fragrances.houseId, houses.id))
     .where(
       and(
         eq(shelfEntries.collectorId, collectorId),
         eq(shelfEntries.status, 'Owned'),
         publishedFragrancesWhere(),
+        publishedHousesWhere(),
       ),
     );
   return row?.count ?? 0;
@@ -295,6 +302,7 @@ export async function getPublicRecRequestById(
         and(
           inArray(recReplyFragrances.replyId, replyIds),
           publishedFragrancesWhere(),
+          publishedHousesWhere(),
         ),
       )
       .orderBy(asc(recReplyFragrances.displayOrder)),
@@ -411,7 +419,7 @@ export async function listDefaultReplyComboboxFragrances(
     })
     .from(fragrances)
     .innerJoin(houses, eq(fragrances.houseId, houses.id))
-    .where(publishedFragrancesWhere())
+    .where(and(publishedFragrancesWhere(), publishedHousesWhere()))
     .orderBy(asc(fragrances.featuredOrder), asc(fragrances.name))
     .limit(limit);
 
@@ -541,6 +549,7 @@ export async function createRecReply(
         and(
           inArray(fragrances.id, input.fragranceIds),
           publishedFragrancesWhere(),
+          publishedHousesWhere(),
         ),
       ),
   ]);

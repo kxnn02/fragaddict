@@ -276,12 +276,15 @@ export function getAccordBarWidth(index: number): number {
   return Math.max(36, 94 - Math.max(0, index) * 14);
 }
 
-export function formatPriceTierRange(tiers: readonly PriceTier[]): string {
+export function formatPriceTierRange(
+  tiers: readonly (PriceTier | null | undefined)[],
+): string {
   if (tiers.length === 0) return '—';
   let minIdx = PRICE_TIERS.length - 1;
   let maxIdx = 0;
 
   for (const tier of tiers) {
+    if (!tier) continue;
     const idx = PRICE_TIERS.indexOf(tier);
     if (idx === -1) continue;
     if (idx < minIdx) minIdx = idx;

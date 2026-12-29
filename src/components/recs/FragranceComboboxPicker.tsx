@@ -274,7 +274,8 @@ export function FragranceComboboxPicker({
                         </div>
 
                         <span className="autocomplete-item-specs tabular">
-                          {item.concentration} · {item.priceTier}
+                          {item.concentration}
+                          {item.priceTier ? ` · ${item.priceTier}` : ''}
                         </span>
 
                         <span className="rec-combobox-check" aria-hidden="true">

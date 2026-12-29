@@ -4,6 +4,7 @@ import { CaretLeft } from '@phosphor-icons/react/ssr';
 import { CatalogControls } from '@/components/catalog/CatalogControls';
 import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
 import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
+import { CatalogSubmitTrigger } from '@/components/submissions/CatalogSubmitTrigger';
 import { searchCatalog } from '@/db/queries/catalog';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import {
@@ -67,10 +68,20 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       </div>
 
       <header className="catalog-header">
-        <h1 className="catalog-title">Catalog</h1>
-        <p className="catalog-subtitle">
-          Typo-tolerant search across published Houses, Fragrances, and aliases.
-        </p>
+        <div className="catalog-header-row">
+          <div>
+            <h1 className="catalog-title">Catalog</h1>
+            <p className="catalog-subtitle">
+              Typo-tolerant search across published Houses, Fragrances, and aliases.
+            </p>
+          </div>
+          <CatalogSubmitTrigger
+            viewerAuth={viewerAuth}
+            initialQuery={filters.q ?? ''}
+            variant="secondary"
+            label="Submit missing Fragrance"
+          />
+        </div>
       </header>
 
       <CatalogControls
@@ -94,14 +105,21 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 {filters.q
                   ? `No published Fragrances match “${filters.q}” with the selected filters.`
                   : 'No published Fragrances match those filters yet.'}{' '}
-                Try clearing a Price Tier, Concentration, Wear Context, House origin, or Inspired-By
-                filter.
+                You can submit a missing Fragrance to add it immediately to your own Shelf as
+                Pending, or adjust your filters.
               </p>
-              {hasFilters ? (
-                <Link href="/catalog" className="btn-secondary">
-                  Clear all filters
-                </Link>
-              ) : null}
+              <div className="catalog-empty-actions">
+                <CatalogSubmitTrigger
+                  viewerAuth={viewerAuth}
+                  initialQuery={filters.q ?? ''}
+                  variant="primary"
+                />
+                {hasFilters ? (
+                  <Link href="/catalog" className="btn-secondary">
+                    Clear all filters
+                  </Link>
+                ) : null}
+              </div>
             </div>
           )}
         </section>

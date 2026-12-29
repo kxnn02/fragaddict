@@ -48,7 +48,7 @@ export type RecRequestShelfSnapshotItem = {
   fragranceName: string;
   houseName: string;
   concentration: Concentration;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   bottleFormat: BottleFormat;
   imageUrl: string | null;
   imageFraming: ImageFraming;
@@ -60,7 +60,7 @@ export type RecReplyTaggedFragrance = {
   name: string;
   houseName: string;
   concentration: Concentration;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   accords: string[];
   imageUrl: string | null;
   imageFraming: ImageFraming;

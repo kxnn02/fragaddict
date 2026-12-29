@@ -478,7 +478,8 @@ export function RecThreadClient({
                               <span className="rec-tagged-house">{frag.houseName}</span>
                               <span className="rec-tagged-name">{frag.name}</span>
                               <span className="rec-tagged-specs tabular">
-                                {frag.concentration} · {frag.priceTier}
+                                {frag.concentration}
+                                {frag.priceTier ? ` · ${frag.priceTier}` : ''}
                               </span>
                             </div>
                           </Link>

@@ -39,7 +39,8 @@ export function CatalogSpecimenCard({
           {dupeLine ? <div className="frag-dupe-line">{dupeLine}</div> : null}
           <div className="frag-specs">
             <span>
-              {item.concentration} · {item.priceTier}
+              {item.concentration}
+              {item.priceTier ? ` · ${item.priceTier}` : ''}
             </span>
             {item.needsSpotCheck ? (
               <span className="frag-spot-note" title="Pending spot-check against official PH source">
