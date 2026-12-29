@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { SlidersHorizontal } from '@phosphor-icons/react';
 import type { FragranceInspiredByItem } from '@/db/queries/catalog';

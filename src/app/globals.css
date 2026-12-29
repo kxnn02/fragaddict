@@ -5238,7 +5238,7 @@ select:focus-visible {
 
 /* Issue #22: Interactive Tropical Wear Context, Reviews & Community Signals */
 .wear-bar-btn {
-  width: 100%;
+  width: calc(100% + 16px);
   border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;

@@ -363,6 +363,7 @@ export function CommunityReviewsSection() {
             <button
               type="button"
               className="pill-btn is-active review-wear-filter-chip"
+              aria-label={`Clear ${selectedWearContext} filter`}
               data-active-wear-filter={selectedWearContext}
               onClick={clearWearContextFilter}
             >
@@ -442,6 +443,7 @@ export function CommunityReviewsSection() {
                     month: 'short',
                     day: 'numeric',
                     year: 'numeric',
+                    timeZone: 'Asia/Manila',
                   })}
                 </span>
 

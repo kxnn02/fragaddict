@@ -318,6 +318,12 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
       });
       expect(dupReportRes.status()).toBe(409);
 
+      // Self-report by Collector A returns 400
+      const selfReportRes = await page.request.post(`/api/reviews/${reviewAId}/report`, {
+        data: { reason: 'Spam or promotion', details: 'Self-report attempt' },
+      });
+      expect(selfReportRes.status()).toBe(400);
+
       // Reload persists Reported state
       await pageB.reload({ waitUntil: 'load' });
       await expect(
@@ -354,6 +360,18 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
         headers: { RSC: '1', Accept: 'text/x-component' },
       });
       expect(await anonRscRes.text()).not.toContain(secretNote);
+
+      // 8. Collector A can delete their own review (and deleting again returns 404)
+      const deleteRes = await page.request.delete(`/api/reviews/${reviewAId}`);
+      expect(deleteRes.status()).toBe(200);
+      const deleteAgainRes = await page.request.delete(`/api/reviews/${reviewAId}`);
+      expect(deleteAgainRes.status()).toBe(404);
+
+      await page.reload({ waitUntil: 'load' });
+      await expect(page.locator(`[data-review-handle="${handleA}"]`)).toHaveCount(0);
+      await expect(page.locator('section[aria-label="Community Reviews"]')).toContainText(
+        'Reviews (1)',
+      );
     } finally {
       await contextB.close();
     }

@@ -1,10 +1,8 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 import { deleteCollectorReview } from '@/db/queries/reviews';
+import { ReviewIdSchema } from '@/domain/reviews';
 import { PRIVATE_SHELF_HEADERS, requireAuthenticatedCollector } from '@/lib/shelf-api';
-
-const ReviewIdSchema = z.string().uuid('Invalid Review ID.');
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -28,20 +26,28 @@ export async function DELETE(request: Request, context: RouteContext) {
     );
   }
 
-  const result = await deleteCollectorReview(auth.collector.id, parsedId.data);
-  if (!result.deleted) {
+  try {
+    const result = await deleteCollectorReview(auth.collector.id, parsedId.data);
+    if (!result.deleted) {
+      return NextResponse.json(
+        { error: 'Review not found.' },
+        { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      );
+    }
+
+    if (result.fragranceSlug) {
+      revalidatePath(`/fragrances/${result.fragranceSlug}`);
+    }
+
     return NextResponse.json(
-      { error: 'Review not found.' },
-      { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      { deleted: true, reviewId: parsedId.data },
+      { status: 200, headers: PRIVATE_SHELF_HEADERS },
+    );
+  } catch (error) {
+    console.error('[DELETE /api/reviews/[id]] Failed to delete review:', error);
+    return NextResponse.json(
+      { error: 'Unable to delete your Review right now. Please try again.' },
+      { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }
-
-  if (result.fragranceSlug) {
-    revalidatePath(`/fragrances/${result.fragranceSlug}`);
-  }
-
-  return NextResponse.json(
-    { deleted: true, reviewId: parsedId.data },
-    { status: 200, headers: PRIVATE_SHELF_HEADERS },
-  );
 }

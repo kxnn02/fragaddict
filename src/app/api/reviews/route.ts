@@ -35,24 +35,44 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await upsertCollectorReview(auth.collector.id, parsed.data);
-  if (!result.ok) {
+  try {
+    const result = await upsertCollectorReview(auth.collector.id, parsed.data);
+    if (!result.ok) {
+      if (result.code === 'review_hidden') {
+        return NextResponse.json(
+          { error: 'Your previous Review for this Fragrance was hidden by moderation.' },
+          { status: 403, headers: PRIVATE_SHELF_HEADERS },
+        );
+      }
+      if (result.code === 'collector_not_found') {
+        return NextResponse.json(
+          { error: 'Collector profile not found.' },
+          { status: 404, headers: PRIVATE_SHELF_HEADERS },
+        );
+      }
+      return NextResponse.json(
+        { error: 'Fragrance not found in the published catalog.' },
+        { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      );
+    }
+
+    revalidatePath(`/fragrances/${result.fragranceSlug}`);
+
     return NextResponse.json(
-      { error: 'Fragrance not found in the published catalog.' },
-      { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      {
+        review: result.review,
+        created: result.created,
+      },
+      {
+        status: result.created ? 201 : 200,
+        headers: PRIVATE_SHELF_HEADERS,
+      },
+    );
+  } catch (error) {
+    console.error('[POST /api/reviews] Failed to save review:', error);
+    return NextResponse.json(
+      { error: 'Unable to save your Review right now. Please try again.' },
+      { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }
-
-  revalidatePath(`/fragrances/${result.fragranceSlug}`);
-
-  return NextResponse.json(
-    {
-      review: result.review,
-      created: result.created,
-    },
-    {
-      status: result.created ? 201 : 200,
-      headers: PRIVATE_SHELF_HEADERS,
-    },
-  );
 }

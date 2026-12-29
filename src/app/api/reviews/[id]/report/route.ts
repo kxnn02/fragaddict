@@ -1,11 +1,8 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 import { createCollectorReviewReport } from '@/db/queries/reviews';
-import { ReviewReportCreateSchema } from '@/domain/reviews';
+import { ReviewIdSchema, ReviewReportCreateSchema } from '@/domain/reviews';
 import { PRIVATE_SHELF_HEADERS, requireAuthenticatedCollector } from '@/lib/shelf-api';
-
-const ReviewIdSchema = z.string().uuid('Invalid Review ID.');
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -51,35 +48,43 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  const result = await createCollectorReviewReport(
-    auth.collector.id,
-    parsedId.data,
-    parsed.data,
-  );
+  try {
+    const result = await createCollectorReviewReport(
+      auth.collector.id,
+      parsedId.data,
+      parsed.data,
+    );
 
-  if (!result.ok) {
-    if (result.code === 'review_not_found') {
+    if (!result.ok) {
+      if (result.code === 'review_not_found') {
+        return NextResponse.json(
+          { error: 'Review not found.' },
+          { status: 404, headers: PRIVATE_SHELF_HEADERS },
+        );
+      }
+      if (result.code === 'self_report') {
+        return NextResponse.json(
+          { error: 'You cannot report your own Review.' },
+          { status: 400, headers: PRIVATE_SHELF_HEADERS },
+        );
+      }
       return NextResponse.json(
-        { error: 'Review not found.' },
-        { status: 404, headers: PRIVATE_SHELF_HEADERS },
+        { code: 'already_reported', error: 'You have already reported this Review.' },
+        { status: 409, headers: PRIVATE_SHELF_HEADERS },
       );
     }
-    if (result.code === 'self_report') {
-      return NextResponse.json(
-        { error: 'You cannot report your own Review.' },
-        { status: 400, headers: PRIVATE_SHELF_HEADERS },
-      );
-    }
+
+    revalidatePath(`/fragrances/${result.fragranceSlug}`);
+
     return NextResponse.json(
-      { code: 'already_reported', error: 'You have already reported this Review.' },
-      { status: 409, headers: PRIVATE_SHELF_HEADERS },
+      { reported: true, reportId: result.reportId },
+      { status: 201, headers: PRIVATE_SHELF_HEADERS },
+    );
+  } catch (error) {
+    console.error('[POST /api/reviews/[id]/report] Failed to report review:', error);
+    return NextResponse.json(
+      { error: 'Unable to submit your report right now. Please try again.' },
+      { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }
-
-  revalidatePath(`/fragrances/${result.fragranceSlug}`);
-
-  return NextResponse.json(
-    { reported: true, reportId: result.reportId },
-    { status: 201, headers: PRIVATE_SHELF_HEADERS },
-  );
 }

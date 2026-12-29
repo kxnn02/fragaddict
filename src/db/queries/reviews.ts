@@ -199,7 +199,7 @@ export async function upsertCollectorReview(
   collectorId: string,
   input: ReviewUpsertInput,
 ): Promise<
-  | { ok: false; code: 'fragrance_not_found' }
+  | { ok: false; code: 'fragrance_not_found' | 'review_hidden' | 'collector_not_found' }
   | { ok: true; created: boolean; fragranceSlug: string; review: PublicReviewItem }
 > {
   const db = getDb();
@@ -216,7 +216,7 @@ export async function upsertCollectorReview(
 
   const now = new Date();
   const [existing] = await db
-    .select({ id: reviews.id })
+    .select({ id: reviews.id, status: reviews.status })
     .from(reviews)
     .where(
       and(
@@ -225,6 +225,10 @@ export async function upsertCollectorReview(
       ),
     )
     .limit(1);
+
+  if (existing?.status === 'hidden') {
+    return { ok: false, code: 'review_hidden' };
+  }
 
   const created = !existing;
 
@@ -280,6 +284,10 @@ export async function upsertCollectorReview(
       )
       .limit(1),
   ]);
+
+  if (!collectorRow) {
+    return { ok: false, code: 'collector_not_found' };
+  }
 
   const review: PublicReviewItem = {
     id: saved.id,

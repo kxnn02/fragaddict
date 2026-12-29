@@ -49,8 +49,8 @@ export function InspiredByRatingSheet({
     : 'closed';
 
   const [prevSessionSig, setPrevSessionSig] = useState(sessionSig);
-  const [closenessScore, setClosenessScore] = useState<number>(
-    existingRating?.closenessScore ?? 85,
+  const [closenessInput, setClosenessInput] = useState<string>(
+    String(existingRating?.closenessScore ?? 85),
   );
   const [performanceVsOriginal, setPerformanceVsOriginal] =
     useState<PerformanceVsOriginal>(
@@ -62,18 +62,31 @@ export function InspiredByRatingSheet({
   if (prevSessionSig !== sessionSig) {
     setPrevSessionSig(sessionSig);
     if (open) {
-      setClosenessScore(existingRating?.closenessScore ?? 85);
+      setClosenessInput(String(existingRating?.closenessScore ?? 85));
       setPerformanceVsOriginal(existingRating?.performanceVsOriginal ?? 'Comparable');
       setSubmitting(false);
       setError(null);
     }
   }
 
+  const trimmedCloseness = closenessInput.trim();
+  const parsedCloseness = /^\d+$/.test(trimmedCloseness)
+    ? Number.parseInt(trimmedCloseness, 10)
+    : null;
+  const validCloseness =
+    parsedCloseness !== null && parsedCloseness >= 0 && parsedCloseness <= 100
+      ? parsedCloseness
+      : null;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!target || submitting) return;
 
-    const clamped = Math.min(100, Math.max(0, Math.round(closenessScore)));
+    if (validCloseness === null) {
+      setError('Enter a whole percentage between 0 and 100.');
+      return;
+    }
+
     setError(null);
     setSubmitting(true);
 
@@ -82,7 +95,7 @@ export function InspiredByRatingSheet({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          closenessScore: clamped,
+          closenessScore: validCloseness,
           performanceVsOriginal,
         }),
       });
@@ -149,7 +162,9 @@ export function InspiredByRatingSheet({
             <label htmlFor={scoreInputId} className="rsheet-label">
               Closeness (%)
             </label>
-            <span className="rsheet-score-readout tabular">{closenessScore}%</span>
+            <span className="rsheet-score-readout tabular">
+              {validCloseness !== null ? `${validCloseness}%` : '—'}
+            </span>
           </div>
           <div className="rsheet-preset-row" role="group" aria-label="Closeness presets">
             {CLOSENESS_PRESETS.map((preset) => (
@@ -157,9 +172,12 @@ export function InspiredByRatingSheet({
                 key={preset}
                 type="button"
                 className="rsheet-seg-btn"
-                aria-pressed={closenessScore === preset}
+                aria-pressed={validCloseness === preset}
                 disabled={submitting}
-                onClick={() => setClosenessScore(preset)}
+                onClick={() => {
+                  setClosenessInput(String(preset));
+                  setError(null);
+                }}
               >
                 {preset}%
               </button>
@@ -173,13 +191,11 @@ export function InspiredByRatingSheet({
             step={1}
             inputMode="numeric"
             className="rsheet-number-input"
-            value={closenessScore}
+            value={closenessInput}
             disabled={submitting}
             onChange={(e) => {
-              const next = Number.parseInt(e.target.value, 10);
-              if (!Number.isNaN(next)) {
-                setClosenessScore(Math.min(100, Math.max(0, next)));
-              }
+              setClosenessInput(e.target.value);
+              if (error) setError(null);
             }}
           />
         </div>

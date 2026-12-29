@@ -28,24 +28,32 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  const result = await toggleCollectorSimilarityVote(auth.collector.id, parsedId.data);
-  if (!result.ok) {
+  try {
+    const result = await toggleCollectorSimilarityVote(auth.collector.id, parsedId.data);
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: 'Similarity Vote pair not found.' },
+        { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      );
+    }
+
+    for (const slug of result.fragranceSlugs) {
+      revalidatePath(`/fragrances/${slug}`);
+    }
+
     return NextResponse.json(
-      { error: 'Similarity Vote pair not found.' },
-      { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      {
+        similarityVoteId: parsedId.data,
+        voted: result.voted,
+        voteCount: result.voteCount,
+      },
+      { status: 200, headers: PRIVATE_SHELF_HEADERS },
+    );
+  } catch (error) {
+    console.error('[POST /api/similarity-votes/[voteId]/toggle] Failed to toggle vote:', error);
+    return NextResponse.json(
+      { error: 'Unable to update your Similarity Vote right now. Please try again.' },
+      { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }
-
-  for (const slug of result.fragranceSlugs) {
-    revalidatePath(`/fragrances/${slug}`);
-  }
-
-  return NextResponse.json(
-    {
-      similarityVoteId: parsedId.data,
-      voted: result.voted,
-      voteCount: result.voteCount,
-    },
-    { status: 200, headers: PRIVATE_SHELF_HEADERS },
-  );
 }

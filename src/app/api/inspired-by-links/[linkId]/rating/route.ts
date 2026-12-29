@@ -51,28 +51,36 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  const result = await upsertCollectorInspiredByRating(
-    auth.collector.id,
-    parsedId.data,
-    parsed.data,
-  );
-  if (!result.ok) {
+  try {
+    const result = await upsertCollectorInspiredByRating(
+      auth.collector.id,
+      parsedId.data,
+      parsed.data,
+    );
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: 'Inspired-By Link not found.' },
+        { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      );
+    }
+
+    for (const slug of result.fragranceSlugs) {
+      revalidatePath(`/fragrances/${slug}`);
+    }
+
     return NextResponse.json(
-      { error: 'Inspired-By Link not found.' },
-      { status: 404, headers: PRIVATE_SHELF_HEADERS },
+      {
+        inspiredByLinkId: parsedId.data,
+        aggregate: result.aggregate,
+        viewerRating: result.viewerRating,
+      },
+      { status: 200, headers: PRIVATE_SHELF_HEADERS },
+    );
+  } catch (error) {
+    console.error('[POST /api/inspired-by-links/[linkId]/rating] Failed to save rating:', error);
+    return NextResponse.json(
+      { error: 'Unable to save your Closeness rating right now. Please try again.' },
+      { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }
-
-  for (const slug of result.fragranceSlugs) {
-    revalidatePath(`/fragrances/${slug}`);
-  }
-
-  return NextResponse.json(
-    {
-      inspiredByLinkId: parsedId.data,
-      aggregate: result.aggregate,
-      viewerRating: result.viewerRating,
-    },
-    { status: 200, headers: PRIVATE_SHELF_HEADERS },
-  );
 }

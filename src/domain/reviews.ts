@@ -216,6 +216,15 @@ export function filterReviews<
   });
 }
 
+/**
+ * Compute live aggregate metrics for an Inspired-By Link.
+ *
+ * Invariant: seeded starter links ship with a baseline (normally `ratingCount: 0`
+ * and null scores). When no live Collector rows exist in `inspired_by_ratings`,
+ * the seeded baseline is returned as-is; once any live ratings exist, they
+ * completely supersede the baseline so aggregates are always derived
+ * deterministically from live rows without double-counting or drift.
+ */
 export function computeInspiredByAggregate(
   baseline: InspiredByAggregate,
   liveRatings: readonly ViewerInspiredByRating[],
@@ -253,6 +262,8 @@ export function computeInspiredByAggregate(
     ratingCount: liveRatings.length,
   };
 }
+
+export const ReviewIdSchema = z.string().uuid('Invalid Review ID.');
 
 export const ReviewUpsertSchema = z.object({
   fragranceId: z.string().uuid('Select a valid Fragrance.'),
