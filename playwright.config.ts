@@ -25,6 +25,12 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // GitHub Actions runners (US) talk to Neon Postgres in aws-ap-southeast-1;
+  // multi-step full-journey specs (shelf-writes, reviews-signals) need >30s under cross-region RTT.
+  timeout: process.env.CI ? 120_000 : 60_000,
+  expect: {
+    timeout: process.env.CI ? 15_000 : 10_000,
+  },
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

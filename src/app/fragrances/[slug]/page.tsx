@@ -4,19 +4,27 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CaretLeft } from '@phosphor-icons/react/ssr';
 import { FragranceHeroVisual } from '@/components/detail/FragranceHeroVisual';
-import { InspiredByCard } from '@/components/detail/InspiredByCard';
+import { InspiredBySection } from '@/components/detail/InspiredBySection';
 import { ReferenceLinksBox } from '@/components/detail/ReferenceLinksBox';
+import { SimilarityVotesSection } from '@/components/detail/SimilarityVotesSection';
+import {
+  CommunityRatingValue,
+  CommunityReviewsSection,
+  FragranceReviewsProvider,
+  TropicalWearContextSection,
+  WriteReviewButton,
+} from '@/components/reviews/FragranceReviewsProvider';
 import { FragranceShelfAction } from '@/components/shelf/FragranceShelfAction';
 import { getFragranceDetailBySlug } from '@/db/queries/catalog';
+import { getFragranceReviewsAndSignals } from '@/db/queries/reviews';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import {
   PRICE_TIER_BANDS,
-  WEAR_CONTEXTS,
-  WEAR_CONTEXT_COLORS,
   getAccordBarWidth,
   getAccordColor,
   truncateMetaDescription,
 } from '@/domain/catalog';
+import type { InspiredByAggregate } from '@/domain/reviews';
 import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
 
@@ -67,10 +75,37 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
   }
 
   const viewerAuth = toViewerShelfAuthState(viewer);
+  const allInspiredLinks = [
+    ...fragrance.inspiredByOriginals,
+    ...fragrance.inspiredByAlternatives,
+  ];
 
-  const viewerBadges = viewer.collector
-    ? await getViewerShelfEntryBadges(viewer.collector.id, [fragrance.id])
-    : [];
+  const inspiredBaselineById: Record<string, InspiredByAggregate> = {};
+  for (const link of allInspiredLinks) {
+    inspiredBaselineById[link.id] = {
+      closenessScore: link.closenessScore,
+      performanceVsOriginal: link.performanceVsOriginal,
+      ratingCount: link.ratingCount,
+    };
+  }
+
+  const similarityBaselineById: Record<string, number> = {};
+  for (const sim of fragrance.similarityVotes) {
+    similarityBaselineById[sim.id] = sim.voteCount;
+  }
+
+  const [viewerBadges, signals] = await Promise.all([
+    viewer.collector
+      ? getViewerShelfEntryBadges(viewer.collector.id, [fragrance.id])
+      : Promise.resolve([]),
+    getFragranceReviewsAndSignals(
+      fragrance.id,
+      viewer.collector?.id ?? null,
+      inspiredBaselineById,
+      similarityBaselineById,
+    ),
+  ]);
+
   const initialShelfEntry = viewerBadges[0] ?? null;
 
   const isTypographic = !fragrance.imageUrl || fragrance.imageFraming === 'typographic';
@@ -79,7 +114,6 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
     new Set([...fragrance.sources, ...fragrance.house.sources]),
   );
   const whereToSniff = fragrance.whereToSniff ?? fragrance.house.whereToSniff;
-  const matchedWearContexts = new Set(fragrance.inferredWearContexts);
 
   const hasOriginals = fragrance.inspiredByOriginals.length > 0;
   const hasAlternatives = fragrance.inspiredByAlternatives.length > 0;
@@ -116,227 +150,149 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
         </div>
 
         <div className="detail-info-col">
-          <header className="detail-header">
-            <div className="detail-house-row">
-              <Link href={`/houses/${fragrance.house.slug}`} className="detail-house-link">
-                {fragrance.house.name}
-              </Link>
-              <span className="origin-pill">{fragrance.house.originTier}</span>
-              {fragrance.launchYear ? <span className="tabular">{fragrance.launchYear}</span> : null}
-            </div>
-
-            <h1 className="detail-title">{fragrance.name}</h1>
-
-            <div className="spec-ledger">
-              <div className="spec-cell">
-                <span className="spec-label">Concentration</span>
-                <span className="spec-val">{fragrance.concentration}</span>
+          <FragranceReviewsProvider
+            fragrance={{
+              id: fragrance.id,
+              slug: fragrance.slug,
+              name: fragrance.name,
+              houseName: fragrance.house.name,
+            }}
+            inferredWearContexts={fragrance.inferredWearContexts}
+            initialReviews={signals.reviews}
+            viewerAuth={viewerAuth}
+          >
+            <header className="detail-header">
+              <div className="detail-house-row">
+                <Link href={`/houses/${fragrance.house.slug}`} className="detail-house-link">
+                  {fragrance.house.name}
+                </Link>
+                <span className="origin-pill">{fragrance.house.originTier}</span>
+                {fragrance.launchYear ? (
+                  <span className="tabular">{fragrance.launchYear}</span>
+                ) : null}
               </div>
-              <div className="spec-cell">
-                <span className="spec-label">Price Tier ({priceBand})</span>
-                <span className="spec-val">{fragrance.priceTier}</span>
-              </div>
-              <div className="spec-cell">
-                <span className="spec-label">Community Rating</span>
-                <span className="spec-val">Unrated (0)</span>
-              </div>
-            </div>
 
-            <div className="detail-actions">
-              <FragranceShelfAction
-                fragrance={{
-                  id: fragrance.id,
-                  slug: fragrance.slug,
-                  name: fragrance.name,
-                  houseName: fragrance.house.name,
-                }}
-                viewerAuth={viewerAuth}
-                initialEntry={initialShelfEntry}
-              />
-              <Link href={`/houses/${fragrance.house.slug}`} className="btn-secondary">
-                View House Lineup
-              </Link>
-            </div>
+              <h1 className="detail-title">{fragrance.name}</h1>
 
-            {fragrance.needsSpotCheck && fragrance.spotCheckNote ? (
-              <div className="spotcheck-note">
-                <strong>Primary-source spot check flagged:</strong> {fragrance.spotCheckNote}
-              </div>
-            ) : null}
-          </header>
-
-          <section className="detail-section" aria-label="Olfactory Profile">
-            <div className="section-head">
-              <h2 className="section-title">Olfactory Profile</h2>
-              <span className="section-sub">Catalog reference notes</span>
-            </div>
-
-            <div className="accords-list">
-              {fragrance.accords.map((accord, idx) => (
-                <div className="accord-row" key={`${fragrance.slug}-${accord}`}>
-                  <span className="accord-label">{accord}</span>
-                  <div className="accord-track" aria-hidden="true">
-                    <div
-                      className="accord-fill"
-                      style={{
-                        width: `${getAccordBarWidth(idx)}%`,
-                        backgroundColor: getAccordColor(accord),
-                      }}
-                    />
-                  </div>
+              <div className="spec-ledger">
+                <div className="spec-cell">
+                  <span className="spec-label">Concentration</span>
+                  <span className="spec-val">{fragrance.concentration}</span>
                 </div>
-              ))}
-            </div>
-
-            <div className="notes-grid">
-              <div className="note-tier">
-                <span className="note-tier-label">Top</span>
-                <span className="note-tier-list">
-                  {fragrance.notes.top.length > 0
-                    ? fragrance.notes.top.join(', ')
-                    : 'Linear / unlisted'}
-                </span>
+                <div className="spec-cell">
+                  <span className="spec-label">Price Tier ({priceBand})</span>
+                  <span className="spec-val">{fragrance.priceTier}</span>
+                </div>
+                <div className="spec-cell">
+                  <span className="spec-label">Community Rating</span>
+                  <CommunityRatingValue />
+                </div>
               </div>
-              <div className="note-tier">
-                <span className="note-tier-label">Heart</span>
-                <span className="note-tier-list">
-                  {fragrance.notes.heart.length > 0
-                    ? fragrance.notes.heart.join(', ')
-                    : 'Linear / unlisted'}
-                </span>
+
+              <div className="detail-actions">
+                <FragranceShelfAction
+                  fragrance={{
+                    id: fragrance.id,
+                    slug: fragrance.slug,
+                    name: fragrance.name,
+                    houseName: fragrance.house.name,
+                  }}
+                  viewerAuth={viewerAuth}
+                  initialEntry={initialShelfEntry}
+                />
+                <WriteReviewButton variant="secondary" />
+                <Link href={`/houses/${fragrance.house.slug}`} className="btn-secondary">
+                  View House Lineup
+                </Link>
               </div>
-              <div className="note-tier">
-                <span className="note-tier-label">Base</span>
-                <span className="note-tier-list">
-                  {fragrance.notes.base.length > 0
-                    ? fragrance.notes.base.join(', ')
-                    : 'Linear / unlisted'}
-                </span>
+
+              {fragrance.needsSpotCheck && fragrance.spotCheckNote ? (
+                <div className="spotcheck-note">
+                  <strong>Primary-source spot check flagged:</strong> {fragrance.spotCheckNote}
+                </div>
+              ) : null}
+            </header>
+
+            <section className="detail-section" aria-label="Olfactory Profile">
+              <div className="section-head">
+                <h2 className="section-title">Olfactory Profile</h2>
+                <span className="section-sub">Catalog reference notes</span>
               </div>
-            </div>
 
-            <p className="prose">{fragrance.description}</p>
-
-            <ReferenceLinksBox sources={combinedSources} whereToSniff={whereToSniff} />
-          </section>
-
-          <section className="detail-section" aria-label="Tropical Wear Context and performance">
-            <div className="section-head">
-              <h2 className="section-title">Tropical Wear Context</h2>
-              <span className="section-sub">0 community Reviews yet · Profile-inferred fit</span>
-            </div>
-
-            <div className="wear-list">
-              {WEAR_CONTEXTS.map((context) => {
-                const isFit = matchedWearContexts.has(context);
-                return (
-                  <div className="wear-row" key={context}>
-                    <span className="wear-name">{context}</span>
-                    <div className="wear-track" aria-hidden="true">
+              <div className="accords-list">
+                {fragrance.accords.map((accord, idx) => (
+                  <div className="accord-row" key={`${fragrance.slug}-${accord}`}>
+                    <span className="accord-label">{accord}</span>
+                    <div className="accord-track" aria-hidden="true">
                       <div
-                        className={`wear-fill ${isFit ? 'is-inferred' : ''}`}
+                        className="accord-fill"
                         style={{
-                          width: isFit ? '60%' : '0%',
-                          backgroundColor: isFit ? WEAR_CONTEXT_COLORS[context] : 'transparent',
+                          width: `${getAccordBarWidth(idx)}%`,
+                          backgroundColor: getAccordColor(accord),
                         }}
                       />
                     </div>
-                    <span className="wear-pct">{isFit ? 'Profile fit' : '—'}</span>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
 
-            <p className="wear-footnote">
-              Live consensus percentages activate automatically once Collectors log tropical-climate
-              Reviews. Indicators above reflect accord and concentration profile fit only.
-            </p>
-
-            <div className="perf-strips">
-              <div className="perf-box">
-                <span className="perf-box-label">Longevity (PH climate)</span>
-                <span className="perf-box-val">Awaiting reports</span>
-                <div className="perf-segments" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
+              <div className="notes-grid">
+                <div className="note-tier">
+                  <span className="note-tier-label">Top</span>
+                  <span className="note-tier-list">
+                    {fragrance.notes.top.length > 0
+                      ? fragrance.notes.top.join(', ')
+                      : 'Linear / unlisted'}
+                  </span>
                 </div>
-                <span className="perf-box-scale">Scale: &lt;2h to 8h+</span>
-              </div>
-              <div className="perf-box">
-                <span className="perf-box-label">Projection</span>
-                <span className="perf-box-val">Awaiting reports</span>
-                <div className="perf-segments four" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
+                <div className="note-tier">
+                  <span className="note-tier-label">Heart</span>
+                  <span className="note-tier-list">
+                    {fragrance.notes.heart.length > 0
+                      ? fragrance.notes.heart.join(', ')
+                      : 'Linear / unlisted'}
+                  </span>
                 </div>
-                <span className="perf-box-scale">Scale: Skin Scent to Beast Mode</span>
+                <div className="note-tier">
+                  <span className="note-tier-label">Base</span>
+                  <span className="note-tier-list">
+                    {fragrance.notes.base.length > 0
+                      ? fragrance.notes.base.join(', ')
+                      : 'Linear / unlisted'}
+                  </span>
+                </div>
               </div>
-            </div>
-          </section>
 
-          {hasOriginals || hasAlternatives ? (
-            <section className="detail-section" aria-label="Inspired-By Links">
-              <div className="section-head">
-                <h2 className="section-title">{inspiredByHeading}</h2>
-                <span className="section-sub">Explicit clone relationship · non-ecommerce</span>
-              </div>
-              <div className="ibl-list">
-                {fragrance.inspiredByOriginals.map((item) => (
-                  <InspiredByCard key={item.id} item={item} />
-                ))}
-                {fragrance.inspiredByAlternatives.map((item) => (
-                  <InspiredByCard key={item.id} item={item} />
-                ))}
-              </div>
+              <p className="prose">{fragrance.description}</p>
+
+              <ReferenceLinksBox sources={combinedSources} whereToSniff={whereToSniff} />
             </section>
-          ) : null}
 
-          {fragrance.similarityVotes.length > 0 ? (
-            <section className="detail-section" aria-label="Similarity Votes">
-              <div className="section-head">
-                <h2 className="section-title">Similarity Votes</h2>
-                <span className="section-sub">Smells in the same lane (non-clone)</span>
-              </div>
-              <div className="sim-row">
-                {fragrance.similarityVotes.map((sim) => (
-                  <Link
-                    key={sim.id}
-                    href={`/fragrances/${sim.fragrance.slug}`}
-                    className="sim-item"
-                    prefetch={false}
-                  >
-                    <div className="sim-head">
-                      <span className="sim-name">
-                        {sim.fragrance.house.name} — {sim.fragrance.name}
-                      </span>
-                      <span className="sim-votes">
-                        {sim.voteCount} {sim.voteCount === 1 ? 'vote' : 'votes'} ·{' '}
-                        {sim.fragrance.concentration} · {sim.fragrance.priceTier}
-                      </span>
-                    </div>
-                    {sim.rationale ? <span className="sim-why">{sim.rationale}</span> : null}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ) : null}
+            <TropicalWearContextSection />
 
-          <section className="detail-section" aria-label="Community Reviews">
-            <div className="section-head">
-              <h2 className="section-title">Reviews (0)</h2>
-              <span className="section-sub">Live Collector Reviews</span>
-            </div>
-            <div className="empty-telemetry">
-              No live Collector Reviews have been submitted for {fragrance.name} yet. Ownership
-              Badges (Owned Full Bottle, Owned Decant, Tried) and Philippine wear notes will appear
-              here once reviews are logged.
-            </div>
-          </section>
+            {hasOriginals || hasAlternatives ? (
+              <InspiredBySection
+                heading={inspiredByHeading}
+                fragranceSlug={fragrance.slug}
+                items={allInspiredLinks}
+                initialAggregatesById={signals.inspiredByAggregatesById}
+                initialViewerRatingsById={signals.viewerInspiredByRatingsById}
+                viewerAuth={viewerAuth}
+              />
+            ) : null}
+
+            {fragrance.similarityVotes.length > 0 ? (
+              <SimilarityVotesSection
+                fragranceSlug={fragrance.slug}
+                items={fragrance.similarityVotes}
+                initialCountsById={signals.similarityVoteCountsById}
+                initialVotedIds={signals.viewerSimilarityVoteIds}
+                viewerAuth={viewerAuth}
+              />
+            ) : null}
+
+            <CommunityReviewsSection />
+          </FragranceReviewsProvider>
         </div>
       </div>
     </>

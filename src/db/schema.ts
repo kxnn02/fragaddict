@@ -16,9 +16,17 @@ import type {
   FragranceNotes,
   HouseOriginTier,
   ImageFraming,
+  LongevityBand,
   PerformanceVsOriginal,
   PriceTier,
+  ProjectionBand,
+  WearContext,
 } from '@/domain/catalog';
+import type {
+  ReviewReportReason,
+  ReviewReportStatus,
+  ReviewStatus,
+} from '@/domain/reviews';
 import type { BottleFormat, CollectorRole, ShelfStatus } from '@/domain/shelf';
 
 export const houses = pgTable(
@@ -255,6 +263,107 @@ export const shelfEntries = pgTable(
   ],
 );
 
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    fragranceId: uuid('fragrance_id')
+      .notNull()
+      .references(() => fragrances.id, { onDelete: 'cascade' }),
+    rating: integer('rating').notNull(),
+    wearContexts: jsonb('wear_contexts').$type<WearContext[]>().notNull().default([]),
+    longevity: text('longevity').$type<LongevityBand>().notNull(),
+    projection: text('projection').$type<ProjectionBand>().notNull(),
+    commentary: text('commentary'),
+    status: text('status').$type<ReviewStatus>().notNull().default('visible'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('reviews_collector_fragrance_uidx').on(table.collectorId, table.fragranceId),
+    index('reviews_fragrance_status_updated_idx').on(
+      table.fragranceId,
+      table.status,
+      table.updatedAt,
+    ),
+    index('reviews_collector_id_idx').on(table.collectorId),
+  ],
+);
+
+export const similarityVoteEntries = pgTable(
+  'similarity_vote_entries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    similarityVoteId: uuid('similarity_vote_id')
+      .notNull()
+      .references(() => similarityVotes.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('similarity_vote_entries_pair_collector_uidx').on(
+      table.similarityVoteId,
+      table.collectorId,
+    ),
+    index('similarity_vote_entries_collector_idx').on(table.collectorId),
+  ],
+);
+
+export const inspiredByRatings = pgTable(
+  'inspired_by_ratings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    inspiredByLinkId: uuid('inspired_by_link_id')
+      .notNull()
+      .references(() => inspiredByLinks.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    closenessScore: integer('closeness_score').notNull(),
+    performanceVsOriginal: text('performance_vs_original')
+      .$type<PerformanceVsOriginal>()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('inspired_by_ratings_link_collector_uidx').on(
+      table.inspiredByLinkId,
+      table.collectorId,
+    ),
+    index('inspired_by_ratings_collector_idx').on(table.collectorId),
+  ],
+);
+
+export const reviewReports = pgTable(
+  'review_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    reason: text('reason').$type<ReviewReportReason>().notNull(),
+    details: text('details'),
+    status: text('status').$type<ReviewReportStatus>().notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('review_reports_review_collector_uidx').on(
+      table.reviewId,
+      table.collectorId,
+    ),
+    index('review_reports_status_idx').on(table.status),
+  ],
+);
+
 export type AuthUserRow = typeof user.$inferSelect;
 export type AuthSessionRow = typeof session.$inferSelect;
 export type HouseRow = typeof houses.$inferSelect;
@@ -263,3 +372,7 @@ export type InspiredByLinkRow = typeof inspiredByLinks.$inferSelect;
 export type SimilarityVoteRow = typeof similarityVotes.$inferSelect;
 export type CollectorRow = typeof collectors.$inferSelect;
 export type ShelfEntryRow = typeof shelfEntries.$inferSelect;
+export type ReviewRow = typeof reviews.$inferSelect;
+export type SimilarityVoteEntryRow = typeof similarityVoteEntries.$inferSelect;
+export type InspiredByRatingRow = typeof inspiredByRatings.$inferSelect;
+export type ReviewReportRow = typeof reviewReports.$inferSelect;
