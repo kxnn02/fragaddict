@@ -184,6 +184,20 @@
           "fullPage": true
         }
       ]
+    },
+    {
+      "id": "copilot-retrieval",
+      "title": "AI Copilot Retrieval Foundation & Vibe / Dupe Finder",
+      "ticket": "#26",
+      "doc": "features/copilot-retrieval.md",
+      "spec": "tests/e2e/copilot-retrieval.spec.ts",
+      "captures": [
+        {
+          "name": "copilot-landing",
+          "path": "/copilot",
+          "fullPage": true
+        }
+      ]
     }
   ]
 }

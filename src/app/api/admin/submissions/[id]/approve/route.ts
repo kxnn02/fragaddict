@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { approveCatalogSubmission } from '@/db/queries/admin';
+import { refreshFragranceEmbedding } from '@/db/queries/copilot';
 import {
   AdminSubmissionApproveSchema,
   AdminSubmissionIdSchema,
@@ -74,6 +75,10 @@ export async function POST(request: Request, context: RouteContext) {
       fragranceSlugs: [result.slug],
       houseSlugs: [result.houseSlug],
       collectorHandles: result.submitterHandle ? [result.submitterHandle] : [],
+    });
+
+    refreshFragranceEmbedding(result.fragranceId).catch((err) => {
+      console.warn('[POST /api/admin/submissions/[id]/approve] Failed to refresh fragrance embedding:', err);
     });
 
     return NextResponse.json(

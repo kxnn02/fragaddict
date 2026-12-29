@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { refreshFragranceEmbedding } from '@/db/queries/copilot';
 import { upsertCollectorReview } from '@/db/queries/reviews';
 import { ReviewUpsertSchema } from '@/domain/reviews';
 import { PRIVATE_SHELF_HEADERS, requireAuthenticatedCollector } from '@/lib/shelf-api';
@@ -57,6 +58,10 @@ export async function POST(request: Request) {
     }
 
     revalidatePath(`/fragrances/${result.fragranceSlug}`);
+    // Best-effort refresh of pgvector + FTS document so Copilot sees the new Review impressions (#26).
+    refreshFragranceEmbedding(parsed.data.fragranceId).catch((err) => {
+      console.warn('[POST /api/reviews] Failed to refresh fragrance embedding:', err);
+    });
 
     return NextResponse.json(
       {

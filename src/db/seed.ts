@@ -23,6 +23,7 @@ import {
   normalizeCollectorHandle,
 } from '@/domain/shelf';
 import { createDb, type AppDatabase } from './index';
+import { syncPublishedFragranceEmbeddings } from './queries/copilot';
 import { buildPublicOwnedShelfSnapshot } from './queries/recs';
 import {
   collectors,
@@ -575,6 +576,9 @@ export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
       }
     }
   }
+
+  // Keep 768-dim pgvector + FTS search index synchronized for all published Fragrances (#26).
+  await syncPublishedFragranceEmbeddings(targetDb);
 
   const [houseCount] = await targetDb
     .select({ count: sql<number>`count(*)::int` })

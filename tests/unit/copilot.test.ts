@@ -1,0 +1,337 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  COPILOT_DAILY_QUOTA_LIMIT,
+  COPILOT_EMBEDDING_DIMENSIONS,
+  COPILOT_TEST_HALLUCINATE_SENTINEL,
+  buildFragranceSearchDocument,
+  buildGroundedVibeDupeOutputSchema,
+  buildQuotaSnapshot,
+  buildRecRequestBridgeHref,
+  computeRrfScore,
+  embedTextDeterministic768,
+  evaluateSparseRetrieval,
+  formatPgVectorLiteral,
+  getManilaDateKey,
+  isTestAiMockEnabled,
+} from '@/domain/copilot';
+import {
+  generateGroundedVibeDupeRecommendations,
+  type CopilotRetrievedCandidate,
+} from '@/lib/ai/copilot-model';
+
+function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
+  let dot = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i];
+  }
+  return dot;
+}
+
+const SAMPLE_CANDIDATE_1: CopilotRetrievedCandidate = {
+  fragrance: {
+    id: '11111111-1111-4111-8111-111111111111',
+    slug: 'armaf-club-de-nuit-intense-man-edt',
+    name: 'Club de Nuit Intense Man',
+    concentration: 'EDT',
+    priceTier: '₱₱',
+    accords: ['Citrus', 'Smoky', 'Woody'],
+    notes: {
+      top: ['Lemon', 'Pineapple', 'Bergamot'],
+      heart: ['Birch', 'Jasmine'],
+      base: ['Musk', 'Ambergris'],
+    },
+    imageUrl: '/bottles/armaf-club-de-nuit-intense-man-edt.jpg',
+    imageFraming: 'cutout',
+    imageWidePad: false,
+    imageSoftBg: false,
+    needsSpotCheck: false,
+    house: {
+      id: '22222222-2222-4222-8222-222222222222',
+      slug: 'armaf',
+      name: 'Armaf',
+      originTier: 'Middle Eastern',
+    },
+    inspiredTargetName: 'Creed Aventus',
+    dupeCount: 0,
+    inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+  },
+  description: 'Smoky citrus birch powerhouse inspired by Creed Aventus.',
+  reviewCount: 4,
+  avgRating: 4.5,
+  topWearContexts: ['Commute / Heat', 'Aircon / Office'],
+  topLongevity: '8h+',
+  topProjection: 'Strong',
+  commentaryExcerpts: ['Cuts through humid Manila afternoons with strong smoky pineapple.'],
+  metrics: {
+    vectorSimilarity: 0.62,
+    vectorRank: 1,
+    ftsScore: 0.45,
+    ftsRank: 1,
+    rrfScore: computeRrfScore(1, 1),
+  },
+};
+
+const SAMPLE_CANDIDATE_2: CopilotRetrievedCandidate = {
+  fragrance: {
+    id: '33333333-3333-4333-8333-333333333333',
+    slug: 'scent-therapy-woody-sage',
+    name: 'Woody Sage',
+    concentration: 'EDP',
+    priceTier: '₱',
+    accords: ['Salty', 'Aromatic', 'Woody'],
+    notes: {
+      top: ['Sea Salt', 'Ambrette'],
+      heart: ['Sage'],
+      base: ['Driftwood'],
+    },
+    imageUrl: '/bottles/scent-therapy-woody-sage.jpg',
+    imageFraming: 'cover',
+    imageWidePad: false,
+    imageSoftBg: false,
+    needsSpotCheck: false,
+    house: {
+      id: '44444444-4444-4444-8444-444444444444',
+      slug: 'scent-therapy',
+      name: 'Scent Therapy',
+      originTier: 'Filipino Inspired-By',
+    },
+    inspiredTargetName: 'Jo Malone Wood Sage & Sea Salt',
+    dupeCount: 0,
+    inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+  },
+  description: 'Airy sea salt and sage daily driver built for Philippine humidity.',
+  reviewCount: 2,
+  avgRating: 4.2,
+  topWearContexts: ['Commute / Heat'],
+  topLongevity: '4–6h',
+  topProjection: 'Moderate',
+  commentaryExcerpts: ['Effortless clean BGC commute scent.'],
+  metrics: {
+    vectorSimilarity: 0.41,
+    vectorRank: 2,
+    ftsScore: 0.21,
+    ftsRank: 2,
+    rrfScore: computeRrfScore(2, 2),
+  },
+};
+
+describe('Copilot domain & retrieval foundation (#26)', () => {
+  const originalMockFlag = process.env.FRAGADDICT_TEST_AI_MOCK;
+  const originalVercelEnv = process.env.VERCEL_ENV;
+
+  afterEach(() => {
+    if (originalMockFlag === undefined) {
+      delete process.env.FRAGADDICT_TEST_AI_MOCK;
+    } else {
+      process.env.FRAGADDICT_TEST_AI_MOCK = originalMockFlag;
+    }
+    if (originalVercelEnv === undefined) {
+      delete process.env.VERCEL_ENV;
+    } else {
+      process.env.VERCEL_ENV = originalVercelEnv;
+    }
+  });
+
+  it('produces deterministic unit-normalized 768-dim vectors with meaningful cosine similarity', () => {
+    const doc = buildFragranceSearchDocument({
+      name: 'Club de Nuit Intense Man',
+      houseName: 'Armaf',
+      originTier: 'Middle Eastern',
+      concentration: 'EDT',
+      priceTier: '₱₱',
+      aliases: ['CDNIM'],
+      accords: ['Citrus', 'Smoky', 'Woody'],
+      notes: { top: ['Lemon', 'Pineapple'], heart: ['Birch'], base: ['Musk'] },
+      description: 'Smoky pineapple birch alternative to Creed Aventus.',
+      inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+      inspiredTargetNames: ['Creed Aventus'],
+      dupeNames: [],
+      reviewSummary: {
+        reviewCount: 3,
+        avgRating: 4.6,
+        topWearContexts: ['Commute / Heat'],
+        topLongevity: '8h+',
+        topProjection: 'Strong',
+        commentaryExcerpts: ['Lasts all day in humid Manila commute.'],
+      },
+    });
+
+    expect(doc).toContain('Inspired-By Dupe Of: Creed Aventus');
+    expect(doc).toContain('Community Reviews (3, avg 4.6/5, longevity 8h+, projection Strong)');
+    expect(doc).toContain('Lasts all day in humid Manila commute.');
+
+    const vDoc = embedTextDeterministic768(doc);
+    const vDocRepeat = embedTextDeterministic768(doc);
+    const vRelated = embedTextDeterministic768('smoky pineapple dupe for Creed Aventus humid Manila commute');
+    const vUnrelated = embedTextDeterministic768('xylophone submarine plutonium');
+
+    expect(vDoc).toHaveLength(COPILOT_EMBEDDING_DIMENSIONS);
+    expect(vDoc).toEqual(vDocRepeat);
+    expect(formatPgVectorLiteral(vDoc).startsWith('[')).toBe(true);
+
+    const simRelated = cosineSimilarity(vDoc, vRelated);
+    const simUnrelated = cosineSimilarity(vDoc, vUnrelated);
+    expect(simRelated).toBeGreaterThan(0.35);
+    expect(simUnrelated).toBeLessThan(0.15);
+    expect(simRelated).toBeGreaterThan(simUnrelated);
+  });
+
+  it('computes Hybrid RRF scores and detects sparse retrieval accurately', () => {
+    const bothTop = computeRrfScore(1, 1);
+    const vectorOnly = computeRrfScore(1, null);
+    const ftsOnly = computeRrfScore(null, 1);
+    expect(bothTop).toBeGreaterThan(vectorOnly);
+    expect(vectorOnly).toBe(ftsOnly);
+
+    expect(evaluateSparseRetrieval([])).toBe(true);
+    expect(
+      evaluateSparseRetrieval([
+        {
+          vectorSimilarity: 0.08,
+          vectorRank: 1,
+          ftsScore: 0,
+          ftsRank: null,
+          rrfScore: computeRrfScore(1, null),
+        },
+      ]),
+    ).toBe(true);
+    expect(
+      evaluateSparseRetrieval([
+        {
+          vectorSimilarity: 0.45,
+          vectorRank: 1,
+          ftsScore: 0.25,
+          ftsRank: 1,
+          rrfScore: computeRrfScore(1, 1),
+        },
+      ]),
+    ).toBe(false);
+  });
+
+  it('enforces strict Zod grounding constraint and rejects hallucinated or duplicate Fragrance IDs', () => {
+    const allowedIds = [
+      SAMPLE_CANDIDATE_1.fragrance.id,
+      SAMPLE_CANDIDATE_2.fragrance.id,
+    ];
+    const schema = buildGroundedVibeDupeOutputSchema(allowedIds);
+
+    const valid = schema.safeParse({
+      summary: 'Two verified catalog matches for humid Manila commutes.',
+      recommendations: [
+        {
+          fragranceId: SAMPLE_CANDIDATE_1.fragrance.id,
+          matchLabel: 'Closest Dupe Match',
+          reason: 'Smoky pineapple and birch inspired by Creed Aventus.',
+          wearTip: '2–3 sprays for outdoor commute.',
+        },
+      ],
+    });
+    expect(valid.success).toBe(true);
+
+    const hallucinated = schema.safeParse({
+      summary: 'Hallucinated bottle outside retrieval.',
+      recommendations: [
+        {
+          fragranceId: '00000000-0000-4000-8000-00000000dead',
+          matchLabel: 'Fake Pick',
+          reason: 'Not in verified retrieved catalog candidates.',
+          wearTip: 'Should be rejected.',
+        },
+      ],
+    });
+    expect(hallucinated.success).toBe(false);
+
+    const duplicate = schema.safeParse({
+      summary: 'Duplicate pick test.',
+      recommendations: [
+        {
+          fragranceId: SAMPLE_CANDIDATE_1.fragrance.id,
+          matchLabel: 'First',
+          reason: 'First valid mention of this bottle.',
+          wearTip: '2 sprays.',
+        },
+        {
+          fragranceId: SAMPLE_CANDIDATE_1.fragrance.id,
+          matchLabel: 'Duplicate',
+          reason: 'Second duplicate mention should be rejected.',
+          wearTip: '2 sprays.',
+        },
+      ],
+    });
+    expect(duplicate.success).toBe(false);
+  });
+
+  it('proves mock AI seam returns grounded picks and rejects hallucinated IDs with $0 LLM spend', async () => {
+    process.env.FRAGADDICT_TEST_AI_MOCK = '1';
+    delete process.env.VERCEL_ENV;
+
+    const okResult = await generateGroundedVibeDupeRecommendations({
+      prompt: 'Affordable smoky pineapple dupe for Creed Aventus',
+      mode: 'dupe',
+      wearContext: 'Commute / Heat',
+      priceTier: '₱₱',
+      candidates: [SAMPLE_CANDIDATE_1, SAMPLE_CANDIDATE_2],
+    });
+    expect(okResult.ok).toBe(true);
+    if (okResult.ok) {
+      expect(okResult.provider).toBe('mock:v3');
+      expect(okResult.output.recommendations.length).toBeGreaterThanOrEqual(1);
+      for (const rec of okResult.output.recommendations) {
+        expect([
+          SAMPLE_CANDIDATE_1.fragrance.id,
+          SAMPLE_CANDIDATE_2.fragrance.id,
+        ]).toContain(rec.fragranceId);
+      }
+    }
+
+    const rejectedResult = await generateGroundedVibeDupeRecommendations({
+      prompt: `Find me a scent ${COPILOT_TEST_HALLUCINATE_SENTINEL}`,
+      mode: 'vibe',
+      candidates: [SAMPLE_CANDIDATE_1],
+    });
+    expect(rejectedResult.ok).toBe(false);
+    if (!rejectedResult.ok) {
+      expect(rejectedResult.code).toBe('schema_validation_failed');
+      expect(rejectedResult.rejectedIds).toContain(
+        '00000000-0000-4000-8000-00000000dead',
+      );
+    }
+  });
+
+  it('always fails closed on test AI mock seam in Vercel production', () => {
+    expect(
+      isTestAiMockEnabled({
+        FRAGADDICT_TEST_AI_MOCK: '1',
+        VERCEL_ENV: 'production',
+      }),
+    ).toBe(false);
+    expect(
+      isTestAiMockEnabled({
+        FRAGADDICT_TEST_AI_MOCK: '1',
+        VERCEL_ENV: 'preview',
+      }),
+    ).toBe(true);
+    expect(isTestAiMockEnabled({ FRAGADDICT_TEST_AI_MOCK: '0' })).toBe(false);
+  });
+
+  it('computes 5/day Manila quota snapshots and /recs bridge URLs accurately', () => {
+    const utcEvening = new Date('2026-04-12T17:00:00.000Z'); // 2026-04-13 01:00 Asia/Manila
+    expect(getManilaDateKey(utcEvening)).toBe('2026-04-13');
+
+    const fresh = buildQuotaSnapshot(0, utcEvening);
+    expect(fresh.limit).toBe(COPILOT_DAILY_QUOTA_LIMIT);
+    expect(fresh.remaining).toBe(5);
+
+    const exhausted = buildQuotaSnapshot(5, utcEvening);
+    expect(exhausted.remaining).toBe(0);
+
+    const href = buildRecRequestBridgeHref({
+      prompt: 'Rare hinoki incense for Baguio fog',
+      wearContext: 'Rainy / Cool',
+      priceTier: '₱₱₱',
+    });
+    expect(href).toContain('/recs?');
+    expect(href).toContain('compose=1');
+    expect(href).toContain('prompt=Rare+hinoki+incense+for+Baguio+fog');
+  });
+});
