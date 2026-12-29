@@ -5595,3 +5595,354 @@ select:focus-visible {
 .rsheet-danger-btn {
   color: var(--ink-2);
 }
+
+
+/* ==========================================================================
+   Catalog Submission (#23) — Pending Seals, Combobox, R2 Photo Upload
+   ========================================================================== */
+
+.catalog-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.catalog-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pending-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 1px solid rgba(107, 77, 24, 0.22);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.pending-pill.is-slab {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 1px 4px;
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+
+.slab-caption.has-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.slab-caption-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-pill.is-inline {
+  padding: 1px 5px;
+  font-size: 10px;
+}
+
+.pending-pill.is-tray {
+  margin-top: 4px;
+  padding: 1px 5px;
+  font-size: 9px;
+}
+
+.c-house-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.c-house-link.is-pending-house {
+  cursor: default;
+  text-decoration: none;
+}
+
+.c-pending-notice {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  border: 1px solid var(--border);
+  color: var(--warn-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.bd-house-link.is-pending-house {
+  cursor: default;
+}
+
+.rsheet-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rsheet-sublabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.rsheet-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.rsheet-input::placeholder {
+  color: var(--ink-3);
+}
+
+.rsheet-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.rsheet-input.is-combobox {
+  padding-left: 36px;
+  padding-right: 36px;
+}
+
+.rsheet-combobox-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rsheet-combobox-icon {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.rsheet-combobox-clear {
+  position: absolute;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.rsheet-combobox-clear:hover {
+  color: var(--ink);
+  background: var(--plinth);
+}
+
+.rsheet-combobox-positioner {
+  z-index: 95;
+  width: var(--anchor-width);
+}
+
+.rsheet-combobox-popup {
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 14px 28px -12px rgba(20, 20, 19, 0.24);
+  padding: 4px;
+}
+
+.rsheet-combobox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rsheet-combobox-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.rsheet-combobox-item[data-highlighted],
+.rsheet-combobox-item:hover {
+  background: var(--plinth);
+}
+
+.rsheet-combobox-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rsheet-combobox-item-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rsheet-combobox-item-meta {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.rsheet-combobox-check {
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.rsheet-combobox-empty {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.rsheet-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--plinth);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.rsheet-upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.rsheet-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rsheet-upload-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.rsheet-upload-thumb {
+  width: 52px;
+  height: 64px;
+  flex-shrink: 0;
+  background: var(--plinth);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rsheet-upload-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rsheet-upload-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rsheet-upload-filename {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rsheet-upload-status {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.rsheet-upload-remove {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.rsheet-upload-remove:hover:not(:disabled) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.rsheet-notes-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

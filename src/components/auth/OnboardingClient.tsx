@@ -474,7 +474,8 @@ export function OnboardingClient({
                       <span className="frag-house">{item.house.name}</span>
                       <span className="frag-name">{item.name}</span>
                       <span className="onboard-card-specs tabular">
-                        {item.concentration} · {item.priceTier}
+                        {item.concentration}
+                        {item.priceTier ? ` · ${item.priceTier}` : ''}
                       </span>
                     </div>
                   </button>

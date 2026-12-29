@@ -79,7 +79,8 @@ export function InspiredByCard({
       <div className="ibl-body">
         <div className="ibl-metrics">
           <span>
-            {fragrance.concentration} · {fragrance.priceTier}
+            {fragrance.concentration}
+            {fragrance.priceTier ? ` · ${fragrance.priceTier}` : ''}
           </span>
           <span>
             Closeness: <strong>{closenessLabel}</strong>

@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import {
   COLLECTOR_SAFE_COLUMNS,
   insertStarterShelfEntries,
 } from '@/db/queries/collectors';
-import { collectors, user } from '@/db/schema';
+import { collectors, fragrances, houses, user } from '@/db/schema';
 import {
   SEEDED_COLLECTOR_HANDLES,
   isTestAuthSeamEnabled,
@@ -20,6 +20,7 @@ import {
   type PublicCollectorProfile,
 } from '@/domain/shelf';
 import { getAuth } from '@/lib/auth';
+import { deleteCollectorStubObjects } from '@/lib/storage/r2';
 
 export const dynamic = 'force-dynamic';
 
@@ -285,6 +286,26 @@ export async function DELETE(request: Request) {
 
   const db = getDb();
 
+  async function cleanupPendingSubmissionsForCollector(collectorId: string) {
+    await db
+      .delete(fragrances)
+      .where(
+        and(
+          eq(fragrances.submittedByCollectorId, collectorId),
+          eq(fragrances.status, 'pending'),
+        ),
+      );
+    await db
+      .delete(houses)
+      .where(
+        and(
+          eq(houses.submittedByCollectorId, collectorId),
+          eq(houses.status, 'pending'),
+        ),
+      );
+    await deleteCollectorStubObjects(collectorId);
+  }
+
   if (parsed.data.handle) {
     const normalizedHandle = normalizeCollectorHandle(parsed.data.handle);
     if (isSeededHandle(normalizedHandle)) {
@@ -294,7 +315,16 @@ export async function DELETE(request: Request) {
       );
     }
 
-    await db.delete(collectors).where(eq(collectors.handle, normalizedHandle));
+    const [targetCollector] = await db
+      .select({ id: collectors.id })
+      .from(collectors)
+      .where(eq(collectors.handle, normalizedHandle))
+      .limit(1);
+
+    if (targetCollector) {
+      await cleanupPendingSubmissionsForCollector(targetCollector.id);
+      await db.delete(collectors).where(eq(collectors.id, targetCollector.id));
+    }
   }
 
   if (parsed.data.email) {
@@ -313,6 +343,7 @@ export async function DELETE(request: Request) {
 
       for (const linked of linkedCollectors) {
         if (!isSeededHandle(linked.handle)) {
+          await cleanupPendingSubmissionsForCollector(linked.id);
           await db.delete(collectors).where(eq(collectors.id, linked.id));
         }
       }

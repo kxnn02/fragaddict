@@ -33,6 +33,10 @@ export function publishedFragrancesWhere() {
   return eq(fragrances.status, 'published');
 }
 
+export function publishedHousesWhere() {
+  return eq(houses.status, 'published');
+}
+
 export type DiscoverFilters = {
   q?: string;
   wear?: string;
@@ -46,7 +50,7 @@ export type DiscoverSpecimen = {
   slug: string;
   name: string;
   concentration: Concentration;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   accords: string[];
   notes: FragranceNotes;
   imageUrl: string | null;
@@ -77,7 +81,7 @@ export type CatalogAutocompleteItem = {
   houseName: string;
   houseSlug: string;
   concentration: Concentration;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   imageUrl: string | null;
   imageFraming: ImageFraming;
   imageWidePad: boolean;
@@ -207,7 +211,7 @@ export async function searchCatalog(
   const wearFilter = isValidWearContext(filters.wear) ? filters.wear : undefined;
   const dupeFilter = parseDupeFilter(filters.dupe);
 
-  const conditions: SQL[] = [publishedFragrancesWhere()];
+  const conditions: SQL[] = [publishedFragrancesWhere(), publishedHousesWhere()];
 
   if (query) {
     conditions.push(buildTrgmSearchPredicate(query));
@@ -401,7 +405,13 @@ export async function searchCatalogAutocomplete(
     })
     .from(fragrances)
     .innerJoin(houses, eq(fragrances.houseId, houses.id))
-    .where(and(publishedFragrancesWhere(), buildTrgmSearchPredicate(q)))
+    .where(
+      and(
+        publishedFragrancesWhere(),
+        publishedHousesWhere(),
+        buildTrgmSearchPredicate(q),
+      ),
+    )
     .orderBy(
       desc(buildTrgmSearchScore(q)),
       asc(fragrances.featuredOrder),
@@ -430,7 +440,7 @@ export type LinkedFragranceSummary = {
   slug: string;
   name: string;
   concentration: Concentration;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   imageUrl: string | null;
   imageFraming: ImageFraming;
   imageWidePad: boolean;
@@ -467,7 +477,7 @@ export type FragranceDetail = {
   name: string;
   concentration: Concentration;
   launchYear: number | null;
-  priceTier: PriceTier;
+  priceTier: PriceTier | null;
   accords: string[];
   notes: FragranceNotes;
   description: string;
@@ -545,7 +555,13 @@ export async function getFragranceDetailBySlug(
     })
     .from(fragrances)
     .innerJoin(houses, eq(fragrances.houseId, houses.id))
-    .where(and(eq(fragrances.slug, slug), publishedFragrancesWhere()))
+    .where(
+      and(
+        eq(fragrances.slug, slug),
+        publishedFragrancesWhere(),
+        publishedHousesWhere(),
+      ),
+    )
     .limit(1);
 
   if (!row) return null;
@@ -619,7 +635,13 @@ export async function getFragranceDetailBySlug(
       })
       .from(fragrances)
       .innerJoin(houses, eq(fragrances.houseId, houses.id))
-      .where(and(inArray(fragrances.id, Array.from(otherIdSet)), publishedFragrancesWhere()));
+      .where(
+        and(
+          inArray(fragrances.id, Array.from(otherIdSet)),
+          publishedFragrancesWhere(),
+          publishedHousesWhere(),
+        ),
+      );
 
     for (const other of otherRows) {
       otherById.set(other.id, {
@@ -742,7 +764,7 @@ export async function getHouseDetailBySlug(slug: string): Promise<HouseDetail | 
       sources: houses.sources,
     })
     .from(houses)
-    .where(eq(houses.slug, slug))
+    .where(and(eq(houses.slug, slug), publishedHousesWhere()))
     .limit(1);
 
   if (!house) return null;

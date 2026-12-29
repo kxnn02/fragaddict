@@ -116,7 +116,8 @@ export function SimilarityVotesSection({
                       {sim.fragrance.house.name} — {sim.fragrance.name}
                     </span>
                     <span className="sim-votes">
-                      {sim.fragrance.concentration} · {sim.fragrance.priceTier}
+                      {sim.fragrance.concentration}
+                      {sim.fragrance.priceTier ? ` · ${sim.fragrance.priceTier}` : ''}
                     </span>
                   </div>
                   {sim.rationale ? <span className="sim-why">{sim.rationale}</span> : null}

@@ -5,12 +5,17 @@ import { notFound } from 'next/navigation';
 import { CollectorShelfClient } from '@/components/shelf/CollectorShelfClient';
 import { OwnedShelfBreakdown } from '@/components/shelf/OwnedShelfBreakdown';
 import { BRAND } from '@/config/brand';
-import { getOwnerShelfPrivateNotes, getPublicCollectorShelf } from '@/db/queries/shelf';
+import {
+  getOwnerPendingShelfEntries,
+  getOwnerShelfPrivateNotes,
+  getPublicCollectorShelf,
+} from '@/db/queries/shelf';
 import { truncateMetaDescription } from '@/domain/catalog';
 import {
   OG_CARD_HEIGHT,
   OG_CARD_WIDTH,
   buildCollectorOgImagePath,
+  computeOwnedShelfBreakdown,
   formatCollectorHandle,
   parseBottleFormatFilter,
   parseShelfStatus,
@@ -124,11 +129,29 @@ export default async function CollectorShelfPage({
     notFound();
   }
 
-  // Cross-ticket contract #4: fetch privateNote strictly for the verified owner.
+  // Cross-ticket contracts #1 & #4 (ADR-0003):
+  // Fetch privateNote AND owner-submitted Pending Shelf Entries strictly for the verified owner.
   const isOwner = Boolean(viewer.collector && viewer.collector.id === shelf.collector.id);
-  const ownerPrivateNotes = isOwner
-    ? await getOwnerShelfPrivateNotes(viewer.collector!.id)
-    : undefined;
+  const [ownerPrivateNotes, ownerPendingEntries] = isOwner
+    ? await Promise.all([
+        getOwnerShelfPrivateNotes(viewer.collector!.id),
+        getOwnerPendingShelfEntries(viewer.collector!.id),
+      ])
+    : [undefined, []];
+
+  const displayEntries =
+    isOwner && ownerPendingEntries.length > 0
+      ? [...shelf.entries, ...ownerPendingEntries].sort(
+          (a, b) =>
+            a.displayOrder - b.displayOrder ||
+            a.fragrance.name.localeCompare(b.fragrance.name),
+        )
+      : shelf.entries;
+
+  const displayBreakdown =
+    isOwner && ownerPendingEntries.length > 0
+      ? computeOwnedShelfBreakdown(displayEntries)
+      : shelf.breakdown;
 
   const initialMode = parseShelfViewMode(firstParam(query.mode));
   const initialTab = parseShelfStatus(firstParam(query.tab));
@@ -141,7 +164,7 @@ export default async function CollectorShelfPage({
     <div className="collector-shelf-page">
       <CollectorShelfClient
         collector={shelf.collector}
-        entries={shelf.entries}
+        entries={displayEntries}
         initialMode={initialMode}
         initialTab={initialTab}
         initialFormat={initialFormat}
@@ -153,7 +176,7 @@ export default async function CollectorShelfPage({
 
       <OwnedShelfBreakdown
         collector={shelf.collector}
-        breakdown={shelf.breakdown}
+        breakdown={displayBreakdown}
       />
     </div>
   );

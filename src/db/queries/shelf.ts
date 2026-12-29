@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { publishedFragrancesWhere } from '@/db/queries/catalog';
 import {
@@ -436,8 +436,96 @@ export async function getOwnerShelfEntryByFragranceId(
 }
 
 /**
- * Creates or updates a Shelf Entry owned by `collectorId` for a published Fragrance.
- * Pending-submission Shelf writes are deferred until Catalog Submission (#23).
+ * Owner-only Pending Shelf Entries submitted by `collectorId` (ADR-0003, #23).
+ * Must ONLY be called after confirming `viewer.collector.id === shelf.collector.id`
+ * so unapproved Pending Catalog Submissions never leak to anonymous or other-user views.
+ */
+export async function getOwnerPendingShelfEntries(
+  collectorId: string,
+): Promise<PublicShelfEntry[]> {
+  const db = getDb();
+
+  const rows = await db
+    .select({
+      id: shelfEntries.id,
+      status: shelfEntries.status,
+      bottleFormat: shelfEntries.bottleFormat,
+      personalRating: shelfEntries.personalRating,
+      displayOrder: shelfEntries.displayOrder,
+      isSignatureTray: shelfEntries.isSignatureTray,
+      fragranceId: fragrances.id,
+      fragranceSlug: fragrances.slug,
+      fragranceName: fragrances.name,
+      fragranceConcentration: fragrances.concentration,
+      fragranceLaunchYear: fragrances.launchYear,
+      fragrancePriceTier: fragrances.priceTier,
+      fragranceAccords: fragrances.accords,
+      fragranceNotes: fragrances.notes,
+      fragranceDescription: fragrances.description,
+      fragranceImageUrl: fragrances.imageUrl,
+      fragranceImageFraming: fragrances.imageFraming,
+      fragranceImageWidePad: fragrances.imageWidePad,
+      fragranceImageSoftBg: fragrances.imageSoftBg,
+      fragranceStatus: fragrances.status,
+      houseId: houses.id,
+      houseSlug: houses.slug,
+      houseName: houses.name,
+      houseOriginTier: houses.originTier,
+      houseStatus: houses.status,
+    })
+    .from(shelfEntries)
+    .innerJoin(fragrances, eq(shelfEntries.fragranceId, fragrances.id))
+    .innerJoin(houses, eq(fragrances.houseId, houses.id))
+    .where(
+      and(
+        eq(shelfEntries.collectorId, collectorId),
+        eq(fragrances.status, 'pending'),
+        eq(fragrances.submittedByCollectorId, collectorId),
+      ),
+    )
+    .orderBy(asc(shelfEntries.displayOrder), asc(fragrances.name));
+
+  return rows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    bottleFormat: row.bottleFormat,
+    personalRating: row.personalRating,
+    displayOrder: row.displayOrder,
+    isSignatureTray: row.isSignatureTray,
+    pairedShelfSlugs: [],
+    fragrance: {
+      id: row.fragranceId,
+      slug: row.fragranceSlug,
+      name: row.fragranceName,
+      concentration: row.fragranceConcentration,
+      launchYear: row.fragranceLaunchYear,
+      priceTier: row.fragrancePriceTier,
+      accords: row.fragranceAccords,
+      notes: row.fragranceNotes,
+      description: row.fragranceDescription,
+      imageUrl: row.fragranceImageUrl,
+      imageFraming: row.fragranceImageFraming,
+      imageWidePad: row.fragranceImageWidePad,
+      imageSoftBg: row.fragranceImageSoftBg,
+      catalogStatus: row.fragranceStatus,
+      inferredWearContexts: inferWearContextsFromProfile(
+        row.fragranceAccords,
+        row.fragranceConcentration,
+      ),
+      house: {
+        id: row.houseId,
+        slug: row.houseSlug,
+        name: row.houseName,
+        originTier: row.houseOriginTier,
+        catalogStatus: row.houseStatus,
+      },
+    },
+  }));
+}
+
+/**
+ * Creates or updates a Shelf Entry owned by `collectorId` for either a published
+ * Fragrance or a Pending Catalog Submission submitted by `collectorId` (#23).
  */
 export async function upsertOwnerShelfEntry(
   collectorId: string,
@@ -448,7 +536,18 @@ export async function upsertOwnerShelfEntry(
   const [targetFragrance] = await db
     .select({ id: fragrances.id })
     .from(fragrances)
-    .where(and(eq(fragrances.id, input.fragranceId), publishedFragrancesWhere()))
+    .where(
+      and(
+        eq(fragrances.id, input.fragranceId),
+        or(
+          publishedFragrancesWhere(),
+          and(
+            eq(fragrances.status, 'pending'),
+            eq(fragrances.submittedByCollectorId, collectorId),
+          ),
+        ),
+      ),
+    )
     .limit(1);
 
   if (!targetFragrance) {
