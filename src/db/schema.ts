@@ -11,6 +11,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type {
+  ModerationAction,
+  ModerationTargetType,
+} from '@/domain/admin';
+import type {
   CatalogStatus,
   Concentration,
   FragranceNotes,
@@ -500,6 +504,50 @@ export const recReplyReports = pgTable(
   ],
 );
 
+export const recRequestReports = pgTable(
+  'rec_request_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    recRequestId: uuid('rec_request_id')
+      .notNull()
+      .references(() => recRequests.id, { onDelete: 'cascade' }),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    reason: text('reason').$type<RecReplyReportReason>().notNull(),
+    details: text('details'),
+    status: text('status').$type<RecReplyReportStatus>().notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('rec_request_reports_request_collector_uidx').on(
+      table.recRequestId,
+      table.collectorId,
+    ),
+    index('rec_request_reports_status_idx').on(table.status),
+  ],
+);
+
+export const moderationAuditLogs = pgTable(
+  'moderation_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorCollectorId: uuid('actor_collector_id').references(() => collectors.id, {
+      onDelete: 'set null',
+    }),
+    action: text('action').$type<ModerationAction>().notNull(),
+    targetType: text('target_type').$type<ModerationTargetType>().notNull(),
+    targetId: uuid('target_id').notNull(),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('moderation_audit_logs_created_idx').on(table.createdAt),
+    index('moderation_audit_logs_target_idx').on(table.targetType, table.targetId),
+    index('moderation_audit_logs_actor_idx').on(table.actorCollectorId),
+  ],
+);
+
 export type AuthUserRow = typeof user.$inferSelect;
 export type AuthSessionRow = typeof session.$inferSelect;
 export type HouseRow = typeof houses.$inferSelect;
@@ -517,3 +565,5 @@ export type RecReplyRow = typeof recReplies.$inferSelect;
 export type RecReplyFragranceRow = typeof recReplyFragrances.$inferSelect;
 export type RecReplyUpvoteRow = typeof recReplyUpvotes.$inferSelect;
 export type RecReplyReportRow = typeof recReplyReports.$inferSelect;
+export type RecRequestReportRow = typeof recRequestReports.$inferSelect;
+export type ModerationAuditLogRow = typeof moderationAuditLogs.$inferSelect;

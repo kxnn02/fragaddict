@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import {
@@ -289,20 +289,10 @@ export async function DELETE(request: Request) {
   async function cleanupPendingSubmissionsForCollector(collectorId: string) {
     await db
       .delete(fragrances)
-      .where(
-        and(
-          eq(fragrances.submittedByCollectorId, collectorId),
-          eq(fragrances.status, 'pending'),
-        ),
-      );
+      .where(eq(fragrances.submittedByCollectorId, collectorId));
     await db
       .delete(houses)
-      .where(
-        and(
-          eq(houses.submittedByCollectorId, collectorId),
-          eq(houses.status, 'pending'),
-        ),
-      );
+      .where(eq(houses.submittedByCollectorId, collectorId));
     await deleteCollectorStubObjects(collectorId);
   }
 

@@ -27,6 +27,7 @@ export async function AppShell({ children }: AppShellProps) {
             <CollectorNavActions
               signedIn={Boolean(session)}
               handle={collector?.handle ?? null}
+              isAdmin={collector?.role === 'admin'}
             />
           </div>
         </header>

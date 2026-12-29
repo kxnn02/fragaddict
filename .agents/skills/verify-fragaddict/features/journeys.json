@@ -148,6 +148,20 @@
       ]
     },
     {
+      "id": "admin-moderation",
+      "title": "Admin Moderation Queue (/admin): Approve, Edit, Reject, Merge & Flagged Content",
+      "ticket": "#24",
+      "doc": "features/admin-moderation.md",
+      "spec": "tests/e2e/admin-moderation.spec.ts",
+      "captures": [
+        {
+          "name": "admin-moderation-redirect",
+          "path": "/admin",
+          "fullPage": false
+        }
+      ]
+    },
+    {
       "id": "rec-requests",
       "title": "Human-Only Rec Requests & Catalog-Linked Replies",
       "ticket": "#25",
