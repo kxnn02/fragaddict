@@ -164,6 +164,7 @@ describe('Catalog Submission domain contracts (#23)', () => {
       bucketName: 'fragaddict-media',
       objectKey: 'submissions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/11111111-2222-4333-8444-555555555555.webp',
       contentType: 'image/webp',
+      byteSize: 4096,
       expiresSeconds: 300,
       now: new Date('2026-05-01T12:00:00.000Z'),
     });
@@ -179,7 +180,9 @@ describe('Catalog Submission domain contracts (#23)', () => {
     );
     expect(parsed.searchParams.get('X-Amz-Date')).toBe('20260501T120000Z');
     expect(parsed.searchParams.get('X-Amz-Expires')).toBe('300');
-    expect(parsed.searchParams.get('X-Amz-SignedHeaders')).toBe('content-type;host');
+    expect(parsed.searchParams.get('X-Amz-SignedHeaders')).toBe(
+      'content-length;content-type;host',
+    );
     expect(parsed.searchParams.get('X-Amz-Signature')).toMatch(/^[a-f0-9]{64}$/);
   });
 

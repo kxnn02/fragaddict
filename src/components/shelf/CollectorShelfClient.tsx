@@ -550,6 +550,7 @@ export function CollectorShelfClient({
                       : item.bottleFormat === 'Sample'
                         ? 'is-sample'
                         : '';
+                  const isPending = item.fragrance.catalogStatus === 'pending';
                   return (
                     <button
                       key={item.id}
@@ -557,15 +558,21 @@ export function CollectorShelfClient({
                       className={`wall-unit ${formatClass}`.trim()}
                       data-shelf-entry={item.fragrance.slug}
                       data-bottle-format={item.bottleFormat}
+                      data-catalog-status={isPending ? 'pending' : 'published'}
                       onClick={() => jumpToSpotlight(item.fragrance.slug)}
                       title={`Spotlight ${item.fragrance.name}`}
-                      aria-label={`Spotlight ${item.fragrance.house.name} ${item.fragrance.name} (${item.bottleFormat})`}
+                      aria-label={`Spotlight ${item.fragrance.house.name} ${item.fragrance.name} (${item.bottleFormat}${isPending ? ', Pending' : ''})`}
                     >
                       <ShelfArtifact
                         entry={item}
                         variant="tray"
                         goldCap={idx % 2 === 1}
                       />
+                      {isPending ? (
+                        <span className="pending-pill is-tray" data-pending-badge="true">
+                          Pending
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}

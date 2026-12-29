@@ -211,7 +211,7 @@ export async function searchCatalog(
   const wearFilter = isValidWearContext(filters.wear) ? filters.wear : undefined;
   const dupeFilter = parseDupeFilter(filters.dupe);
 
-  const conditions: SQL[] = [publishedFragrancesWhere()];
+  const conditions: SQL[] = [publishedFragrancesWhere(), publishedHousesWhere()];
 
   if (query) {
     conditions.push(buildTrgmSearchPredicate(query));
@@ -405,7 +405,13 @@ export async function searchCatalogAutocomplete(
     })
     .from(fragrances)
     .innerJoin(houses, eq(fragrances.houseId, houses.id))
-    .where(and(publishedFragrancesWhere(), buildTrgmSearchPredicate(q)))
+    .where(
+      and(
+        publishedFragrancesWhere(),
+        publishedHousesWhere(),
+        buildTrgmSearchPredicate(q),
+      ),
+    )
     .orderBy(
       desc(buildTrgmSearchScore(q)),
       asc(fragrances.featuredOrder),
@@ -549,7 +555,13 @@ export async function getFragranceDetailBySlug(
     })
     .from(fragrances)
     .innerJoin(houses, eq(fragrances.houseId, houses.id))
-    .where(and(eq(fragrances.slug, slug), publishedFragrancesWhere()))
+    .where(
+      and(
+        eq(fragrances.slug, slug),
+        publishedFragrancesWhere(),
+        publishedHousesWhere(),
+      ),
+    )
     .limit(1);
 
   if (!row) return null;
@@ -623,7 +635,13 @@ export async function getFragranceDetailBySlug(
       })
       .from(fragrances)
       .innerJoin(houses, eq(fragrances.houseId, houses.id))
-      .where(and(inArray(fragrances.id, Array.from(otherIdSet)), publishedFragrancesWhere()));
+      .where(
+        and(
+          inArray(fragrances.id, Array.from(otherIdSet)),
+          publishedFragrancesWhere(),
+          publishedHousesWhere(),
+        ),
+      );
 
     for (const other of otherRows) {
       otherById.set(other.id, {

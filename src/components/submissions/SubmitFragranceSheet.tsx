@@ -11,12 +11,14 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet';
+import { BRAND } from '@/config/brand';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import {
   CONCENTRATIONS,
   HOUSE_ORIGIN_TIERS,
   PRICE_TIERS,
   PRICE_TIER_BANDS,
+  type CatalogStatus,
   type Concentration,
   type HouseOriginTier,
   type PriceTier,
@@ -37,6 +39,7 @@ import {
   SUBMISSION_IMAGE_MAX_BYTES,
   SUBMISSION_MAX_ACCORDS,
   SUBMISSION_MAX_NOTES_PER_TIER,
+  defaultCountryForOriginTier,
   isSubmissionImageMimeType,
   parseCommaSeparatedList,
   type PublishedHouseOption,
@@ -48,14 +51,14 @@ export type CatalogSubmissionSuccessPayload = {
     id: string;
     slug: string;
     name: string;
-    status: string;
+    status: CatalogStatus;
     imageUrl: string | null;
   };
   house: {
     id: string;
     slug: string;
     name: string;
-    status: string;
+    status: CatalogStatus;
   };
   collectorHandle: string;
   shelfUrl: string;
@@ -149,6 +152,8 @@ export function SubmitFragranceSheet({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewBlobUrlRef = useRef<string | null>(null);
+  const photoUploadAbortRef = useRef<AbortController | null>(null);
+  const photoUploadSeqRef = useRef(0);
   const inspiredDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inspiredAbortRef = useRef<AbortController | null>(null);
   const inspiredSeqRef = useRef(0);
@@ -186,16 +191,26 @@ export function SubmitFragranceSheet({
     }
   }
 
-  // Revoke any temporary object URL on close or unmount.
+  // Abort in-flight photo uploads and revoke temporary preview URL on close.
   useEffect(() => {
-    if (!open && previewBlobUrlRef.current) {
-      URL.revokeObjectURL(previewBlobUrlRef.current);
-      previewBlobUrlRef.current = null;
+    if (!open) {
+      photoUploadSeqRef.current += 1;
+      if (photoUploadAbortRef.current) {
+        photoUploadAbortRef.current.abort();
+        photoUploadAbortRef.current = null;
+      }
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+        previewBlobUrlRef.current = null;
+      }
     }
   }, [open]);
 
   useEffect(() => {
     return () => {
+      if (photoUploadAbortRef.current) {
+        photoUploadAbortRef.current.abort();
+      }
       if (previewBlobUrlRef.current) {
         URL.revokeObjectURL(previewBlobUrlRef.current);
         previewBlobUrlRef.current = null;
@@ -322,6 +337,15 @@ export function SubmitFragranceSheet({
       return;
     }
 
+    if (photoUploadAbortRef.current) {
+      photoUploadAbortRef.current.abort();
+      photoUploadAbortRef.current = null;
+    }
+    photoUploadSeqRef.current += 1;
+    const uploadSeq = photoUploadSeqRef.current;
+    const controller = new AbortController();
+    photoUploadAbortRef.current = controller;
+
     if (previewBlobUrlRef.current) {
       URL.revokeObjectURL(previewBlobUrlRef.current);
       previewBlobUrlRef.current = null;
@@ -340,6 +364,7 @@ export function SubmitFragranceSheet({
       const presignRes = await fetch('/api/uploads/presign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           contentType: file.type,
           byteSize: file.size,
@@ -355,6 +380,8 @@ export function SubmitFragranceSheet({
         error?: string;
       } | null;
 
+      if (uploadSeq !== photoUploadSeqRef.current) return;
+
       if (!presignRes.ok || !presignData?.uploadUrl || !presignData.objectKey || !presignData.publicUrl) {
         setPhotoState({
           status: 'error',
@@ -369,8 +396,11 @@ export function SubmitFragranceSheet({
         headers: {
           'Content-Type': file.type,
         },
+        signal: controller.signal,
         body: file,
       });
+
+      if (uploadSeq !== photoUploadSeqRef.current) return;
 
       if (!uploadRes.ok) {
         const errJson = (await uploadRes.json().catch(() => null)) as { error?: string } | null;
@@ -393,17 +423,27 @@ export function SubmitFragranceSheet({
         objectKey: presignData.objectKey,
         publicUrl: presignData.publicUrl,
       });
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (uploadSeq !== photoUploadSeqRef.current) return;
       setPhotoState({
         status: 'error',
         message: 'Network error while uploading bottle photo. Please try again.',
       });
     } finally {
+      if (photoUploadAbortRef.current === controller) {
+        photoUploadAbortRef.current = null;
+      }
       event.target.value = '';
     }
   }
 
   function handleClearPhoto() {
+    photoUploadSeqRef.current += 1;
+    if (photoUploadAbortRef.current) {
+      photoUploadAbortRef.current.abort();
+      photoUploadAbortRef.current = null;
+    }
     if (previewBlobUrlRef.current) {
       URL.revokeObjectURL(previewBlobUrlRef.current);
       previewBlobUrlRef.current = null;
@@ -436,6 +476,12 @@ export function SubmitFragranceSheet({
     }
     if (name.trim().length < 2) {
       setError('Enter a Fragrance name (at least 2 characters).');
+      return;
+    }
+    if (inspiredQuery.trim().length > 0 && !selectedInspired) {
+      setError(
+        'Select a published Fragrance from the Inspired-By list, or clear the field.',
+      );
       return;
     }
 
@@ -525,7 +571,6 @@ export function SubmitFragranceSheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      contextLabel="Catalog Submission"
       title="Submit Missing Fragrance"
       description="Appears immediately on your own Shelf as Pending while staying hidden publicly until moderation."
       footer={footer}
@@ -697,14 +742,7 @@ export function SubmitFragranceSheet({
                     disabled={submitting}
                     onClick={() => {
                       setProposedHouseOriginTier(tier);
-                      if (
-                        tier === 'Filipino Artisan' ||
-                        tier === 'Filipino Inspired-By'
-                      ) {
-                        setProposedHouseCountry('Philippines');
-                      } else if (tier === 'Middle Eastern') {
-                        setProposedHouseCountry('United Arab Emirates');
-                      }
+                      setProposedHouseCountry(defaultCountryForOriginTier(tier));
                     }}
                   >
                     {tier}
@@ -960,7 +998,7 @@ export function SubmitFragranceSheet({
                 <span>Choose bottle photo</span>
               </button>
               <span className="rsheet-hint">
-                Uploaded directly to FragAddict storage — no external URLs. Without a photo, a
+                Uploaded directly to {BRAND.name} storage — no external URLs. Without a photo, a
                 typographic archival box is rendered automatically.
               </span>
             </div>

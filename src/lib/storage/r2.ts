@@ -4,8 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   SUBMISSION_IMAGE_EXT_BY_MIME,
+  SUBMISSION_IMAGE_MAX_BYTES,
   isR2StorageStubEnabled,
   isSafeSubmissionObjectKey,
+  validateImageMagicBytes,
   type SubmissionImageMimeType,
 } from '@/domain/submissions';
 
@@ -88,6 +90,36 @@ function formatAmzDate(date: Date): { amzDate: string; dateStamp: string } {
   };
 }
 
+function expectedMimeFromObjectKey(
+  objectKey: string,
+): SubmissionImageMimeType | null {
+  const lower = objectKey.toLowerCase();
+  if (lower.endsWith('.jpg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return null;
+}
+
+function parseTotalBytesFromRangeResponse(
+  headers: Headers,
+  bodyLength: number,
+): number | null {
+  const contentRange = headers.get('content-range');
+  if (contentRange) {
+    const match = contentRange.match(/\/(\d+)$/);
+    if (match) {
+      const total = Number.parseInt(match[1], 10);
+      if (Number.isFinite(total)) return total;
+    }
+  }
+  const contentLength = headers.get('content-length');
+  if (contentLength) {
+    const parsed = Number.parseInt(contentLength, 10);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return bodyLength > 0 ? bodyLength : null;
+}
+
 export function signR2PresignedPutUrl(params: {
   accountId: string;
   accessKeyId: string;
@@ -95,6 +127,7 @@ export function signR2PresignedPutUrl(params: {
   bucketName: string;
   objectKey: string;
   contentType: SubmissionImageMimeType;
+  byteSize: number;
   expiresSeconds?: number;
   now?: Date;
 }): string {
@@ -110,7 +143,7 @@ export function signR2PresignedPutUrl(params: {
     .join('/');
   const canonicalUri = `/${encodeRfc3986(params.bucketName)}/${encodedKey}`;
   const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const signedHeaders = 'content-type;host';
+  const signedHeaders = 'content-length;content-type;host';
 
   const queryParams: Array<[string, string]> = [
     ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
@@ -125,7 +158,10 @@ export function signR2PresignedPutUrl(params: {
     .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
     .join('&');
 
-  const canonicalHeaders = `content-type:${params.contentType}\nhost:${host}\n`;
+  const canonicalHeaders =
+    `content-length:${params.byteSize}\n` +
+    `content-type:${params.contentType}\n` +
+    `host:${host}\n`;
   const canonicalRequest = [
     'PUT',
     canonicalUri,
@@ -264,17 +300,6 @@ export async function stubStorageObjectExists(objectKey: string): Promise<boolea
   }
 }
 
-export async function deleteStubStorageObject(objectKey: string): Promise<boolean> {
-  try {
-    const filePath = resolveStubObjectPath(objectKey);
-    await fs.rm(filePath, { force: true });
-    await fs.rm(`${filePath}.meta.json`, { force: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function deleteCollectorStubObjects(collectorId: string): Promise<void> {
   if (!isR2StorageStubEnabled()) return;
   const root = path.resolve(/*turbopackIgnore: true*/ getStubStorageRootDir());
@@ -341,7 +366,7 @@ export function getStorageAdapter(
 
   return {
     mode: 'r2',
-    async createPresignedUpload({ collectorId, contentType }) {
+    async createPresignedUpload({ collectorId, contentType, byteSize }) {
       const objectKey = buildObjectKey(collectorId, contentType);
       const expiresSeconds = 300;
       const now = new Date();
@@ -352,6 +377,7 @@ export function getStorageAdapter(
         bucketName: r2.bucketName,
         objectKey,
         contentType,
+        byteSize,
         expiresSeconds,
         now,
       });
@@ -373,11 +399,35 @@ export function getStorageAdapter(
     },
     async verifyObjectExists(objectKey: string) {
       if (!isSafeSubmissionObjectKey(objectKey)) return false;
+      const expectedMime = expectedMimeFromObjectKey(objectKey);
+      if (!expectedMime) return false;
       try {
         const res = await fetch(`${r2.publicBaseUrl}/${objectKey}`, {
-          method: 'HEAD',
+          method: 'GET',
+          headers: { Range: 'bytes=0-15' },
         });
-        return res.ok;
+        if (!res.ok) return false;
+
+        const actualContentType = (res.headers.get('content-type') ?? '')
+          .split(';')[0]
+          .trim()
+          .toLowerCase();
+        if (actualContentType !== expectedMime) return false;
+
+        const headBytes = new Uint8Array(await res.arrayBuffer());
+        const totalBytes = parseTotalBytesFromRangeResponse(
+          res.headers,
+          headBytes.byteLength,
+        );
+        if (
+          totalBytes === null ||
+          totalBytes < 1 ||
+          totalBytes > SUBMISSION_IMAGE_MAX_BYTES
+        ) {
+          return false;
+        }
+
+        return validateImageMagicBytes(headBytes, expectedMime);
       } catch {
         return false;
       }
