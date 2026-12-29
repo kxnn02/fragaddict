@@ -373,7 +373,7 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
         'Reviews (1)',
       );
     } finally {
-      await contextB.close();
+      await contextB.close().catch(() => {});
     }
 
     expect(consoleErrors).toEqual([]);

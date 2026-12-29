@@ -423,7 +423,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       const apiBJson = (await apiBRes.json()) as { entry: unknown };
       expect(apiBJson.entry).toBeNull();
     } finally {
-      await contextB.close();
+      await contextB.close().catch(() => {});
     }
 
     // 5) Owner edits status (Owned -> Tried -> Owned), format, rating, and private note
