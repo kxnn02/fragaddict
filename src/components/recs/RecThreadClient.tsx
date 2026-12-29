@@ -11,6 +11,7 @@ import {
   Flag,
   ThumbsUp,
 } from '@phosphor-icons/react';
+import { BRAND } from '@/config/brand';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import { FragranceComboboxPicker } from '@/components/recs/FragranceComboboxPicker';
 import { LazyReportRecReplySheet } from '@/components/recs/LazyReportRecReplySheet';
@@ -386,7 +387,7 @@ export function RecThreadClient({
           <div className="rec-empty-box" data-replies-empty="true">
             <p className="rec-empty-title">No human replies yet.</p>
             <p className="rec-empty-copy">
-              FragAddict never inserts automated AI responses into Rec Requests. Be the
+              {BRAND.name} never inserts automated AI responses into Rec Requests. Be the
               first Collector to recommend 1–3 published Fragrances below.
             </p>
           </div>

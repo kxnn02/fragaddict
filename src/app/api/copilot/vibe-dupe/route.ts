@@ -3,13 +3,17 @@ import {
   consumeCollectorCopilotQuota,
   getCollectorCopilotQuota,
   hybridSearchPublishedFragrances,
-  updateCopilotUsageEventStatus,
 } from '@/db/queries/copilot';
 import {
   VibeDupeRequestSchema,
   buildRecRequestBridgeHref,
 } from '@/domain/copilot';
 import { generateGroundedVibeDupeRecommendations } from '@/lib/ai/copilot-model';
+import {
+  copilotQuotaExceededResponse,
+  handleCopilotGenerationFailure,
+  parseCopilotRequestBody,
+} from '@/lib/copilot-api';
 import {
   PRIVATE_SHELF_HEADERS,
   requireAuthenticatedCollector,
@@ -45,26 +49,13 @@ export async function POST(request: Request) {
     return auth.response;
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON request body.' },
-      { status: 400, headers: PRIVATE_SHELF_HEADERS },
-    );
-  }
-
-  const parsed = VibeDupeRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return NextResponse.json(
-      {
-        field: typeof issue?.path[0] === 'string' ? issue.path[0] : undefined,
-        error: issue?.message ?? 'Invalid Copilot request.',
-      },
-      { status: 400, headers: PRIVATE_SHELF_HEADERS },
-    );
+  const parsed = await parseCopilotRequestBody(
+    request,
+    VibeDupeRequestSchema,
+    'Invalid Copilot request.',
+  );
+  if (!parsed.ok) {
+    return parsed.response;
   }
 
   const { prompt, mode, wearContext, priceTier } = parsed.data;
@@ -77,16 +68,7 @@ export async function POST(request: Request) {
   try {
     const currentQuota = await getCollectorCopilotQuota(auth.collector.id);
     if (currentQuota.remaining <= 0) {
-      return NextResponse.json(
-        {
-          code: 'quota_exceeded',
-          error:
-            'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
-          quota: currentQuota,
-          recRequestHref,
-        },
-        { status: 429, headers: PRIVATE_SHELF_HEADERS },
-      );
+      return copilotQuotaExceededResponse(currentQuota, { recRequestHref });
     }
 
     const retrieval = await hybridSearchPublishedFragrances({
@@ -120,16 +102,7 @@ export async function POST(request: Request) {
       'vibe_dupe_finder',
     );
     if (!reservation.allowed) {
-      return NextResponse.json(
-        {
-          code: 'quota_exceeded',
-          error:
-            'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
-          quota: reservation.quota,
-          recRequestHref,
-        },
-        { status: 429, headers: PRIVATE_SHELF_HEADERS },
-      );
+      return copilotQuotaExceededResponse(reservation.quota, { recRequestHref });
     }
 
     const generation = await generateGroundedVibeDupeRecommendations({
@@ -141,32 +114,13 @@ export async function POST(request: Request) {
     });
 
     if (!generation.ok) {
-      if (generation.code === 'schema_validation_failed') {
-        await updateCopilotUsageEventStatus(reservation.eventId, 'rejected');
-        return NextResponse.json(
-          {
-            code: 'grounding_validation_failed',
-            error: generation.error,
-            rejectedIds: generation.rejectedIds ?? [],
-            recRequestHref,
-            quota: reservation.quota,
-          },
-          { status: 422, headers: PRIVATE_SHELF_HEADERS },
-        );
-      }
-
-      return NextResponse.json(
-        {
-          code: generation.code,
-          error: generation.error,
-          recRequestHref,
-          quota: reservation.quota,
-        },
-        {
-          status: generation.code === 'model_unavailable' ? 503 : 500,
-          headers: PRIVATE_SHELF_HEADERS,
-        },
-      );
+      return handleCopilotGenerationFailure({
+        eventId: reservation.eventId,
+        generation,
+        quota: reservation.quota,
+        includeRejectedIds: true,
+        extra: { recRequestHref },
+      });
     }
 
     const candidateById = new Map(

@@ -92,6 +92,76 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     ).toEqual([]);
   });
 
+  it('enforces publishedHousesWhere() in public query modules reading houses (Contract #1)', () => {
+    const queryFiles = walkFiles(path.join(REPO_ROOT, 'src', 'db', 'queries'), TS_EXTS);
+    const violations: string[] = [];
+
+    for (const file of queryFiles) {
+      const relativePath = rel(file);
+      // shelf.ts intentionally shows a collector's own pending submissions on their shelf
+      if (relativePath === 'src/db/queries/shelf.ts') continue;
+      const content = fs.readFileSync(file, 'utf8');
+      const queriesHouses =
+        /\.from\(\s*houses\s*\)/.test(content) ||
+        /\.(?:inner|left)Join\(\s*houses\b/.test(content);
+      const isExplicitAdminOrOwnerOnly = /@admin-query|@owner-only-query/.test(content);
+
+      if (queriesHouses && !isExplicitAdminOrOwnerOnly && !content.includes('publishedHousesWhere')) {
+        violations.push(relativePath);
+      }
+    }
+
+    expect(
+      violations,
+      `AGENTS.md Contract #1: Every public query module reading houses must apply publishedHousesWhere(). Fix: ${violations.join(', ')}`,
+    ).toEqual([]);
+  });
+
+  it('centralizes user-facing brand copy in src/config/brand.ts (#29)', () => {
+    const srcFiles = walkFiles(path.join(REPO_ROOT, 'src'), TS_EXTS);
+    const violations: string[] = [];
+
+    for (const file of srcFiles) {
+      const relativePath = rel(file);
+      if (
+        relativePath === 'src/config/brand.ts' ||
+        relativePath.startsWith('src/app/api/test/')
+      ) {
+        continue;
+      }
+
+      const content = stripComments(fs.readFileSync(file, 'utf8'));
+      const lines = content.split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        if (/\bFragAddict\b/.test(line)) {
+          violations.push(`${relativePath}:${idx + 1}`);
+        }
+      });
+    }
+
+    expect(
+      violations,
+      `Use BRAND.name from src/config/brand.ts instead of hardcoding "FragAddict" in user-facing copy/prompts (#29). Violations: ${violations.join(', ')}`,
+    ).toEqual([]);
+  });
+
+  it('guards every /api/admin/** route with requireAdminCollector (#24)', () => {
+    const adminApiDir = path.join(REPO_ROOT, 'src', 'app', 'api', 'admin');
+    const routeFiles = walkFiles(adminApiDir, TS_EXTS).filter((f) =>
+      f.endsWith('route.ts'),
+    );
+    expect(routeFiles.length).toBeGreaterThan(0);
+
+    const violations = routeFiles
+      .filter((file) => !stripComments(fs.readFileSync(file, 'utf8')).includes('requireAdminCollector'))
+      .map(rel);
+
+    expect(
+      violations,
+      `Every /api/admin/** route must guard access with requireAdminCollector(). Fix: ${violations.join(', ')}`,
+    ).toEqual([]);
+  });
+
   it('isolates privateNote from public shelf queries, OG card, and public shelf display components (Contract #4)', () => {
     const shelfQueryPath = path.join(REPO_ROOT, 'src', 'db', 'queries', 'shelf.ts');
     const shelfQueryContent = fs.readFileSync(shelfQueryPath, 'utf8');

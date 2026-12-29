@@ -8,10 +8,13 @@ import {
   getCollectorOwnedShelfForCopilot,
   hydratePublishedSpecimensByIds,
   saveCachedShelfAudit,
-  updateCopilotUsageEventStatus,
 } from '@/db/queries/copilot';
 import { computeOwnedShelfBreakdown } from '@/domain/shelf';
 import { generateGroundedShelfAuditRecommendations } from '@/lib/ai/copilot-model';
+import {
+  copilotQuotaExceededResponse,
+  handleCopilotGenerationFailure,
+} from '@/lib/copilot-api';
 import {
   PRIVATE_SHELF_HEADERS,
   requireAuthenticatedCollector,
@@ -88,15 +91,7 @@ export async function POST(request: Request) {
     }
 
     if (currentQuota.remaining <= 0) {
-      return NextResponse.json(
-        {
-          code: 'quota_exceeded',
-          error:
-            'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
-          quota: currentQuota,
-        },
-        { status: 429, headers: PRIVATE_SHELF_HEADERS },
-      );
+      return copilotQuotaExceededResponse(currentQuota);
     }
 
     const { candidates } = await findShelfAuditGapCandidates(
@@ -124,15 +119,7 @@ export async function POST(request: Request) {
       'shelf_audit',
     );
     if (!reservation.allowed) {
-      return NextResponse.json(
-        {
-          code: 'quota_exceeded',
-          error:
-            'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
-          quota: reservation.quota,
-        },
-        { status: 429, headers: PRIVATE_SHELF_HEADERS },
-      );
+      return copilotQuotaExceededResponse(reservation.quota);
     }
 
     const generation = await generateGroundedShelfAuditRecommendations({
@@ -142,29 +129,11 @@ export async function POST(request: Request) {
     });
 
     if (!generation.ok) {
-      if (generation.code === 'schema_validation_failed') {
-        await updateCopilotUsageEventStatus(reservation.eventId, 'rejected');
-        return NextResponse.json(
-          {
-            code: 'grounding_validation_failed',
-            error: generation.error,
-            quota: reservation.quota,
-          },
-          { status: 422, headers: PRIVATE_SHELF_HEADERS },
-        );
-      }
-
-      return NextResponse.json(
-        {
-          code: generation.code,
-          error: generation.error,
-          quota: reservation.quota,
-        },
-        {
-          status: generation.code === 'model_unavailable' ? 503 : 500,
-          headers: PRIVATE_SHELF_HEADERS,
-        },
-      );
+      return handleCopilotGenerationFailure({
+        eventId: reservation.eventId,
+        generation,
+        quota: reservation.quota,
+      });
     }
 
     const cachePayload = {
