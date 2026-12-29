@@ -75,6 +75,7 @@ export default defineConfig({
       FRAGADDICT_TEST_AUTH_SECRET:
         process.env.FRAGADDICT_TEST_AUTH_SECRET || 'fragaddict-e2e-seam-secret',
       FRAGADDICT_TEST_STORAGE_STUB: '1',
+      FRAGADDICT_TEST_AI_MOCK: '1',
     },
   },
 });

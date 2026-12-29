@@ -15,8 +15,8 @@ Every row maps to a runnable journey entry in [`journeys.json`](./journeys.json)
 | `catalog-submission` | `/catalog`, `/@[handle]`, `/api/uploads/presign`, `/api/catalog/submissions` | `#23` | [`catalog-submission.md`](./catalog-submission.md) | `tests/e2e/catalog-submission.spec.ts` | `catalog-submission-empty`, `catalog-submission-sheet`, `catalog-submission-owner-spotlight`, `catalog-submission-owner-wall` |
 | `admin-moderation` | `/admin`, `/api/admin/*` | `#24` | [`admin-moderation.md`](./admin-moderation.md) | `tests/e2e/admin-moderation.spec.ts` | `admin-moderation-queue`, `admin-moderation-reports` |
 | `rec-requests` | `/recs`, `/recs/[id]`, `/api/recs/*` | `#25` | [`rec-requests.md`](./rec-requests.md) | `tests/e2e/rec-requests.spec.ts` | `rec-requests-feed`, `rec-requests-filtered`, `rec-requests-detail-seeded`, `rec-requests-post-sheet`, `rec-requests-thread-live` |
+| `copilot-retrieval` | `/copilot`, `/api/copilot/vibe-dupe` | `#26` | [`copilot-retrieval.md`](./copilot-retrieval.md) | `tests/e2e/copilot-retrieval.spec.ts` | `copilot-landing`, `copilot-vibe-dupe-results` |
 
 ## Upcoming Slices (Append Here)
 
-- `#26` — `copilot-retrieval` (`/copilot` Hybrid RRF + Vibe/Dupe Finder + quota)
 - `#27` — `copilot-personal` (`Shelf Audit` + `What to Wear Today` + private-note guard)

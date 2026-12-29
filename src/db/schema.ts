@@ -9,11 +9,16 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
 import type {
   ModerationAction,
   ModerationTargetType,
 } from '@/domain/admin';
+import type {
+  CopilotTool,
+  CopilotUsageStatus,
+} from '@/domain/copilot';
 import type {
   CatalogStatus,
   Concentration,
@@ -548,6 +553,48 @@ export const moderationAuditLogs = pgTable(
   ],
 );
 
+// Grounded AI Copilot 768-dim pgvector + FTS search index (#26, ADR-0005).
+export const fragranceEmbeddings = pgTable(
+  'fragrance_embeddings',
+  {
+    fragranceId: uuid('fragrance_id')
+      .primaryKey()
+      .references(() => fragrances.id, { onDelete: 'cascade' }),
+    searchDocument: text('search_document').notNull(),
+    contentHash: text('content_hash').notNull(),
+    embedding: vector('embedding', { dimensions: 768 }).notNull(),
+    reviewCount: integer('review_count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('fragrance_embeddings_hnsw_idx').using(
+      'hnsw',
+      table.embedding.op('vector_cosine_ops'),
+    ),
+  ],
+);
+
+// Server-side 5 LLM calls/day free-tier quota tracking per Collector (#26).
+export const copilotUsageEvents = pgTable(
+  'copilot_usage_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    tool: text('tool').$type<CopilotTool>().notNull(),
+    usageDate: text('usage_date').notNull(),
+    status: text('status').$type<CopilotUsageStatus>().notNull().default('completed'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('copilot_usage_events_collector_date_idx').on(
+      table.collectorId,
+      table.usageDate,
+    ),
+  ],
+);
+
 export type AuthUserRow = typeof user.$inferSelect;
 export type AuthSessionRow = typeof session.$inferSelect;
 export type HouseRow = typeof houses.$inferSelect;
@@ -567,3 +614,5 @@ export type RecReplyUpvoteRow = typeof recReplyUpvotes.$inferSelect;
 export type RecReplyReportRow = typeof recReplyReports.$inferSelect;
 export type RecRequestReportRow = typeof recRequestReports.$inferSelect;
 export type ModerationAuditLogRow = typeof moderationAuditLogs.$inferSelect;
+export type FragranceEmbeddingRow = typeof fragranceEmbeddings.$inferSelect;
+export type CopilotUsageEventRow = typeof copilotUsageEvents.$inferSelect;

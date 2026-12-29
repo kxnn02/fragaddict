@@ -1,17 +1,35 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
+import { CopilotClient } from '@/components/copilot/CopilotClient';
+import { getCollectorCopilotQuota } from '@/db/queries/copilot';
+import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
+import { buildQuotaSnapshot } from '@/domain/copilot';
+import { toViewerShelfAuthState } from '@/domain/shelf';
+import { getViewerContext } from '@/lib/session';
 
-export default function CopilotPage() {
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Copilot · Vibe & Dupe Finder',
+  description:
+    'Catalog-grounded AI Vibe & Dupe Finder backed by published Fragrances, 768-dim pgvector Hybrid RRF retrieval, and Philippine community Reviews.',
+};
+
+export default async function CopilotPage() {
+  const viewer = await getViewerContext();
+  const viewerAuth = toViewerShelfAuthState(viewer);
+
+  const [initialQuota, initialShelfEntries] = viewer.collector
+    ? await Promise.all([
+        getCollectorCopilotQuota(viewer.collector.id),
+        getViewerShelfEntryBadges(viewer.collector.id),
+      ])
+    : [buildQuotaSnapshot(0), []];
+
   return (
-    <section className="placeholder-stage">
-      <div className="placeholder-label">Grounded AI Assistant · Coming in #26–#27</div>
-      <h1 className="placeholder-title">Copilot</h1>
-      <p className="placeholder-body">
-        Catalog-grounded Vibe &amp; Dupe Finder, Shelf Audit, and What to Wear Today—backed by
-        published Fragrances and community Reviews, never hallucinated bottles.
-      </p>
-      <Link href="/" className="btn-secondary">
-        Back to Discover
-      </Link>
-    </section>
+    <CopilotClient
+      viewerAuth={viewerAuth}
+      initialQuota={initialQuota}
+      initialShelfEntries={initialShelfEntries}
+    />
   );
 }
