@@ -6951,7 +6951,7 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--trust-ink);
+  color: var(--ink);
   flex-shrink: 0;
 }
 

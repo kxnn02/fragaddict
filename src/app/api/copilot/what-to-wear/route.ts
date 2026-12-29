@@ -8,6 +8,11 @@ import {
 import { WhatToWearRequestSchema } from '@/domain/copilot';
 import { generateGroundedWhatToWearRecommendation } from '@/lib/ai/copilot-model';
 import {
+  copilotQuotaExceededResponse,
+  handleCopilotGenerationFailure,
+  parseCopilotRequestBody,
+} from '@/lib/copilot-api';
+import {
   PRIVATE_SHELF_HEADERS,
   requireAuthenticatedCollector,
 } from '@/lib/shelf-api';
@@ -21,26 +26,13 @@ export async function POST(request: Request) {
     return auth.response;
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON request body.' },
-      { status: 400, headers: PRIVATE_SHELF_HEADERS },
-    );
-  }
-
-  const parsed = WhatToWearRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return NextResponse.json(
-      {
-        field: typeof issue?.path[0] === 'string' ? issue.path[0] : undefined,
-        error: issue?.message ?? 'Invalid What to Wear request.',
-      },
-      { status: 400, headers: PRIVATE_SHELF_HEADERS },
-    );
+  const parsed = await parseCopilotRequestBody(
+    request,
+    WhatToWearRequestSchema,
+    'Invalid What to Wear request.',
+  );
+  if (!parsed.ok) {
+    return parsed.response;
   }
 
   try {
@@ -62,15 +54,7 @@ export async function POST(request: Request) {
     }
 
     if (currentQuota.remaining <= 0) {
-      return NextResponse.json(
-        {
-          code: 'quota_exceeded',
-          error:
-            'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
-          quota: currentQuota,
-        },
-        { status: 429, headers: PRIVATE_SHELF_HEADERS },
-      );
+      return copilotQuotaExceededResponse(currentQuota);
     }
 
     const reservation = await consumeCollectorCopilotQuota(
@@ -78,15 +62,7 @@ export async function POST(request: Request) {
       'what_to_wear',
     );
     if (!reservation.allowed) {
-      return NextResponse.json(
-        {
-          code: 'quota_exceeded',
-          error:
-            'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
-          quota: reservation.quota,
-        },
-        { status: 429, headers: PRIVATE_SHELF_HEADERS },
-      );
+      return copilotQuotaExceededResponse(reservation.quota);
     }
 
     const generation = await generateGroundedWhatToWearRecommendation({
@@ -97,30 +73,12 @@ export async function POST(request: Request) {
     });
 
     if (!generation.ok) {
-      if (generation.code === 'schema_validation_failed') {
-        await updateCopilotUsageEventStatus(reservation.eventId, 'rejected');
-        return NextResponse.json(
-          {
-            code: 'grounding_validation_failed',
-            error: generation.error,
-            rejectedIds: generation.rejectedIds ?? [],
-            quota: reservation.quota,
-          },
-          { status: 422, headers: PRIVATE_SHELF_HEADERS },
-        );
-      }
-
-      return NextResponse.json(
-        {
-          code: generation.code,
-          error: generation.error,
-          quota: reservation.quota,
-        },
-        {
-          status: generation.code === 'model_unavailable' ? 503 : 500,
-          headers: PRIVATE_SHELF_HEADERS,
-        },
-      );
+      return handleCopilotGenerationFailure({
+        eventId: reservation.eventId,
+        generation,
+        quota: reservation.quota,
+        includeRejectedIds: true,
+      });
     }
 
     const ownedByFragranceId = new Map(

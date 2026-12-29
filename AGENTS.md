@@ -32,11 +32,12 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `src/lib/session.ts` — Server auth/session helpers (`getCurrentSession()`, `getCurrentCollector()`, `getViewerContext()`, `getSessionFromHeaders()`).
 - `src/lib/shelf-api.ts` — Shared Shelf API route helpers (`PRIVATE_SHELF_HEADERS`, `FragranceIdSchema`, auth/param guards, path revalidation).
 - `src/lib/admin-api.ts` — Admin API route guard (`requireAdminCollector`) returning HTTP 403 for non-admin/signed-out callers and moderation cache revalidation (`#24`).
+- `src/lib/copilot-api.ts` — Shared Copilot API route helpers (`copilotQuotaExceededResponse`, `parseCopilotRequestBody`, `handleCopilotGenerationFailure`).
 - `src/lib/og/shelf-og-card.tsx` — Dynamic `1200x630` Shelf Open Graph share card renderer (`next/og`).
 - `src/lib/storage/r2.ts` — Cloudflare R2 AWS SigV4 presigned PUT adapter and edge-only local storage test stub (`#23`).
 - `src/lib/ai/copilot-model.ts` — Model-agnostic Vercel AI SDK wrapper (Claude Haiku / GPT-4.1-mini + OpenAI 768-dim embeddings) with edge-only mock LM + deterministic embedder test seam (`#26`).
 - `src/db/index.ts` — `createDb()`, `getDb()`, `closeDb()` (`pg` Pool + Drizzle ORM).
-- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`, `similarity_votes`, `collectors`, `shelf_entries`, `reviews`, `rec_requests`, `rec_replies`, `rec_reply_fragrances`, `rec_reply_upvotes`, `rec_reply_reports`, auth tables).
+- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`, `similarity_votes`, `collectors`, `shelf_entries`, `reviews`, `rec_requests`, `rec_replies`, `rec_reply_fragrances`, `rec_reply_upvotes`, `rec_reply_reports`, `admin_audit_logs`, `copilot_usage_events`, `shelf_audit_cache`, auth tables).
 - `src/db/queries/catalog.ts` — `publishedFragrancesWhere()`, Discover catalog, typo-tolerant search/autocomplete, and Fragrance/House detail queries.
 - `src/db/queries/collectors.ts` — Collector lookup, handle availability, and onboarding mutations.
 - `src/db/queries/shelf.ts` — Public shelf/directory queries (omitting `privateNote`) and owner-authenticated Shelf Entry CRUD.
@@ -46,7 +47,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `src/db/queries/recs.ts` — Public Rec Request feed/detail queries, Owned Shelf snapshot builder (omitting `privateNote`), catalog-linked replies, upvote/pick toggles, and reply reports.
 - `src/db/queries/copilot.ts` — 768-dim `pgvector` embedding sync (profile + aggregated Review impressions), Postgres Hybrid RRF retrieval (`publishedFragrancesWhere()`), and atomic 5/day quota tracking (`#26`).
 - `src/db/seed.ts` — Idempotent CLI + exported `seedCatalog(db)` loader reading `data/prototype-seed.json`.
-- `src/app/` — Next.js App Router routes (`/` Discover, `/catalog`, `/fragrances/[slug]`, `/houses/[slug]`, `/@[handle]` via `/collectors/[handle]` + OG card, `/shelf`, `/login`, `/onboarding`, `/recs`, `/copilot`, `/api/*`).
+- `src/app/` — Next.js App Router routes (`/` Discover, `/catalog`, `/fragrances/[slug]`, `/houses/[slug]`, `/@[handle]` via `/collectors/[handle]` + OG card, `/shelf`, `/login`, `/onboarding`, `/recs`, `/copilot`, `/admin`, `/api/*`).
 - `src/components/shell/` — `AppShell`, `NavLinks`, and `CollectorNavActions`.
 - `src/components/ui/` — Owned primitives (`ResponsiveSheet` over Base UI `Drawer`/`Dialog`, `ToastProvider` over Base UI `Toast`).
 - `src/components/auth/` — `LoginClient` and `OnboardingClient`.

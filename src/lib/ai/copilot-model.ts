@@ -2,6 +2,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
 import { embed, generateText } from 'ai';
 import { MockEmbeddingModelV3, MockLanguageModelV3 } from 'ai/test';
+import { BRAND } from '@/config/brand';
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import type { LongevityBand, PriceTier, ProjectionBand, WearContext } from '@/domain/catalog';
 import {
@@ -168,7 +169,7 @@ function buildMockGroundedResponse(input: {
     : '';
   const priceClause = input.priceTier ? ` within ${input.priceTier}` : '';
 
-  const summary = `Found ${picks.length} verified ${modeLabel}${contextClause}${priceClause} grounded in FragAddict's published catalog and Philippine community wear signals.`;
+  const summary = `Found ${picks.length} verified ${modeLabel}${contextClause}${priceClause} grounded in ${BRAND.name}'s published catalog and Philippine community wear signals.`;
 
   const recommendations = picks.map((candidate, index) => {
     const f = candidate.fragrance;
@@ -327,7 +328,7 @@ export async function generateGroundedVibeDupeRecommendations(input: {
   }));
 
   const systemPrompt = [
-    'You are FragAddict Copilot, a Philippines-first fragrance curator.',
+    `You are ${BRAND.name} Copilot, a Philippines-first fragrance curator.`,
     'You MUST recommend ONLY fragrances from the provided verified catalog candidates.',
     'NEVER invent, guess, or output a fragranceId that is not verbatim in the candidates list.',
     'Keep explanations concise, grounded in Philippine climate (humidity, aircon, commute, date night), and non-ecommerce.',
@@ -543,7 +544,7 @@ export async function generateGroundedShelfAuditRecommendations(input: {
   }));
 
   const systemPrompt = [
-    'You are FragAddict Copilot performing a Philippines-first Shelf Audit.',
+    `You are ${BRAND.name} Copilot performing a Philippines-first Shelf Audit.`,
     'Analyze the Collector Owned Shelf and deterministic gaps, then recommend 1 to 3 non-owned fragrances strictly from the provided verified catalog candidates.',
     'NEVER invent a fragranceId or recommend a fragrance already on the Owned Shelf.',
     'Return ONLY valid JSON matching: { "summary": string, "gapHighlights": string[], "recommendations": [{ "fragranceId": string, "gapAddressed": string, "reason": string, "wearTip": string }] }.',
@@ -737,7 +738,7 @@ export async function generateGroundedWhatToWearRecommendation(input: {
   }));
 
   const systemPrompt = [
-    'You are FragAddict Copilot helping a Collector pick What to Wear Today strictly from their Owned Shelf.',
+    `You are ${BRAND.name} Copilot helping a Collector pick What to Wear Today strictly from their Owned Shelf.`,
     'You MUST choose primaryPick.fragranceId (and optional runnerUp.fragranceId) ONLY from the provided ownedShelf list.',
     'NEVER recommend a fragrance outside ownedShelf.',
     'Return ONLY valid JSON matching: { "summary": string, "primaryPick": { "fragranceId": string, "reason": string, "sprayGuide": string }, "runnerUp": { "fragranceId": string, "reason": string } | null }.',

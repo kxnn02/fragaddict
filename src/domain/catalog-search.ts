@@ -1,3 +1,4 @@
+import { BRAND } from '@/config/brand';
 import {
   CONCENTRATIONS,
   isValidOriginFilter,
@@ -244,7 +245,7 @@ export function buildCatalogMetaDescription(filters: CatalogSearchFilters): stri
 
   if (facets.length > 0) {
     return truncateMetaDescription(
-      `Browse published Fragrances filtered by ${facets.join(', ')} on FragAddict — a non-ecommerce Philippine fragrance catalog.`,
+      `Browse published Fragrances filtered by ${facets.join(', ')} on ${BRAND.name} — a non-ecommerce Philippine fragrance catalog.`,
     );
   }
 
