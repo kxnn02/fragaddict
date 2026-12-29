@@ -109,8 +109,11 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     const publicOnlyFiles = [
       ...walkFiles(path.join(REPO_ROOT, 'src', 'app', 'collectors', '[handle]', 'opengraph-image'), TS_EXTS),
       ...walkFiles(path.join(REPO_ROOT, 'src', 'lib', 'og'), TS_EXTS),
+      path.join(REPO_ROOT, 'src', 'db', 'queries', 'reviews.ts'),
       path.join(REPO_ROOT, 'src', 'components', 'shelf', 'ShelfArtifact.tsx'),
       path.join(REPO_ROOT, 'src', 'components', 'shelf', 'OwnedShelfBreakdown.tsx'),
+      ...walkFiles(path.join(REPO_ROOT, 'src', 'components', 'reviews'), TS_EXTS),
+      ...walkFiles(path.join(REPO_ROOT, 'src', 'components', 'detail'), TS_EXTS),
     ].filter((f) => fs.existsSync(f));
 
     const leakedFiles = publicOnlyFiles

@@ -11,10 +11,10 @@ Every row maps to a runnable journey entry in [`journeys.json`](./journeys.json)
 | `shelf-og-card` | `/@[handle]`, `/@[handle]/opengraph-image`, `/collectors/[handle]/opengraph-image` | `#19` | [`shelf-og-card.md`](./shelf-og-card.md) | `tests/e2e/shelf-og-card.spec.ts` | `shelf-og-mikoscent`, `shelf-og-jelo`, `og-<handle>-1200x630.png` |
 | `auth-onboarding` | `/login`, `/onboarding`, `/shelf`, `/@[handle]` | `#20` | [`auth-onboarding.md`](./auth-onboarding.md) | `tests/e2e/auth-onboarding.spec.ts` | `auth-login`, `auth-login-register`, `auth-shelf-signed-out`, `auth-onboarding-form` |
 | `shelf-writes` | `/fragrances/[slug]`, `/catalog`, `/`, `/houses/[slug]`, `/@[handle]` | `#21` | [`shelf-writes.md`](./shelf-writes.md) | `tests/e2e/shelf-writes.spec.ts` | `shelf-writes-fragrance-cta`, `shelf-writes-catalog-quick-add`, `shelf-writes-sheet`, `shelf-writes-owner-spotlight` |
+| `reviews-signals` | `/fragrances/[slug]`, `/api/reviews/*`, `/api/similarity-votes/*`, `/api/inspired-by-links/*` | `#22` | [`reviews-signals.md`](./reviews-signals.md) | `tests/e2e/reviews-signals.spec.ts` | `reviews-signals-detail-empty`, `reviews-signals-sheet`, `reviews-signals-detail` |
 
 ## Upcoming Slices (Append Here)
 
-- `#22` — `reviews-signals` (editable tropical Reviews, Ownership Badges, voting, reporting)
 - `#23` — `catalog-submission` (instant `Pending` submission + R2 stub)
 - `#24` — `admin-moderation` (`/admin` approve/merge/hide)
 - `#25` — `rec-requests` (`/recs`, `/recs/[id]`)

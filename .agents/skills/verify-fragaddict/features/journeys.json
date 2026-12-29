@@ -118,6 +118,20 @@
           "fullPage": false
         }
       ]
+    },
+    {
+      "id": "reviews-signals",
+      "title": "Editable Tropical Reviews, Automatic Ownership Badges & Community Signals",
+      "ticket": "#22",
+      "doc": "features/reviews-signals.md",
+      "spec": "tests/e2e/reviews-signals.spec.ts",
+      "captures": [
+        {
+          "name": "reviews-signals-detail-empty",
+          "path": "/fragrances/armaf-club-de-nuit-intense-man-edt",
+          "fullPage": false
+        }
+      ]
     }
   ]
 }
