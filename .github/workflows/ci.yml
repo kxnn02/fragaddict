@@ -6,13 +6,14 @@ on:
   push:
     branches: [master, main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     name: Typecheck, Lint, Unit & Build
     runs-on: ubuntu-latest
-    concurrency:
-      group: ci-checks-${{ github.ref }}
-      cancel-in-progress: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,6 +26,15 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*') }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+            next-cache-${{ runner.os }}-
 
       - name: Typecheck
         run: npm run typecheck
@@ -38,60 +48,94 @@ jobs:
       - name: Production build
         run: npm run build
         env:
-          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL || 'postgresql://placeholder:placeholder@127.0.0.1:5432/fragaddict' }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'fragaddict-ci-build-placeholder-secret-32bytes' }}
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/fragaddict_test
+          BETTER_AUTH_SECRET: fragaddict-ci-build-placeholder-secret-32bytes
           BETTER_AUTH_URL: http://127.0.0.1:3100
 
   e2e-verify:
-    name: Verify Harness (Neon Test DB + Playwright + Proof Screenshots)
-    needs: checks
+    name: Verify Harness (Local Postgres 18 + Playwright + Proof Screenshots)
     runs-on: ubuntu-latest
-    # Serialize against the shared Neon `test` branch so concurrent PRs never collide.
-    concurrency:
-      group: fragaddict-e2e-test-db
-      cancel-in-progress: false
-    steps:
-      - name: Check TEST_DATABASE_URL secret
-        id: secret_check
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
-        run: |
-          if [ -z "$TEST_DATABASE_URL" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping E2E verification because TEST_DATABASE_URL secret is not configured in repository settings."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fragaddict_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d fragaddict_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
       - name: Checkout repository
-        if: steps.secret_check.outputs.configured == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        if: steps.secret_check.outputs.configured == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
-        if: steps.secret_check.outputs.configured == 'true'
         run: npm ci
 
+      - name: Enable Postgres extensions (pg_trgm + vector)
+        run: |
+          node -e '
+            const { Client } = require("pg");
+            (async () => {
+              const client = new Client({ connectionString: process.env.TEST_DATABASE_URL });
+              await client.connect();
+              await client.query("CREATE EXTENSION IF NOT EXISTS pg_trgm;");
+              await client.query("CREATE EXTENSION IF NOT EXISTS vector;");
+              await client.end();
+            })().catch((err) => { console.error(err); process.exit(1); });
+          '
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/fragaddict_test
+
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*') }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+            next-cache-${{ runner.os }}-
+
+      - name: Resolve Playwright version
+        id: pw_version
+        run: |
+          VERSION=$(node -p "require('./node_modules/@playwright/test/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: pw_cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw_version.outputs.version }}
+
       - name: Install Playwright Chromium
-        if: steps.secret_check.outputs.configured == 'true'
+        if: steps.pw_cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Run verify-fragaddict harness
-        if: steps.secret_check.outputs.configured == 'true'
-        run: npm run verify
+      - name: Install Playwright OS dependencies (cache hit)
+        if: steps.pw_cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Run verify-fragaddict harness (skip duplicate static checks)
+        run: npm run verify -- --skip-checks
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'fragaddict-ci-e2e-secret-do-not-use-in-prod-32bytes' }}
-          FRAGADDICT_TEST_AUTH_SECRET: ${{ secrets.FRAGADDICT_TEST_AUTH_SECRET || 'fragaddict-e2e-seam-secret' }}
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/fragaddict_test
+          BETTER_AUTH_SECRET: fragaddict-ci-e2e-secret-do-not-use-in-prod-32bytes
+          FRAGADDICT_TEST_AUTH_SECRET: fragaddict-e2e-seam-secret
 
       - name: Upload verification proof artifacts
-        if: always() && steps.secret_check.outputs.configured == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verification-artifacts-${{ github.run_id }}

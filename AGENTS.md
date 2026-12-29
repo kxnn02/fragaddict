@@ -49,7 +49,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `tests/unit/` — Vitest pure domain & architectural contract tests (`architecture-contracts.test.ts`).
 - `tests/e2e/` — Playwright E2E suite + `global-setup.ts` seeding `TEST_DATABASE_URL`.
 - `.husky/pre-commit` — Local commit brake (`lint-staged` ESLint + `typecheck` + `test:unit`).
-- `.github/workflows/ci.yml` — PR/push CI (`checks` + serialized Neon `test` `e2e-verify` with proof screenshot artifacts).
+- `.github/workflows/ci.yml` — Parallel PR/push CI (`checks` + isolated localhost `pgvector:pg18` `e2e-verify` with Chromium/Next caches and proof screenshot artifacts).
 - `.agents/skills/verify-fragaddict/` — Project-local `pstack` verification skill (`SKILL.md`, `features/`, `scripts/verify.mjs`).
 - `prototype/` — Read-only visual parity reference (`styles.css`, `app.js`, `index.html`). Excluded from TS/ESLint.
 
@@ -61,8 +61,8 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `npm run build` — `next build`
 - `npm run db:push` — `drizzle-kit push` (reads `DATABASE_URL` from `.env.local` or env override)
 - `npm run db:seed` — `tsx src/db/seed.ts` (idempotent starter seed)
-- `npm run test:e2e` — `playwright test` (boots prod server on `PLAYWRIGHT_PORT`, default `:3100`, against `TEST_DATABASE_URL`)
-- `npm run verify` — Full `verify-fragaddict` harness (typecheck, lint, unit, build, `db:push` on `test`, Playwright E2E, mobile/desktop proof screenshots on `VERIFY_SCREENSHOT_PORT`, default `:3101`, `summary.json`; supports `--journey <id>`, `--skip-build`, `--out <dir>`)
+- `npm run test:e2e` — `playwright test` (boots prod server on `PLAYWRIGHT_PORT`, default `:3100`, against `TEST_DATABASE_URL`; supports `PLAYWRIGHT_REPORTER=dot|line|list`)
+- `npm run verify` — Full `verify-fragaddict` harness (typecheck, lint, unit, build, `db:push` on `test`, Playwright E2E, mobile/desktop proof screenshots on `VERIFY_SCREENSHOT_PORT`, default `:3101`, `summary.json`; supports `--journey <id>`, `--skip-checks`, `--skip-build`, `--out <dir>`)
 
 ## Database (Neon Postgres)
 
@@ -81,4 +81,4 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 7. **`ResponsiveSheet` & icon discipline (`#21+`, `ADR-0006`):** Never unmount or change React `key` on `ResponsiveSheet` on close; keep mobile inputs `>= 16px`; use `contextLabel` strictly for domain labels (never marketing eyebrows); use `@phosphor-icons/react` `weight="light"` default / `"fill"` active (never `weight="bold"`).
 8. **Prop-to-state sync & fail-closed edit forms (`#21+`):** Sync client state initialized from filtered server props when props change; keep Save disabled (with Retry) if an on-demand owner note/field fetch fails; preserve omitted (`undefined`) optional fields on server upsert so stale callers cannot wipe data.
 9. **Auth return-to-context preservation (`#20+`):** Forward `next` through `/login?next=...` → `/shelf?next=...` → `/onboarding?next=...` via `buildLoginRedirectHref()`, `buildOnboardingRedirectHref()`, and `resolveOnboardingRedirectTarget()`.
-10. **Harness, review & parallel-worktree discipline:** Run cold review (`$code-review` or independent model) before opening a PR; cap automated fix loops at 2 tries before escalating; serialize `npm run verify` against the shared Neon `test` branch (or use distinct `PLAYWRIGHT_PORT` / `VERIFY_SCREENSHOT_PORT` with an ephemeral Neon branch); run `$retro` + `$deslop` every ~4–5 PRs and codify repeated mistakes into `tests/unit/architecture-contracts.test.ts`.
+10. **Speed, token & review discipline:** Keep one fresh thread/context per ticket and pass issue/file pointers instead of raw dumps; size process to blast radius (tiny fix → direct edit + targeted unit test; single ticket → `$implement`; 2–3+ unblocked tickets → `$implement-spec` in worktrees). Locally run targeted checks (`npx vitest run <file>`, `npm run verify -- --journey <id>`) and inspect only affected journey PNGs; rely on GitHub Actions CI (localhost `pgvector:pg18`, 0 LLM tokens) for the full cross-journey regression sweep. Use fast/default models for clear slices and reserve heavy/independent models for `$grill-me`, hard debugging, and cold `$code-review`; cap automated fix loops at 2 tries; run `$retro` + `$deslop` every ~4–5 PRs and codify repeated mistakes in `tests/unit/architecture-contracts.test.ts`.

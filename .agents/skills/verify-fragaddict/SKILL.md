@@ -18,21 +18,32 @@ Project-local agent verification harness modeled on the `pstack` (`create-verifi
 
 ## How to Run Verification
 
-- **Full verification suite (typecheck, lint, unit tests, production build, schema push to `test`, Playwright E2E, and proof screenshot capture):**
+### Fast Local Inner Loop (Default During Ticket Work — Saves Time & Tokens)
+
+During implementation and fix loops, keep stdout lean and verify only the affected slice locally — **let GitHub Actions CI run the full cross-journey regression suite (against localhost `pgvector:pg18` Postgres, 0 LLM tokens) after pushing**:
+
+- **Single registered journey (recommended before opening a PR):**
+  ```powershell
+  npm run verify -- --journey <id>
+  ```
+- **Ultra-fast iteration (skip redundant `typecheck`/`lint`/`unit` or reuse `.next/` build):**
+  ```powershell
+  npm run verify -- --journey <id> --skip-checks --skip-build
+  ```
+- **Compact Playwright output (minimal stdout tokens for agents):**
+  ```powershell
+  $env:PLAYWRIGHT_REPORTER='dot'; npm run verify -- --journey <id> --skip-checks
+  ```
+- **Custom output directory / ports (parallel worktrees):**
+  ```powershell
+  $env:PLAYWRIGHT_PORT='3110'; $env:VERIFY_SCREENSHOT_PORT='3111'; npm run verify -- --journey <id> --out .verification-artifacts/custom
+  ```
+
+### Full Suite (Milestone Drift Audits or Shared-Shell Refactors)
+
+- **Full verification suite (all journeys + all proof screenshots):**
   ```powershell
   npm run verify
-  ```
-- **Single registered journey:**
-  ```powershell
-  npm run verify -- --journey discover
-  ```
-- **Fast iteration (reuse existing `.next/` build):**
-  ```powershell
-  npm run verify -- --journey discover --skip-build
-  ```
-- **Custom output directory (defaults to `.verification-artifacts/latest`):**
-  ```powershell
-  npm run verify -- --out .verification-artifacts/custom
   ```
 
 ## Evidence Artifacts Produced

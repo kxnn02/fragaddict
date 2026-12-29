@@ -30,6 +30,7 @@ function parseArgs(argv) {
   const args = {
     journey: null,
     skipBuild: false,
+    skipChecks: false,
     outDir: path.join(REPO_ROOT, '.verification-artifacts', 'latest'),
   };
 
@@ -42,6 +43,8 @@ function parseArgs(argv) {
       i += 1;
     } else if (token === '--skip-build') {
       args.skipBuild = true;
+    } else if (token === '--skip-checks') {
+      args.skipChecks = true;
     } else if (token === '--out') {
       const value = argv[i + 1];
       if (!value) throw new Error('--out requires a directory path.');
@@ -269,7 +272,7 @@ async function captureScreenshots(selectedJourneys, outDir, testDatabaseUrl) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  dotenv.config({ path: path.join(REPO_ROOT, '.env.local') });
+  dotenv.config({ path: path.join(REPO_ROOT, '.env.local'), quiet: true });
 
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   const devDatabaseUrl = process.env.DATABASE_URL;
@@ -298,11 +301,13 @@ async function main() {
   let captures = [];
   let overallPassed = true;
 
-  const commandPlan = [
-    { label: 'typecheck', cmd: 'npm', cmdArgs: ['run', 'typecheck'] },
-    { label: 'lint', cmd: 'npm', cmdArgs: ['run', 'lint'] },
-    { label: 'unit-tests', cmd: 'npm', cmdArgs: ['run', 'test:unit'] },
-  ];
+  const commandPlan = args.skipChecks
+    ? []
+    : [
+        { label: 'typecheck', cmd: 'npm', cmdArgs: ['run', 'typecheck'] },
+        { label: 'lint', cmd: 'npm', cmdArgs: ['run', 'lint'] },
+        { label: 'unit-tests', cmd: 'npm', cmdArgs: ['run', 'test:unit'] },
+      ];
 
   if (!args.skipBuild) {
     commandPlan.push({ label: 'build', cmd: 'npm', cmdArgs: ['run', 'build'] });
@@ -350,6 +355,7 @@ async function main() {
     finishedAt: new Date().toISOString(),
     journeyFilter: args.journey,
     skipBuild: args.skipBuild,
+    skipChecks: args.skipChecks,
     passed: overallPassed,
     steps,
     captures,

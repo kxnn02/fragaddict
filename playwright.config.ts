@@ -2,7 +2,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { defineConfig, devices } from '@playwright/test';
 
-dotenv.config({ path: path.resolve(__dirname, '.env.local') });
+dotenv.config({ path: path.resolve(__dirname, '.env.local'), quiet: true });
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const devDatabaseUrl = process.env.DATABASE_URL;
@@ -35,7 +35,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: 'list',
+  reporter: (process.env.PLAYWRIGHT_REPORTER as 'list' | 'dot' | 'line') || 'list',
   globalSetup: './tests/e2e/global-setup.ts',
   use: {
     baseURL: BASE_URL,

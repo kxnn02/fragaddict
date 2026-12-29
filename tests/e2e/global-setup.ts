@@ -7,7 +7,7 @@ import { seedCatalog } from '@/db/seed';
 import { SEEDED_COLLECTOR_HANDLES } from '@/domain/auth';
 
 export default async function globalSetup() {
-  dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
+  dotenv.config({ path: path.resolve(process.cwd(), '.env.local'), quiet: true });
 
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   if (!testDatabaseUrl) {
