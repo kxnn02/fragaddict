@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Clock,
   LockSimple,
   PencilSimple,
   Plus,
@@ -16,6 +17,8 @@ import {
 } from '@phosphor-icons/react';
 import { LazyShelfEntrySheet } from '@/components/shelf/LazyShelfEntrySheet';
 import { ShelfArtifact } from '@/components/shelf/ShelfArtifact';
+import { LazySubmitFragranceSheet } from '@/components/submissions/LazySubmitFragranceSheet';
+import type { CatalogSubmissionSuccessPayload } from '@/components/submissions/SubmitFragranceSheet';
 import { getFlatTopNotes } from '@/domain/catalog';
 import {
   BOTTLE_FORMATS,
@@ -95,6 +98,8 @@ export function CollectorShelfClient({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialEntrySlug);
   const [editingEntry, setEditingEntry] = useState<PublicShelfEntry | null>(null);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [submitSheetOpen, setSubmitSheetOpen] = useState(false);
+  const [submitSheetMounted, setSubmitSheetMounted] = useState(false);
   const [justCopied, setJustCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -225,6 +230,34 @@ export function CollectorShelfClient({
     if (!isOwner) return;
     setEditingEntry(entry);
     setEditSheetOpen(true);
+  }
+
+  function openSubmitSheet() {
+    if (!isOwner) return;
+    setSubmitSheetMounted(true);
+    setSubmitSheetOpen(true);
+  }
+
+  function handleSubmissionCreated(result: CatalogSubmissionSuccessPayload) {
+    setLocalEntries((prev) => {
+      if (prev.some((item) => item.id === result.entry.id)) return prev;
+      return [...prev, result.entry];
+    });
+    const nextFormat =
+      formatFilter !== 'All' && formatFilter !== result.entry.bottleFormat
+        ? 'All'
+        : formatFilter;
+    setActiveTab(result.entry.status);
+    setFormatFilter(nextFormat);
+    setActiveMode('spotlight');
+    setSelectedSlug(result.entry.fragrance.slug);
+    syncUrl({
+      tab: result.entry.status,
+      format: nextFormat,
+      mode: 'spotlight',
+      entry: result.entry.fragrance.slug,
+    });
+    router.refresh();
   }
 
   function handleEntrySaved(saved: OwnerShelfEntryDetail) {
@@ -393,6 +426,8 @@ export function CollectorShelfClient({
                             ? 'is-sample'
                             : '';
 
+                      const isPending = item.fragrance.catalogStatus === 'pending';
+
                       return (
                         <button
                           key={item.id}
@@ -401,9 +436,10 @@ export function CollectorShelfClient({
                           data-shelf-entry={item.fragrance.slug}
                           data-bottle-format={item.bottleFormat}
                           data-climate-match={matchesClimate ? 'true' : 'false'}
+                          data-catalog-status={isPending ? 'pending' : 'published'}
                           onClick={() => jumpToSpotlight(item.fragrance.slug)}
                           title={`Spotlight ${item.fragrance.name}`}
-                          aria-label={`Spotlight ${item.fragrance.house.name} ${item.fragrance.name} (${item.bottleFormat})`}
+                          aria-label={`Spotlight ${item.fragrance.house.name} ${item.fragrance.name} (${item.bottleFormat}${isPending ? ', Pending' : ''})`}
                         >
                           <ShelfArtifact
                             entry={item}
@@ -419,12 +455,20 @@ export function CollectorShelfClient({
                       const matchesClimate =
                         !isSpotlightOn ||
                         item.fragrance.inferredWearContexts.includes(climateFilter);
+                      const isPending = item.fragrance.catalogStatus === 'pending';
                       return (
                         <div
                           key={`${item.id}-caption`}
-                          className={`slab-caption ${matchesClimate ? '' : 'is-dimmed'}`.trim()}
+                          className={`slab-caption ${isPending ? 'has-pending' : ''} ${matchesClimate ? '' : 'is-dimmed'}`.trim()}
                         >
-                          {formatCaptionLabel(item)}
+                          {isPending ? (
+                            <span className="pending-pill is-slab" data-pending-badge="true">
+                              Pending
+                            </span>
+                          ) : null}
+                          <span className="slab-caption-text">
+                            {formatCaptionLabel(item)}
+                          </span>
                         </div>
                       );
                     })}
@@ -608,6 +652,14 @@ export function CollectorShelfClient({
                   <div className="archive-house">{entry.fragrance.house.name}</div>
                   <div className="archive-title">{entry.fragrance.name}</div>
                   <div className="archive-status">
+                    {entry.fragrance.catalogStatus === 'pending' ? (
+                      <>
+                        <span className="pending-pill is-inline" data-pending-badge="true">
+                          Pending
+                        </span>{' '}
+                        ·{' '}
+                      </>
+                    ) : null}
                     {entry.status} · {entry.bottleFormat}
                   </div>
                 </button>
@@ -667,19 +719,41 @@ export function CollectorShelfClient({
           </div>
 
           <div className="c-dossier">
-            <Link
-              href={`/houses/${activeEntry.fragrance.house.slug}`}
-              className="c-house-link"
-              prefetch={false}
-            >
-              {activeEntry.fragrance.house.name}
-            </Link>
+            <div className="c-house-header-row">
+              {activeEntry.fragrance.house.catalogStatus === 'pending' ? (
+                <span className="c-house-link is-pending-house">
+                  {activeEntry.fragrance.house.name}
+                </span>
+              ) : (
+                <Link
+                  href={`/houses/${activeEntry.fragrance.house.slug}`}
+                  className="c-house-link"
+                  prefetch={false}
+                >
+                  {activeEntry.fragrance.house.name}
+                </Link>
+              )}
+              {activeEntry.fragrance.catalogStatus === 'pending' ? (
+                <span className="pending-pill is-spotlight" data-pending-badge="true">
+                  <Clock size={11} weight="light" aria-hidden="true" />
+                  <span>Pending</span>
+                </span>
+              ) : null}
+            </div>
             <h2 className="c-title">{activeEntry.fragrance.name}</h2>
             <div className="c-meta tabular">
               {activeEntry.status} · {activeEntry.bottleFormat}
               {activeEntry.personalRating ? ` · ${activeEntry.personalRating}/5` : ''} ·{' '}
-              {activeEntry.fragrance.concentration} · {activeEntry.fragrance.priceTier}
+              {activeEntry.fragrance.concentration}
+              {activeEntry.fragrance.priceTier ? ` · ${activeEntry.fragrance.priceTier}` : ''}
             </div>
+
+            {activeEntry.fragrance.catalogStatus === 'pending' ? (
+              <div className="c-pending-notice" data-pending-notice="true">
+                Pending moderation — visible only on your Shelf until approved. Public catalog
+                search and other visitors cannot view this entry yet.
+              </div>
+            ) : null}
 
             <div className="c-tags">
               {activeEntry.fragrance.inferredWearContexts.map((ctx) => (
@@ -752,13 +826,15 @@ export function CollectorShelfClient({
                   <span>Edit Entry</span>
                 </button>
               ) : null}
-              <Link
-                href={`/fragrances/${activeEntry.fragrance.slug}`}
-                className="btn-primary"
-                prefetch={false}
-              >
-                Full Detail →
-              </Link>
+              {activeEntry.fragrance.catalogStatus !== 'pending' ? (
+                <Link
+                  href={`/fragrances/${activeEntry.fragrance.slug}`}
+                  className="btn-primary"
+                  prefetch={false}
+                >
+                  Full Detail →
+                </Link>
+              ) : null}
             </div>
           </div>
         </div>
@@ -840,10 +916,20 @@ export function CollectorShelfClient({
               {liveCounts.Owned} Owned · {liveCounts.Wishlist} Wishlist · {liveCounts.Tried} Tried
             </span>
             {isOwner ? (
-              <Link href="/catalog" className="share-pill-btn shelf-add-link" prefetch={false}>
-                <Plus size={13} weight="light" aria-hidden="true" />
-                <span>Add</span>
-              </Link>
+              <>
+                <Link href="/catalog" className="share-pill-btn shelf-add-link" prefetch={false}>
+                  <Plus size={13} weight="light" aria-hidden="true" />
+                  <span>Add</span>
+                </Link>
+                <button
+                  type="button"
+                  className="share-pill-btn"
+                  data-submit-fragrance-trigger="true"
+                  onClick={openSubmitSheet}
+                >
+                  <span>Submit missing</span>
+                </button>
+              </>
             ) : null}
             <button
               type="button"
@@ -928,6 +1014,13 @@ export function CollectorShelfClient({
           initialPrivateNoteLoaded
           onSaved={handleEntrySaved}
           onRemoved={handleEntryRemoved}
+        />
+      ) : null}
+      {isOwner && submitSheetMounted ? (
+        <LazySubmitFragranceSheet
+          open={submitSheetOpen}
+          onOpenChange={setSubmitSheetOpen}
+          onSubmitted={handleSubmissionCreated}
         />
       ) : null}
     </Tabs.Root>

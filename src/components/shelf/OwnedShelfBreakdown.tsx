@@ -181,14 +181,24 @@ export function OwnedShelfBreakdown({
               <div className="bd-kv-list">
                 {houseDistribution.map((house) => (
                   <div className="bd-kv-row" key={house.houseId}>
-                    <Link
-                      href={`/houses/${house.houseSlug}`}
-                      className="bd-house-link"
-                      prefetch={false}
-                    >
-                      <span className="bd-house-name">{house.houseName}</span>
-                      <span className="bd-house-origin">{house.originTier}</span>
-                    </Link>
+                    {house.houseStatus === 'pending' ? (
+                      <div className="bd-house-link is-pending-house">
+                        <span className="bd-house-name">
+                          {house.houseName}{' '}
+                          <span className="pending-pill is-inline">Pending</span>
+                        </span>
+                        <span className="bd-house-origin">{house.originTier}</span>
+                      </div>
+                    ) : (
+                      <Link
+                        href={`/houses/${house.houseSlug}`}
+                        className="bd-house-link"
+                        prefetch={false}
+                      >
+                        <span className="bd-house-name">{house.houseName}</span>
+                        <span className="bd-house-origin">{house.originTier}</span>
+                      </Link>
+                    )}
                     <span className="bd-kv-val tabular">
                       {house.count} ({house.sharePct}%)
                     </span>
