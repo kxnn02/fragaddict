@@ -18,6 +18,7 @@ import type {
 import type {
   CopilotTool,
   CopilotUsageStatus,
+  ShelfAuditCachedPayload,
 } from '@/domain/copilot';
 import type {
   CatalogStatus,
@@ -595,6 +596,28 @@ export const copilotUsageEvents = pgTable(
   ],
 );
 
+// Per-Collector Shelf Audit cache keyed by deterministic Owned shelfHash (#27, ADR-0005).
+export const copilotShelfAuditCache = pgTable(
+  'copilot_shelf_audit_cache',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collectorId: uuid('collector_id')
+      .notNull()
+      .references(() => collectors.id, { onDelete: 'cascade' }),
+    shelfHash: text('shelf_hash').notNull(),
+    payload: jsonb('payload').$type<ShelfAuditCachedPayload>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('copilot_shelf_audit_cache_collector_hash_uidx').on(
+      table.collectorId,
+      table.shelfHash,
+    ),
+    index('copilot_shelf_audit_cache_collector_idx').on(table.collectorId),
+  ],
+);
+
 export type AuthUserRow = typeof user.$inferSelect;
 export type AuthSessionRow = typeof session.$inferSelect;
 export type HouseRow = typeof houses.$inferSelect;
@@ -616,3 +639,4 @@ export type RecRequestReportRow = typeof recRequestReports.$inferSelect;
 export type ModerationAuditLogRow = typeof moderationAuditLogs.$inferSelect;
 export type FragranceEmbeddingRow = typeof fragranceEmbeddings.$inferSelect;
 export type CopilotUsageEventRow = typeof copilotUsageEvents.$inferSelect;
+export type CopilotShelfAuditCacheRow = typeof copilotShelfAuditCache.$inferSelect;

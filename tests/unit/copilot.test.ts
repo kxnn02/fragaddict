@@ -3,8 +3,11 @@ import {
   COPILOT_DAILY_QUOTA_LIMIT,
   COPILOT_EMBEDDING_DIMENSIONS,
   COPILOT_TEST_HALLUCINATE_SENTINEL,
+  buildCanonicalOwnedShelfKey,
   buildFragranceSearchDocument,
+  buildGroundedShelfAuditOutputSchema,
   buildGroundedVibeDupeOutputSchema,
+  buildGroundedWhatToWearOutputSchema,
   buildQuotaSnapshot,
   buildRecRequestBridgeHref,
   computeRrfScore,
@@ -14,8 +17,13 @@ import {
   getManilaDateKey,
   isTestAiMockEnabled,
 } from '@/domain/copilot';
+import { computeOwnedShelfBreakdown, type PublicShelfEntry } from '@/domain/shelf';
 import {
+  clearTestAiOutboundPayloads,
+  generateGroundedShelfAuditRecommendations,
   generateGroundedVibeDupeRecommendations,
+  generateGroundedWhatToWearRecommendation,
+  getTestAiOutboundPayloads,
   type CopilotRetrievedCandidate,
 } from '@/lib/ai/copilot-model';
 
@@ -333,5 +341,143 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     expect(href).toContain('/recs?');
     expect(href).toContain('compose=1');
     expect(href).toContain('prompt=Rare+hinoki+incense+for+Baguio+fog');
+  });
+
+  it('computes deterministic shelfHash keys and enforces Shelf Audit & What to Wear Zod constraints (#27)', () => {
+    const idA = '11111111-1111-4111-8111-111111111111';
+    const idB = '33333333-3333-4333-8333-333333333333';
+    const idC = '55555555-5555-4555-8555-555555555555';
+
+    const key1 = buildCanonicalOwnedShelfKey([
+      { fragranceId: idB, bottleFormat: 'Decant', personalRating: 4 },
+      { fragranceId: idA, bottleFormat: 'Full Bottle', personalRating: 5 },
+    ]);
+    const key2 = buildCanonicalOwnedShelfKey([
+      { fragranceId: idA, bottleFormat: 'Full Bottle', personalRating: 5 },
+      { fragranceId: idB, bottleFormat: 'Decant', personalRating: 4 },
+    ]);
+    const keyChanged = buildCanonicalOwnedShelfKey([
+      { fragranceId: idA, bottleFormat: 'Full Bottle', personalRating: 5 },
+    ]);
+    expect(key1).toBe(key2);
+    expect(key1).not.toBe(keyChanged);
+
+    // Shelf Audit rejects already-owned and unverified IDs
+    const auditSchema = buildGroundedShelfAuditOutputSchema([idB, idC], [idA]);
+    expect(
+      auditSchema.safeParse({
+        summary: 'Audited your Owned Shelf and found a Night Out gap.',
+        gapHighlights: ['Zero Owned coverage for Night Out / Date.'],
+        recommendations: [
+          {
+            fragranceId: idB,
+            gapAddressed: 'Fills Night Out / Date',
+            reason: 'Adds warm gourmand depth to balance your fresh rotation.',
+            wearTip: '2–3 sprays for Poblacion evenings.',
+          },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(
+      auditSchema.safeParse({
+        summary: 'Attempted to recommend already owned bottle.',
+        gapHighlights: ['Gap'],
+        recommendations: [
+          {
+            fragranceId: idA,
+            gapAddressed: 'Already Owned',
+            reason: 'Should fail because idA is already owned.',
+            wearTip: '2 sprays.',
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    // What to Wear Today strictly constrains to Owned Shelf IDs
+    const wearSchema = buildGroundedWhatToWearOutputSchema([idA, idB]);
+    expect(
+      wearSchema.safeParse({
+        summary: 'Reach for your owned fresh bottle today.',
+        primaryPick: {
+          fragranceId: idA,
+          reason: 'Built for Manila heat and humidity.',
+          sprayGuide: '2–3 light sprays.',
+        },
+        runnerUp: {
+          fragranceId: idB,
+          reason: 'Clean decant backup.',
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      wearSchema.safeParse({
+        summary: 'Non-owned bottle pick.',
+        primaryPick: {
+          fragranceId: idC,
+          reason: 'Not on Owned Shelf.',
+          sprayGuide: '2 sprays.',
+        },
+        runnerUp: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('never includes private Shelf Entry notes in outbound Shelf Audit or What to Wear LLM prompts (#27)', async () => {
+    process.env.FRAGADDICT_TEST_AI_MOCK = '1';
+    delete process.env.VERCEL_ENV;
+    clearTestAiOutboundPayloads();
+
+    const secretNote = 'TOP_SECRET_UNIT_PRIVATE_NOTE_DO_NOT_SEND_TO_LLM';
+    const ownedEntryWithAttachedPrivateNote = {
+      id: '99999999-9999-4999-8999-999999999999',
+      status: 'Owned',
+      bottleFormat: 'Full Bottle',
+      personalRating: 5,
+      displayOrder: 0,
+      isSignatureTray: true,
+      pairedShelfSlugs: [],
+      privateNote: secretNote,
+      fragrance: {
+        ...SAMPLE_CANDIDATE_2.fragrance,
+        launchYear: 2023,
+        description: SAMPLE_CANDIDATE_2.description,
+      },
+    } as unknown as PublicShelfEntry;
+
+    const breakdown = computeOwnedShelfBreakdown([ownedEntryWithAttachedPrivateNote]);
+
+    const auditRes = await generateGroundedShelfAuditRecommendations({
+      ownedEntries: [ownedEntryWithAttachedPrivateNote],
+      breakdown,
+      candidates: [SAMPLE_CANDIDATE_1],
+    });
+    expect(auditRes.ok).toBe(true);
+
+    const wearRes = await generateGroundedWhatToWearRecommendation({
+      wearContext: 'Commute / Heat',
+      weather: 'Hot & Humid',
+      note: 'Morning commute to BGC',
+      ownedEntries: [ownedEntryWithAttachedPrivateNote],
+    });
+    expect(wearRes.ok).toBe(true);
+
+    const outboundPayloads = getTestAiOutboundPayloads();
+    expect(outboundPayloads.length).toBe(2);
+    for (const payload of outboundPayloads) {
+      expect(payload.systemPrompt).not.toContain(secretNote);
+      expect(payload.userPrompt).not.toContain(secretNote);
+    }
+
+    // Also prove What to Wear Today rejects non-owned IDs via mock sentinel
+    const rejectedWear = await generateGroundedWhatToWearRecommendation({
+      wearContext: 'Commute / Heat',
+      weather: 'Hot & Humid',
+      note: COPILOT_TEST_HALLUCINATE_SENTINEL,
+      ownedEntries: [ownedEntryWithAttachedPrivateNote],
+    });
+    expect(rejectedWear.ok).toBe(false);
+    if (!rejectedWear.ok) {
+      expect(rejectedWear.code).toBe('schema_validation_failed');
+    }
   });
 });

@@ -472,3 +472,172 @@ export function buildRecRequestBridgeHref(input: {
   }
   return `/recs?${params.toString()}`;
 }
+
+export const PH_WEATHER_OPTIONS = [
+  'Hot & Humid',
+  'Rainy / Cool',
+  'Cold Aircon',
+  'Breezy Evening',
+] as const;
+export type PhWeatherOption = (typeof PH_WEATHER_OPTIONS)[number];
+
+export type OwnedShelfHashItem = {
+  fragranceId: string;
+  bottleFormat: string;
+  personalRating: number | null;
+};
+
+/**
+ * Deterministic canonical key for a Collector's Owned Shelf used to derive `shelfHash`.
+ * Strictly excludes private notes (Contract #4, #27).
+ */
+export function buildCanonicalOwnedShelfKey(
+  ownedItems: readonly OwnedShelfHashItem[],
+): string {
+  const sorted = [...ownedItems].sort((a, b) =>
+    a.fragranceId.localeCompare(b.fragranceId),
+  );
+  return sorted
+    .map(
+      (item) =>
+        `${item.fragranceId}|${item.bottleFormat}|${item.personalRating ?? ''}`,
+    )
+    .join(';');
+}
+
+export type ShelfAuditRecommendationItem = {
+  fragranceId: string;
+  gapAddressed: string;
+  reason: string;
+  wearTip: string;
+};
+
+export type GroundedShelfAuditOutput = {
+  summary: string;
+  gapHighlights: string[];
+  recommendations: ShelfAuditRecommendationItem[];
+};
+
+/**
+ * Strict Zod schema constraining every Shelf Audit recommendation to verified
+ * published catalog Fragrance IDs NOT already on the Collector's Owned Shelf.
+ */
+export function buildGroundedShelfAuditOutputSchema(
+  allowedCatalogFragranceIds: readonly string[],
+  ownedFragranceIds: readonly string[] = [],
+) {
+  const allowedSet = new Set(allowedCatalogFragranceIds);
+  const ownedSet = new Set(ownedFragranceIds);
+
+  return z.object({
+    summary: z.string().trim().min(10).max(520),
+    gapHighlights: z.array(z.string().trim().min(4).max(160)).min(1).max(4),
+    recommendations: z
+      .array(
+        z.object({
+          fragranceId: z
+            .string()
+            .uuid('Fragrance ID must be a valid UUID.')
+            .refine(
+              (id) => allowedSet.has(id) && !ownedSet.has(id),
+              'Shelf Audit recommendation must be a verified non-owned published Fragrance ID.',
+            ),
+          gapAddressed: z.string().trim().min(2).max(60),
+          reason: z.string().trim().min(10).max(320),
+          wearTip: z.string().trim().min(4).max(180),
+        }),
+      )
+      .min(1)
+      .max(3)
+      .refine((items) => {
+        const seen = new Set<string>();
+        for (const item of items) {
+          if (seen.has(item.fragranceId)) return false;
+          seen.add(item.fragranceId);
+        }
+        return true;
+      }, 'Shelf Audit recommendations must not contain duplicate Fragrance IDs.'),
+  });
+}
+
+export type ShelfAuditCachedPayload = {
+  summary: string;
+  gapHighlights: string[];
+  recommendations: Array<{
+    fragranceId: string;
+    gapAddressed: string;
+    reason: string;
+    wearTip: string;
+  }>;
+  provider: string;
+};
+
+export const WhatToWearRequestSchema = z.object({
+  wearContext: z.enum(WEAR_CONTEXTS),
+  weather: z.enum(PH_WEATHER_OPTIONS).default('Hot & Humid'),
+  note: z
+    .string()
+    .trim()
+    .max(240, 'Keep your context note under 240 characters.')
+    .optional()
+    .default(''),
+});
+
+export type WhatToWearRequestInput = z.infer<typeof WhatToWearRequestSchema>;
+
+export type GroundedWhatToWearOutput = {
+  summary: string;
+  primaryPick: {
+    fragranceId: string;
+    reason: string;
+    sprayGuide: string;
+  };
+  runnerUp: {
+    fragranceId: string;
+    reason: string;
+  } | null;
+};
+
+/**
+ * Strict Zod schema constraining What to Wear Today strictly to Fragrance IDs
+ * currently in the signed-in Collector's Owned Shelf (#27).
+ */
+export function buildGroundedWhatToWearOutputSchema(
+  ownedFragranceIds: readonly string[],
+) {
+  const ownedSet = new Set(ownedFragranceIds);
+
+  return z
+    .object({
+      summary: z.string().trim().min(10).max(460),
+      primaryPick: z.object({
+        fragranceId: z
+          .string()
+          .uuid('Primary pick must be a valid UUID.')
+          .refine(
+            (id) => ownedSet.has(id),
+            'Primary pick must belong to the Collector Owned Shelf.',
+          ),
+        reason: z.string().trim().min(10).max(320),
+        sprayGuide: z.string().trim().min(4).max(160),
+      }),
+      runnerUp: z
+        .object({
+          fragranceId: z
+            .string()
+            .uuid('Runner-up must be a valid UUID.')
+            .refine(
+              (id) => ownedSet.has(id),
+              'Runner-up must belong to the Collector Owned Shelf.',
+            ),
+          reason: z.string().trim().min(8).max(260),
+        })
+        .nullable(),
+    })
+    .refine(
+      (data) =>
+        !data.runnerUp ||
+        data.runnerUp.fragranceId !== data.primaryPick.fragranceId,
+      'Runner-up must be a different Owned Fragrance than the primary pick.',
+    );
+}
