@@ -8,7 +8,17 @@ import { chromium } from 'playwright';
 const REPO_ROOT = process.cwd();
 const SKILL_DIR = path.join(REPO_ROOT, '.agents', 'skills', 'verify-fragaddict');
 const JOURNEYS_PATH = path.join(SKILL_DIR, 'features', 'journeys.json');
-const SCREENSHOT_PORT = 3101;
+const parsedScreenshotPort = Number(process.env.VERIFY_SCREENSHOT_PORT || 3101);
+if (
+  !Number.isInteger(parsedScreenshotPort) ||
+  parsedScreenshotPort < 1024 ||
+  parsedScreenshotPort > 65535
+) {
+  throw new Error(
+    `Invalid VERIFY_SCREENSHOT_PORT "${process.env.VERIFY_SCREENSHOT_PORT}". Expected an integer between 1024 and 65535.`,
+  );
+}
+const SCREENSHOT_PORT = parsedScreenshotPort;
 const SCREENSHOT_BASE_URL = `http://127.0.0.1:${SCREENSHOT_PORT}`;
 
 const VIEWPORTS = [
