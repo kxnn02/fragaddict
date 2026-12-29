@@ -1,16 +1,28 @@
 ## Summary
 
-<!-- Keep brief. Use canonical terms from GLOSSARY.md. Include a small flow/tree if helpful. -->
+<!-- Use canonical terms from GLOSSARY.md. Skip preambles; show the smallest high-signal visual (file tree, component/call tree, diff sketch, or Mermaid diagram). -->
+
+```text
+<!-- file tree / call tree / diff sketch -->
+```
 
 Closes #
 
 ## Evidence
 
+<!-- S-tier: mobile (390x844) & desktop (1440x900) proof screenshots. A-tier: exact Before/After test, verify, and cold review output. -->
+
+- **Before:** <!-- failing test / missing check / prior screenshot -->
+- **After:** <!-- passing test / `npm run verify` / updated screenshot -->
 - **Checks:** `npm run typecheck`, `npm run lint`, `npm run test:unit`, `npm run build`
-- **Verify harness:** `npm run verify` (or `--journey <id>`) — status + key proof screenshots (mobile `390x844` & desktop `1440x900`)
-- **Cold review:** Standards + Spec review run (`$code-review` / independent reviewer) — findings resolved
+- **Cold Review:** `$code-review` (Standards + Spec) — findings resolved
 
 ## Merge Danger
 
-- **Door:** Two-way / One-way *(note any DB migration or public contract change)*
-- **Blast Radius:** Low / Medium / High
+**Door:** Two-way <!-- One-way (DB migration / irreversible contract) or Two-way (cheap to revert) -->
+
+<!-- Brief rollback note if needed. -->
+
+**Blast Radius:** Low <!-- One word: Low | Medium | High -->
+
+<!-- Potential ramifications: layout shift, auth/privacy boundary, mobile responsiveness, CI/DB impact, etc. -->
