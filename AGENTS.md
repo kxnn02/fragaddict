@@ -19,24 +19,34 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 ## Repository Map
 
 - `src/config/brand.ts` — Centralized brand name/tagline (`BRAND`), single edit point for renaming (`#29`).
-- `src/domain/catalog.ts` — Canonical enums (`CONCENTRATIONS`, `PRICE_TIERS`, `HOUSE_ORIGIN_TIERS`, `WEAR_CONTEXTS`, `CATALOG_STATUSES`, `IMAGE_FRAMINGS`), accord colors, `DISCOVER_FEATURED_ORDER`, and `inferWearContextsFromProfile()`.
-- `src/domain/auth.ts` — Handle validation, reserved slugs, callback URL sanitization, `buildOnboardingRedirectHref()`, `resolveOnboardingRedirectTarget()`, and `isTestAuthSeamEnabled()`.
-- `src/domain/shelf.ts` — Canonical Shelf enums, `PublicShelfEntry` / `OwnerShelfEntry` / `ViewerShelfEntryBadge` / `OwnerShelfEntryDetail` DTOs, `toViewerShelfAuthState()`, `ShelfEntryUpsertSchema`, and deterministic breakdown/OG helpers.
+- `src/domain/catalog.ts` — Canonical catalog enums, accord colors, `DISCOVER_FEATURED_ORDER`, and `inferWearContextsFromProfile()`.
+- `src/domain/catalog-search.ts` — Typo-tolerant search normalization, alias matching, and filter parsers.
+- `src/domain/auth.ts` — Handle validation, reserved slugs, callback URL sanitization, onboarding redirect builders, and `isTestAuthSeamEnabled()`.
+- `src/domain/shelf.ts` — Shelf enums, `PublicShelfEntry` / `OwnerShelfEntry` / `ViewerShelfEntryBadge` / `OwnerShelfEntryDetail` DTOs, `ShelfEntryUpsertSchema`, and breakdown/OG helpers.
+- `src/lib/auth.ts` — Better Auth server configuration (`Google` + `Email`).
 - `src/lib/session.ts` — Server auth/session helpers (`getCurrentSession()`, `getCurrentCollector()`, `getViewerContext()`, `getSessionFromHeaders()`).
-- `src/lib/shelf-api.ts` — Shared Shelf API route helpers (`PRIVATE_SHELF_HEADERS`, `FragranceIdSchema`, `requireAuthenticatedCollector()`, `parseFragranceIdParam()`, `revalidateCollectorShelfPaths()`).
+- `src/lib/shelf-api.ts` — Shared Shelf API route helpers (`PRIVATE_SHELF_HEADERS`, `FragranceIdSchema`, auth/param guards, path revalidation).
+- `src/lib/og/shelf-og-card.tsx` — Dynamic `1200x630` Shelf Open Graph share card renderer (`next/og`).
 - `src/db/index.ts` — `createDb()`, `getDb()`, `closeDb()` (`pg` Pool + Drizzle ORM).
-- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`).
-- `src/db/queries/catalog.ts` — `publishedFragrancesWhere()` and `getDiscoverCatalog()`.
+- `src/db/schema.ts` — Drizzle Postgres tables (`houses`, `fragrances`, `inspired_by_links`, `similarity_votes`, `collectors`, `shelf_entries`, auth tables).
+- `src/db/queries/catalog.ts` — `publishedFragrancesWhere()`, Discover catalog, typo-tolerant search/autocomplete, and Fragrance/House detail queries.
+- `src/db/queries/collectors.ts` — Collector lookup, handle availability, and onboarding mutations.
+- `src/db/queries/shelf.ts` — Public shelf/directory queries (omitting `privateNote`) and owner-authenticated Shelf Entry CRUD.
 - `src/db/seed.ts` — Idempotent CLI + exported `seedCatalog(db)` loader reading `data/prototype-seed.json`.
-- `src/app/` — Next.js App Router routes (`/` Discover, `/recs`, `/copilot`, `/shelf`, `manifest.ts`, `globals.css`).
-- `src/components/shell/` — `AppShell` (RSC) + `NavLinks` (client island using `@phosphor-icons/react`).
+- `src/app/` — Next.js App Router routes (`/` Discover, `/catalog`, `/fragrances/[slug]`, `/houses/[slug]`, `/@[handle]` via `/collectors/[handle]` + OG card, `/shelf`, `/login`, `/onboarding`, `/recs`, `/copilot`, `/api/*`).
+- `src/components/shell/` — `AppShell`, `NavLinks`, and `CollectorNavActions`.
 - `src/components/ui/` — Owned primitives (`ResponsiveSheet` over Base UI `Drawer`/`Dialog`, `ToastProvider` over Base UI `Toast`).
-- `src/components/discover/` — `DiscoverControls` (client island using `@base-ui/react` `Select`/`Toggle`) + `CatalogSpecimenCard` (RSC).
-- `src/components/shelf/` — `LazyShelfEntrySheet` (shared `next/dynamic` loader + `resolveViewerAuthRedirect()`), `ShelfEntrySheet`, `CatalogShelfQuickAdd`, `FragranceShelfAction`, and `CollectorShelfClient`.
+- `src/components/auth/` — `LoginClient` and `OnboardingClient`.
+- `src/components/catalog/` — `CatalogControls` and `CatalogSearchAutocomplete`.
+- `src/components/detail/` — `FragranceHeroVisual`, `InspiredByCard`, and `ReferenceLinksBox`.
+- `src/components/discover/` — `DiscoverControls`, `CatalogSpecimenCard`, and `SpecimenPlinth`.
+- `src/components/shelf/` — `LazyShelfEntrySheet`, `ShelfEntrySheet`, `CatalogShelfQuickAdd`, `FragranceShelfAction`, `CollectorShelfClient`, `OwnedShelfBreakdown`, and `ShelfArtifact`.
 - `public/bottles/` — 12 valid non-zero, non-watermarked bottle images (excludes 0-byte `creed-aventus.jpg` and watermarked `rasasi-hawas-for-him.jpg`).
 - `public/icons/` — Gallery Monochrome PWA SVG/PNG icons.
-- `tests/unit/` — Vitest pure domain tests.
+- `tests/unit/` — Vitest pure domain & architectural contract tests (`architecture-contracts.test.ts`).
 - `tests/e2e/` — Playwright E2E suite + `global-setup.ts` seeding `TEST_DATABASE_URL`.
+- `.husky/pre-commit` — Local commit brake (`lint-staged` ESLint + `typecheck` + `test:unit`).
+- `.github/workflows/ci.yml` — PR/push CI (`checks` + serialized Neon `test` `e2e-verify` with proof screenshot artifacts).
 - `.agents/skills/verify-fragaddict/` — Project-local `pstack` verification skill (`SKILL.md`, `features/`, `scripts/verify.mjs`).
 - `prototype/` — Read-only visual parity reference (`styles.css`, `app.js`, `index.html`). Excluded from TS/ESLint.
 
@@ -44,12 +54,12 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run lint` — `eslint .`
-- `npm run test:unit` — `vitest run`
+- `npm run test:unit` — `vitest run` (includes architectural contract tests)
 - `npm run build` — `next build`
 - `npm run db:push` — `drizzle-kit push` (reads `DATABASE_URL` from `.env.local` or env override)
 - `npm run db:seed` — `tsx src/db/seed.ts` (idempotent starter seed)
-- `npm run test:e2e` — `playwright test` (boots production server on `:3100` against `TEST_DATABASE_URL`)
-- `npm run verify` — Full `verify-fragaddict` harness (typecheck, lint, unit, build, `db:push` on `test`, Playwright E2E, mobile/desktop proof screenshots, `summary.json`; supports `--journey <id>`, `--skip-build`)
+- `npm run test:e2e` — `playwright test` (boots prod server on `PLAYWRIGHT_PORT`, default `:3100`, against `TEST_DATABASE_URL`)
+- `npm run verify` — Full `verify-fragaddict` harness (typecheck, lint, unit, build, `db:push` on `test`, Playwright E2E, mobile/desktop proof screenshots on `VERIFY_SCREENSHOT_PORT`, default `:3101`, `summary.json`; supports `--journey <id>`, `--skip-build`, `--out <dir>`)
 
 ## Database (Neon Postgres)
 
@@ -68,3 +78,4 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 7. **`ResponsiveSheet` & icon discipline (`#21+`, `ADR-0006`):** Never unmount or change React `key` on `ResponsiveSheet` on close; keep mobile inputs `>= 16px`; use `contextLabel` strictly for domain labels (never marketing eyebrows); use `@phosphor-icons/react` `weight="light"` default / `"fill"` active (never `weight="bold"`).
 8. **Prop-to-state sync & fail-closed edit forms (`#21+`):** Sync client state initialized from filtered server props when props change; keep Save disabled (with Retry) if an on-demand owner note/field fetch fails; preserve omitted (`undefined`) optional fields on server upsert so stale callers cannot wipe data.
 9. **Auth return-to-context preservation (`#20+`):** Forward `next` through `/login?next=...` → `/shelf?next=...` → `/onboarding?next=...` via `buildLoginRedirectHref()`, `buildOnboardingRedirectHref()`, and `resolveOnboardingRedirectTarget()`.
+10. **Harness, review & parallel-worktree discipline:** Run cold review (`$code-review` or independent model) before opening a PR; cap automated fix loops at 2 tries before escalating; serialize `npm run verify` against the shared Neon `test` branch (or use distinct `PLAYWRIGHT_PORT` / `VERIFY_SCREENSHOT_PORT` with an ephemeral Neon branch); run `$retro` + `$deslop` every ~4–5 PRs and codify repeated mistakes into `tests/unit/architecture-contracts.test.ts`.

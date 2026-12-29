@@ -12,7 +12,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "verify": "node .agents/skills/verify-fragaddict/scripts/verify.mjs"
+    "verify": "node .agents/skills/verify-fragaddict/scripts/verify.mjs",
+    "prepare": "husky"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -36,6 +37,8 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",

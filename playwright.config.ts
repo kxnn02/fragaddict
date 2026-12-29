@@ -15,7 +15,12 @@ if (devDatabaseUrl && testDatabaseUrl === devDatabaseUrl) {
   throw new Error('TEST_DATABASE_URL must point to an isolated test branch, not DATABASE_URL.');
 }
 
-const PORT = 3100;
+const parsedPort = Number(process.env.PLAYWRIGHT_PORT || 3100);
+if (!Number.isInteger(parsedPort) || parsedPort < 1024 || parsedPort > 65535) {
+  throw new Error(`Invalid PLAYWRIGHT_PORT "${process.env.PLAYWRIGHT_PORT}". Expected an integer between 1024 and 65535.`);
+}
+
+const PORT = parsedPort;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
