@@ -198,6 +198,25 @@
           "fullPage": true
         }
       ]
+    },
+    {
+      "id": "copilot-personal",
+      "title": "AI Copilot Personal Tools: Shelf Audit & What to Wear Today",
+      "ticket": "#27",
+      "doc": "features/copilot-personal.md",
+      "spec": "tests/e2e/copilot-personal.spec.ts",
+      "captures": [
+        {
+          "name": "copilot-audit-landing",
+          "path": "/copilot?tool=shelf-audit",
+          "fullPage": false
+        },
+        {
+          "name": "copilot-wear-landing",
+          "path": "/copilot?tool=what-to-wear",
+          "fullPage": false
+        }
+      ]
     }
   ]
 }

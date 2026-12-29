@@ -16,7 +16,4 @@ Every row maps to a runnable journey entry in [`journeys.json`](./journeys.json)
 | `admin-moderation` | `/admin`, `/api/admin/*` | `#24` | [`admin-moderation.md`](./admin-moderation.md) | `tests/e2e/admin-moderation.spec.ts` | `admin-moderation-queue`, `admin-moderation-reports` |
 | `rec-requests` | `/recs`, `/recs/[id]`, `/api/recs/*` | `#25` | [`rec-requests.md`](./rec-requests.md) | `tests/e2e/rec-requests.spec.ts` | `rec-requests-feed`, `rec-requests-filtered`, `rec-requests-detail-seeded`, `rec-requests-post-sheet`, `rec-requests-thread-live` |
 | `copilot-retrieval` | `/copilot`, `/api/copilot/vibe-dupe` | `#26` | [`copilot-retrieval.md`](./copilot-retrieval.md) | `tests/e2e/copilot-retrieval.spec.ts` | `copilot-landing`, `copilot-vibe-dupe-results` |
-
-## Upcoming Slices (Append Here)
-
-- `#27` — `copilot-personal` (`Shelf Audit` + `What to Wear Today` + private-note guard)
+| `copilot-personal` | `/copilot?tool=shelf-audit`, `/copilot?tool=what-to-wear`, `/api/copilot/shelf-audit`, `/api/copilot/what-to-wear` | `#27` | [`copilot-personal.md`](./copilot-personal.md) | `tests/e2e/copilot-personal.spec.ts` | `copilot-shelf-audit`, `copilot-what-to-wear` |

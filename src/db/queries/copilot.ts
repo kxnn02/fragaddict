@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { getDb, type AppDatabase } from '@/db';
 import {
   publishedFragrancesWhere,
@@ -7,12 +7,14 @@ import {
   type DiscoverSpecimen,
 } from '@/db/queries/catalog';
 import {
+  copilotShelfAuditCache,
   copilotUsageEvents,
   fragranceEmbeddings,
   fragrances,
   houses,
   inspiredByLinks,
   reviews,
+  shelfEntries,
 } from '@/db/schema';
 import {
   inferWearContextsFromProfile,
@@ -24,6 +26,7 @@ import {
 import {
   COPILOT_DAILY_QUOTA_LIMIT,
   COPILOT_RRF_K,
+  buildCanonicalOwnedShelfKey,
   buildFragranceSearchDocument,
   buildQuotaSnapshot,
   computeRrfScore,
@@ -36,8 +39,10 @@ import {
   type CopilotTool,
   type CopilotUsageStatus,
   type HybridRetrievalMetrics,
+  type ShelfAuditCachedPayload,
 } from '@/domain/copilot';
 import { computeReviewAggregates } from '@/domain/reviews';
+import type { OwnedShelfBreakdown, PublicShelfEntry } from '@/domain/shelf';
 import {
   embedCopilotText,
   type CopilotRetrievedCandidate,
@@ -647,4 +652,305 @@ export async function updateCopilotUsageEventStatus(
     .update(copilotUsageEvents)
     .set({ status })
     .where(eq(copilotUsageEvents.id, eventId));
+}
+
+/**
+ * Loads the signed-in Collector's Owned published Shelf Entries for Copilot
+ * personal tools (#27). Strictly omits private shelf notes (Contract #4, ADR-0005).
+ */
+export async function getCollectorOwnedShelfForCopilot(
+  collectorId: string,
+  targetDb: AppDatabase = getDb(),
+): Promise<PublicShelfEntry[]> {
+  const rows = await targetDb
+    .select({
+      id: shelfEntries.id,
+      status: shelfEntries.status,
+      bottleFormat: shelfEntries.bottleFormat,
+      personalRating: shelfEntries.personalRating,
+      displayOrder: shelfEntries.displayOrder,
+      isSignatureTray: shelfEntries.isSignatureTray,
+      fragranceId: fragrances.id,
+      fragranceSlug: fragrances.slug,
+      fragranceName: fragrances.name,
+      fragranceConcentration: fragrances.concentration,
+      fragranceLaunchYear: fragrances.launchYear,
+      fragrancePriceTier: fragrances.priceTier,
+      fragranceAccords: fragrances.accords,
+      fragranceNotes: fragrances.notes,
+      fragranceDescription: fragrances.description,
+      fragranceImageUrl: fragrances.imageUrl,
+      fragranceImageFraming: fragrances.imageFraming,
+      fragranceImageWidePad: fragrances.imageWidePad,
+      fragranceImageSoftBg: fragrances.imageSoftBg,
+      houseId: houses.id,
+      houseSlug: houses.slug,
+      houseName: houses.name,
+      houseOriginTier: houses.originTier,
+    })
+    .from(shelfEntries)
+    .innerJoin(fragrances, eq(shelfEntries.fragranceId, fragrances.id))
+    .innerJoin(houses, eq(fragrances.houseId, houses.id))
+    .where(
+      and(
+        eq(shelfEntries.collectorId, collectorId),
+        eq(shelfEntries.status, 'Owned'),
+        publishedFragrancesWhere(),
+        publishedHousesWhere(),
+      ),
+    )
+    .orderBy(asc(shelfEntries.displayOrder), asc(fragrances.name));
+
+  return rows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    bottleFormat: row.bottleFormat,
+    personalRating: row.personalRating,
+    displayOrder: row.displayOrder,
+    isSignatureTray: row.isSignatureTray,
+    pairedShelfSlugs: [],
+    fragrance: {
+      id: row.fragranceId,
+      slug: row.fragranceSlug,
+      name: row.fragranceName,
+      concentration: row.fragranceConcentration,
+      launchYear: row.fragranceLaunchYear,
+      priceTier: row.fragrancePriceTier,
+      accords: row.fragranceAccords,
+      notes: row.fragranceNotes,
+      description: row.fragranceDescription,
+      imageUrl: row.fragranceImageUrl,
+      imageFraming: row.fragranceImageFraming,
+      imageWidePad: row.fragranceImageWidePad,
+      imageSoftBg: row.fragranceImageSoftBg,
+      inferredWearContexts: inferWearContextsFromProfile(
+        row.fragranceAccords,
+        row.fragranceConcentration,
+      ),
+      house: {
+        id: row.houseId,
+        slug: row.houseSlug,
+        name: row.houseName,
+        originTier: row.houseOriginTier,
+      },
+    },
+  }));
+}
+
+export function computeOwnedShelfHash(
+  ownedEntries: readonly PublicShelfEntry[],
+): string {
+  const canonicalKey = buildCanonicalOwnedShelfKey(
+    ownedEntries.map((entry) => ({
+      fragranceId: entry.fragrance.id,
+      bottleFormat: entry.bottleFormat,
+      personalRating: entry.personalRating,
+    })),
+  );
+  return crypto.createHash('sha256').update(canonicalKey, 'utf8').digest('hex');
+}
+
+export async function getCachedShelfAudit(
+  collectorId: string,
+  shelfHash: string,
+  targetDb: AppDatabase = getDb(),
+): Promise<ShelfAuditCachedPayload | null> {
+  const [row] = await targetDb
+    .select({ payload: copilotShelfAuditCache.payload })
+    .from(copilotShelfAuditCache)
+    .where(
+      and(
+        eq(copilotShelfAuditCache.collectorId, collectorId),
+        eq(copilotShelfAuditCache.shelfHash, shelfHash),
+      ),
+    )
+    .limit(1);
+
+  return row?.payload ?? null;
+}
+
+export async function saveCachedShelfAudit(
+  collectorId: string,
+  shelfHash: string,
+  payload: ShelfAuditCachedPayload,
+  targetDb: AppDatabase = getDb(),
+): Promise<void> {
+  await targetDb
+    .insert(copilotShelfAuditCache)
+    .values({
+      collectorId,
+      shelfHash,
+      payload,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [
+        copilotShelfAuditCache.collectorId,
+        copilotShelfAuditCache.shelfHash,
+      ],
+      set: {
+        payload,
+        updatedAt: new Date(),
+      },
+    });
+}
+
+export async function hydratePublishedSpecimensByIds(
+  fragranceIds: readonly string[],
+  targetDb: AppDatabase = getDb(),
+): Promise<Map<string, DiscoverSpecimen>> {
+  if (fragranceIds.length === 0) {
+    return new Map();
+  }
+
+  const hydrated = await loadPublishedFragranceAggregates(targetDb, fragranceIds);
+  const byId = new Map<string, DiscoverSpecimen>();
+
+  for (const row of hydrated.fragRows) {
+    const inspiredTargets = hydrated.inspiredTargetByFragId.get(row.id) ?? [];
+    const dupes = hydrated.dupeNamesByFragId.get(row.id) ?? [];
+    byId.set(row.id, {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      concentration: row.concentration,
+      priceTier: row.priceTier,
+      accords: row.accords,
+      notes: row.notes,
+      imageUrl: row.imageUrl,
+      imageFraming: row.imageFraming,
+      imageWidePad: row.imageWidePad,
+      imageSoftBg: row.imageSoftBg,
+      needsSpotCheck: row.needsSpotCheck,
+      house: {
+        id: row.houseId,
+        slug: row.houseSlug,
+        name: row.houseName,
+        originTier: row.houseOriginTier,
+      },
+      inspiredTargetName: inspiredTargets[0] ?? null,
+      dupeCount: dupes.length,
+      inferredWearContexts: inferWearContextsFromProfile(
+        row.accords,
+        row.concentration,
+      ),
+    });
+  }
+
+  return byId;
+}
+
+/**
+ * Finds verified non-owned published catalog candidates that address the Collector's
+ * deterministic Philippine Wear Context / olfactory gaps for Shelf Audit (#27).
+ */
+export async function findShelfAuditGapCandidates(
+  ownedEntries: readonly PublicShelfEntry[],
+  breakdown: OwnedShelfBreakdown,
+  targetDb: AppDatabase = getDb(),
+): Promise<{
+  candidates: CopilotRetrievedCandidate[];
+  totalPublishedIndexed: number;
+}> {
+  const ownedIds = new Set(ownedEntries.map((entry) => entry.fragrance.id));
+  const targetContexts =
+    breakdown.wearContextGaps.length > 0
+      ? breakdown.wearContextGaps
+      : breakdown.lightestWearContext
+        ? [breakdown.lightestWearContext]
+        : ['Commute / Heat', 'Aircon / Office'];
+
+  const gapPrompt = `Philippine fragrance for ${targetContexts.join(', ')} complementing ${breakdown.dominantAccords
+    .slice(0, 2)
+    .map((a) => a.accord)
+    .join(', ')}`;
+
+  const searchResult = await hybridSearchPublishedFragrances(
+    {
+      prompt: gapPrompt,
+      mode: 'vibe',
+      limit: 10,
+    },
+    targetDb,
+  );
+
+  const nonOwned = searchResult.candidates.filter(
+    (candidate) => !ownedIds.has(candidate.fragrance.id),
+  );
+
+  if (nonOwned.length >= 3) {
+    return {
+      candidates: nonOwned.slice(0, 6),
+      totalPublishedIndexed: searchResult.totalPublishedIndexed,
+    };
+  }
+
+  // Fallback: include additional non-owned published fragrances if the collector already owns most top hits
+  const allPublished = await loadPublishedFragranceAggregates(targetDb);
+  const existingIds = new Set(nonOwned.map((c) => c.fragrance.id));
+  const combined = [...nonOwned];
+
+  for (const row of allPublished.fragRows) {
+    if (ownedIds.has(row.id) || existingIds.has(row.id)) continue;
+    const inferredWearContexts = inferWearContextsFromProfile(
+      row.accords,
+      row.concentration,
+    );
+    const reviewSummary = allPublished.reviewSignalByFragId.get(row.id) ?? {
+      reviewCount: 0,
+      avgRating: null,
+      topWearContexts: [],
+      topLongevity: null,
+      topProjection: null,
+      commentaryExcerpts: [],
+    };
+    const inspiredTargets = allPublished.inspiredTargetByFragId.get(row.id) ?? [];
+    const dupes = allPublished.dupeNamesByFragId.get(row.id) ?? [];
+
+    combined.push({
+      fragrance: {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        concentration: row.concentration,
+        priceTier: row.priceTier,
+        accords: row.accords,
+        notes: row.notes,
+        imageUrl: row.imageUrl,
+        imageFraming: row.imageFraming,
+        imageWidePad: row.imageWidePad,
+        imageSoftBg: row.imageSoftBg,
+        needsSpotCheck: row.needsSpotCheck,
+        house: {
+          id: row.houseId,
+          slug: row.houseSlug,
+          name: row.houseName,
+          originTier: row.houseOriginTier,
+        },
+        inspiredTargetName: inspiredTargets[0] ?? null,
+        dupeCount: dupes.length,
+        inferredWearContexts,
+      },
+      description: row.description,
+      reviewCount: reviewSummary.reviewCount,
+      avgRating: reviewSummary.avgRating,
+      topWearContexts: reviewSummary.topWearContexts,
+      topLongevity: reviewSummary.topLongevity,
+      topProjection: reviewSummary.topProjection,
+      commentaryExcerpts: reviewSummary.commentaryExcerpts,
+      metrics: {
+        vectorSimilarity: 0,
+        vectorRank: null,
+        ftsScore: 0,
+        ftsRank: null,
+        rrfScore: 0,
+      },
+    });
+    if (combined.length >= 6) break;
+  }
+
+  return {
+    candidates: combined.slice(0, 6),
+    totalPublishedIndexed: searchResult.totalPublishedIndexed,
+  };
 }
