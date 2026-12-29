@@ -10,9 +10,14 @@ import { authClient } from '@/lib/auth-client';
 type CollectorNavActionsProps = {
   signedIn: boolean;
   handle: string | null;
+  isAdmin?: boolean;
 };
 
-export function CollectorNavActions({ signedIn, handle }: CollectorNavActionsProps) {
+export function CollectorNavActions({
+  signedIn,
+  handle,
+  isAdmin = false,
+}: CollectorNavActionsProps) {
   const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -38,6 +43,16 @@ export function CollectorNavActions({ signedIn, handle }: CollectorNavActionsPro
 
   return (
     <div className="header-collector-actions">
+      {isAdmin ? (
+        <Link
+          href="/admin"
+          className="header-shelf-link"
+          prefetch={false}
+        >
+          Admin
+        </Link>
+      ) : null}
+
       {handle ? (
         <Link
           href={`/${formatCollectorHandle(handle)}`}
