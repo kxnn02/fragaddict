@@ -208,6 +208,30 @@ export function buildPostAuthRedirectTarget(rawNext?: string | null): string {
   return `/shelf?next=${encodeURIComponent(safeNext)}`;
 }
 
+export function buildOnboardingRedirectHref(rawNext?: string | null): string {
+  const safeNext = sanitizeCallbackUrl(rawNext, '/shelf');
+  const pathname = safeNext.split('?')[0].split('#')[0];
+
+  if (pathname === '/shelf' || pathname === '/onboarding') {
+    return '/onboarding';
+  }
+  return `/onboarding?next=${encodeURIComponent(safeNext)}`;
+}
+
+export function resolveOnboardingRedirectTarget(
+  handle: string,
+  rawNext?: string | null,
+): string {
+  const ownShelf = `/${formatCollectorHandle(handle)}`;
+  const safeNext = sanitizeCallbackUrl(rawNext, ownShelf);
+  const pathname = safeNext.split('?')[0].split('#')[0];
+
+  if (pathname === '/shelf' || pathname === '/onboarding') {
+    return ownShelf;
+  }
+  return safeNext;
+}
+
 export function mapAuthErrorMessage(rawError?: string | null): string | null {
   if (!rawError) return null;
   const code = rawError.trim().toLowerCase();
@@ -270,6 +294,7 @@ export const OnboardingPayloadSchema = z.object({
     .array(z.string().uuid())
     .max(20, 'You can pick up to 20 starter Fragrances during onboarding.')
     .default([]),
+  next: z.string().max(500).optional().nullable(),
 });
 
 export type OnboardingPayload = z.infer<typeof OnboardingPayloadSchema>;

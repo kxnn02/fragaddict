@@ -11,6 +11,7 @@ import { formatCollectorHandle, normalizeCollectorHandle } from '@/domain/shelf'
 type OnboardingClientProps = {
   initialDisplayName: string;
   catalog: DiscoverSpecimen[];
+  nextPath?: string;
 };
 
 type OnboardingOriginFilter = 'All' | HouseOriginTier | 'Global';
@@ -39,6 +40,7 @@ const GLOBAL_TIERS: ReadonlySet<HouseOriginTier> = new Set<HouseOriginTier>([
 export function OnboardingClient({
   initialDisplayName,
   catalog,
+  nextPath = '/shelf',
 }: OnboardingClientProps) {
   const [handleInput, setHandleInput] = useState('');
   const [handleStatus, setHandleStatus] = useState<HandleStatus>({ kind: 'idle' });
@@ -214,6 +216,7 @@ export function OnboardingClient({
           displayName: trimmedName,
           location: location.trim() || null,
           starterFragranceIds: selectedIds,
+          next: nextPath,
         }),
       });
 

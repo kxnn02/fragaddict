@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { OnboardingClient } from '@/components/auth/OnboardingClient';
 import { getDiscoverCatalog } from '@/db/queries/catalog';
-import { formatCollectorHandle } from '@/domain/shelf';
+import {
+  buildOnboardingRedirectHref,
+  resolveOnboardingRedirectTarget,
+  sanitizeCallbackUrl,
+} from '@/domain/auth';
 import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -14,15 +18,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function OnboardingPage() {
-  const viewer = await getViewerContext();
+type OnboardingPageProps = {
+  searchParams: Promise<{
+    next?: string | string[];
+  }>;
+};
+
+export default async function OnboardingPage({ searchParams }: OnboardingPageProps) {
+  const [params, viewer] = await Promise.all([searchParams, getViewerContext()]);
+  const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
+  const onboardingPath = buildOnboardingRedirectHref(rawNext);
+  const nextPath = sanitizeCallbackUrl(rawNext, '/shelf');
 
   if (!viewer.session) {
-    redirect('/login?next=/onboarding');
+    redirect(`/login?next=${encodeURIComponent(onboardingPath)}`);
   }
 
   if (viewer.collector) {
-    redirect(`/${formatCollectorHandle(viewer.collector.handle)}`);
+    redirect(resolveOnboardingRedirectTarget(viewer.collector.handle, rawNext));
   }
 
   // Cross-ticket contract #1: `getDiscoverCatalog()` filters with `publishedFragrancesWhere()`.
@@ -32,6 +45,7 @@ export default async function OnboardingPage() {
     <OnboardingClient
       initialDisplayName={viewer.session.user.name}
       catalog={items}
+      nextPath={nextPath}
     />
   );
 }

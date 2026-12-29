@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowRight, MapPin } from '@phosphor-icons/react/ssr';
 import { listPublicCollectorsDirectory } from '@/db/queries/shelf';
-import { sanitizeCallbackUrl } from '@/domain/auth';
+import {
+  buildOnboardingRedirectHref,
+  sanitizeCallbackUrl,
+} from '@/domain/auth';
 import { formatCollectorHandle } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
 
@@ -18,14 +21,14 @@ export default async function ShelfPage({ searchParams }: ShelfPageProps) {
   const [params, viewer] = await Promise.all([searchParams, getViewerContext()]);
 
   if (viewer.session) {
+    const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
     if (viewer.collector) {
       const ownShelf = `/${formatCollectorHandle(viewer.collector.handle)}`;
-      const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
       const safeNext = sanitizeCallbackUrl(rawNext, ownShelf);
       const safePathname = safeNext.split('?')[0].split('#')[0];
       redirect(safePathname === '/shelf' ? ownShelf : safeNext);
     }
-    redirect('/onboarding');
+    redirect(buildOnboardingRedirectHref(rawNext));
   }
 
   const collectors = await listPublicCollectorsDirectory();

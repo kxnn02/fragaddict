@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LoginClient } from '@/components/auth/LoginClient';
 import { BRAND } from '@/config/brand';
-import { mapAuthErrorMessage, sanitizeCallbackUrl } from '@/domain/auth';
+import {
+  buildOnboardingRedirectHref,
+  mapAuthErrorMessage,
+  sanitizeCallbackUrl,
+} from '@/domain/auth';
 import { formatCollectorHandle } from '@/domain/shelf';
 import { getAuthProviderFlags } from '@/lib/auth';
 import { getViewerContext } from '@/lib/session';
@@ -40,7 +44,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       const safePathname = safeNext.split('?')[0].split('#')[0];
       redirect(safePathname === '/shelf' ? ownShelf : safeNext);
     }
-    redirect('/onboarding');
+    redirect(buildOnboardingRedirectHref(rawNext));
   }
 
   const initialTab =

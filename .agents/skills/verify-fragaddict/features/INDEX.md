@@ -10,10 +10,10 @@ Every row maps to a runnable journey entry in [`journeys.json`](./journeys.json)
 | `collector-shelf` | `/@[handle]`, `/shelf` | `#18` | [`collector-shelf.md`](./collector-shelf.md) | `tests/e2e/collector-shelf.spec.ts` | `collector-shelf-wall`, `collector-shelf-wall-night`, `collector-shelf-tray`, `collector-shelf-spotlight` |
 | `shelf-og-card` | `/@[handle]`, `/@[handle]/opengraph-image`, `/collectors/[handle]/opengraph-image` | `#19` | [`shelf-og-card.md`](./shelf-og-card.md) | `tests/e2e/shelf-og-card.spec.ts` | `shelf-og-mikoscent`, `shelf-og-jelo`, `og-<handle>-1200x630.png` |
 | `auth-onboarding` | `/login`, `/onboarding`, `/shelf`, `/@[handle]` | `#20` | [`auth-onboarding.md`](./auth-onboarding.md) | `tests/e2e/auth-onboarding.spec.ts` | `auth-login`, `auth-login-register`, `auth-shelf-signed-out`, `auth-onboarding-form` |
+| `shelf-writes` | `/fragrances/[slug]`, `/catalog`, `/`, `/houses/[slug]`, `/@[handle]` | `#21` | [`shelf-writes.md`](./shelf-writes.md) | `tests/e2e/shelf-writes.spec.ts` | `shelf-writes-fragrance-cta`, `shelf-writes-catalog-quick-add`, `shelf-writes-sheet`, `shelf-writes-owner-spotlight` |
 
 ## Upcoming Slices (Append Here)
 
-- `#21` — `shelf-writes` (`ResponsiveSheet` + private note isolation)
 - `#22` — `reviews-signals` (editable tropical Reviews, Ownership Badges, voting, reporting)
 - `#23` — `catalog-submission` (instant `Pending` submission + R2 stub)
 - `#24` — `admin-moderation` (`/admin` approve/merge/hide)

@@ -83,7 +83,7 @@ function FilterSelect({ ariaLabel, value, options, onChange }: FilterSelectProps
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Positioner sideOffset={4} align="start">
+        <Select.Positioner className="facet-select-positioner" sideOffset={4} align="start">
           <Select.Popup className="facet-select-popup">
             <Select.List>
               {options.map((opt) => (

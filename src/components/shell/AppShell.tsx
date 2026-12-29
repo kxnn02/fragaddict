@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CollectorNavActions } from '@/components/shell/CollectorNavActions';
 import { DesktopNavLinks, MobileNavLinks } from '@/components/shell/NavLinks';
+import { AppToastProvider } from '@/components/ui/ToastProvider';
 import { BRAND } from '@/config/brand';
 import { getViewerContext } from '@/lib/session';
 
@@ -12,28 +13,30 @@ export async function AppShell({ children }: AppShellProps) {
   const { session, collector } = await getViewerContext();
 
   return (
-    <div className="app-frame">
-      <header className="site-header">
-        <div className="header-inner">
-          <Link href="/" className="brand-link" aria-label={`${BRAND.name} Discover home`}>
-            <span className="brand-wordmark">{BRAND.name}</span>
-            <span className="brand-tag">{BRAND.regionLabel}</span>
-          </Link>
+    <AppToastProvider>
+      <div className="app-frame">
+        <header className="site-header">
+          <div className="header-inner">
+            <Link href="/" className="brand-link" aria-label={`${BRAND.name} Discover home`}>
+              <span className="brand-wordmark">{BRAND.name}</span>
+              <span className="brand-tag">{BRAND.regionLabel}</span>
+            </Link>
 
-          <DesktopNavLinks />
+            <DesktopNavLinks />
 
-          <CollectorNavActions
-            signedIn={Boolean(session)}
-            handle={collector?.handle ?? null}
-          />
-        </div>
-      </header>
+            <CollectorNavActions
+              signedIn={Boolean(session)}
+              handle={collector?.handle ?? null}
+            />
+          </div>
+        </header>
 
-      <main className="app-main" id="app-main" tabIndex={-1}>
-        {children}
-      </main>
+        <main className="app-main" id="app-main" tabIndex={-1}>
+          {children}
+        </main>
 
-      <MobileNavLinks />
-    </div>
+        <MobileNavLinks />
+      </div>
+    </AppToastProvider>
   );
 }

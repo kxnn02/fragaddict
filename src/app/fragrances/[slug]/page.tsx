@@ -6,7 +6,9 @@ import { CaretLeft } from '@phosphor-icons/react/ssr';
 import { FragranceHeroVisual } from '@/components/detail/FragranceHeroVisual';
 import { InspiredByCard } from '@/components/detail/InspiredByCard';
 import { ReferenceLinksBox } from '@/components/detail/ReferenceLinksBox';
+import { FragranceShelfAction } from '@/components/shelf/FragranceShelfAction';
 import { getFragranceDetailBySlug } from '@/db/queries/catalog';
+import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import {
   PRICE_TIER_BANDS,
   WEAR_CONTEXTS,
@@ -15,6 +17,8 @@ import {
   getAccordColor,
   truncateMetaDescription,
 } from '@/domain/catalog';
+import { toViewerShelfAuthState } from '@/domain/shelf';
+import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,11 +57,21 @@ export async function generateMetadata({ params }: FragrancePageProps): Promise<
 
 export default async function FragranceDetailPage({ params }: FragrancePageProps) {
   const { slug } = await params;
-  const fragrance = await loadFragrance(slug);
+  const [fragrance, viewer] = await Promise.all([
+    loadFragrance(slug),
+    getViewerContext(),
+  ]);
 
   if (!fragrance) {
     notFound();
   }
+
+  const viewerAuth = toViewerShelfAuthState(viewer);
+
+  const viewerBadges = viewer.collector
+    ? await getViewerShelfEntryBadges(viewer.collector.id, [fragrance.id])
+    : [];
+  const initialShelfEntry = viewerBadges[0] ?? null;
 
   const isTypographic = !fragrance.imageUrl || fragrance.imageFraming === 'typographic';
   const priceBand = PRICE_TIER_BANDS[fragrance.priceTier];
@@ -129,9 +143,16 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
             </div>
 
             <div className="detail-actions">
-              <Link href="/shelf" className="btn-primary">
-                Track on Your Shelf
-              </Link>
+              <FragranceShelfAction
+                fragrance={{
+                  id: fragrance.id,
+                  slug: fragrance.slug,
+                  name: fragrance.name,
+                  houseName: fragrance.house.name,
+                }}
+                viewerAuth={viewerAuth}
+                initialEntry={initialShelfEntry}
+              />
               <Link href={`/houses/${fragrance.house.slug}`} className="btn-secondary">
                 View House Lineup
               </Link>
