@@ -263,16 +263,14 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     }
   });
 
-  it('enforces @phosphor-icons/react weight discipline (no weight="bold" outside <=13px Check ticks, Contract #7)', () => {
+  it('forbids weight="bold" on all @phosphor-icons/react icons (Contract #7, F15)', () => {
     const srcFiles = walkFiles(path.join(REPO_ROOT, 'src'), TS_EXTS);
     const violations: string[] = [];
 
     for (const file of srcFiles) {
       const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
       lines.forEach((line, idx) => {
-        if (!line.includes('weight="bold"')) return;
-        const isMicroSelectCheck = /<Check\b[^>]*size=\{(?:10|11|12|13)\}[^>]*weight="bold"/.test(line);
-        if (!isMicroSelectCheck) {
+        if (line.includes('weight="bold"')) {
           violations.push(`${rel(file)}:${idx + 1}`);
         }
       });
@@ -280,7 +278,7 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
 
     expect(
       violations,
-      `AGENTS.md Contract #7 (ADR-0006): Use weight="light" (default) or weight="fill" (active) on Phosphor icons, never weight="bold". Violations: ${violations.join(', ')}`,
+      `AGENTS.md Contract #7 (ADR-0006, F15): Use weight="light" (default) or weight="fill" (active) on Phosphor icons, never weight="bold". Violations: ${violations.join(', ')}`,
     ).toEqual([]);
   });
 
@@ -387,5 +385,70 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     const headerIdx = appShellSource.indexOf('<header');
     expect(skipIdx, 'AppShell must render a skip link targeting #app-main').toBeGreaterThan(-1);
     expect(skipIdx).toBeLessThan(headerIdx);
+  });
+
+  it('enforces Night vitrine transparent cutouts, no /shelf eyebrow, sans Spotlight copy, and no side-tab borders (#53)', () => {
+    const globalsCss = stripComments(
+      fs.readFileSync(path.join(REPO_ROOT, 'src', 'app', 'globals.css'), 'utf8'),
+    );
+
+    const getRuleBody = (selectorPattern: string): string => {
+      const match = globalsCss.match(new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`));
+      expect(match, `Expected CSS rule matching ${selectorPattern}`).not.toBeNull();
+      return match![1];
+    };
+
+    // F2: Night vitrine bottles must use transparent background + warm rim backlight, never opaque white box
+    const nightBottleRule = getRuleBody(
+      "\\.wall-canvas\\[data-mood='night'\\]\\s+\\.wall-bottle-img",
+    );
+    expect(nightBottleRule).toMatch(/background:\s*transparent/);
+    expect(nightBottleRule).not.toMatch(/#f4f2ec/i);
+    expect(nightBottleRule).toMatch(/drop-shadow\(/);
+
+    // F2: All non-cover bottle assets in public/bottles/ must be transparent PNG/WebP cutouts
+    const bottlesDir = path.join(REPO_ROOT, 'public', 'bottles');
+    const bottleFiles = fs.readdirSync(bottlesDir);
+    const studioJpgs = bottleFiles.filter(
+      (name) => name.endsWith('.jpg') && name !== 'scent-therapy-woody-sage.jpg',
+    );
+    expect(
+      studioJpgs,
+      `Studio bottle assets must be transparent PNG/WebP cutouts (F2). Found JPGs: ${studioJpgs.join(', ')}`,
+    ).toEqual([]);
+    expect(bottleFiles.length).toBe(12);
+
+    // F15: Signed-out /shelf must not render a marketing eyebrow above "Your Shelf"
+    const shelfPageSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'app', 'shelf', 'page.tsx'),
+      'utf8',
+    );
+    expect(shelfPageSource).not.toContain('placeholder-label');
+
+    // F17: Spotlight public catalog description must use regular UI sans, not italic serif blockquote
+    const shelfClientSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'components', 'shelf', 'CollectorShelfClient.tsx'),
+      'utf8',
+    );
+    expect(shelfClientSource).not.toContain('<blockquote');
+    expect(shelfClientSource).not.toContain('c-quote-note');
+    const catalogDescRule = getRuleBody('\\.c-catalog-desc');
+    expect(catalogDescRule).toMatch(/font-family:\s*var\(--font-ui\)/);
+    expect(catalogDescRule).toMatch(/font-style:\s*normal/);
+    expect(catalogDescRule).not.toMatch(/border-left:/);
+
+    // F21: Already-bordered rounded alerts and private-note box must not add redundant border-left side-tabs
+    for (const selector of [
+      '\\.auth-alert',
+      '\\.handle-status\\.is-error',
+      '\\.rsheet-alert',
+      '\\.c-private-note',
+    ]) {
+      const ruleBody = getRuleBody(selector);
+      expect(
+        ruleBody,
+        `F21: ${selector} must not declare a redundant border-left side-tab.`,
+      ).not.toMatch(/border-left:/);
+    }
   });
 });

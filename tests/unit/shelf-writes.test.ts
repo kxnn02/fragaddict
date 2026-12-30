@@ -201,7 +201,7 @@ describe('Shelf Entry write validation & helpers (#21)', () => {
         accords: ['Sweet', 'Spicy', 'Vanilla'],
         notes: { top: ['Cinnamon'], heart: ['Dates'], base: ['Vanilla'] },
         description: 'Warm gourmand spice.',
-        imageUrl: '/bottles/lattafa-khamrah.jpg',
+        imageUrl: '/bottles/lattafa-khamrah.png',
         imageFraming: 'cutout',
         imageWidePad: false,
         imageSoftBg: false,

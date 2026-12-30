@@ -59,12 +59,23 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     });
     expect(seedRes.status()).toBe(200);
 
+    const ensureFiltersOpen = async () => {
+      const toggle = page.locator('[data-copilot-filters-toggle="true"]');
+      if (await toggle.isVisible()) {
+        const expanded = await toggle.getAttribute('aria-expanded');
+        if (expanded !== 'true') {
+          await toggle.click();
+        }
+      }
+    };
+
     await page.goto('/copilot', { waitUntil: 'load' });
     await expect(page.getByRole('heading', { name: 'Copilot', level: 1 })).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText('5 daily calls');
     await expect(page.locator('[data-copilot-submit="true"]')).toContainText(
       'Sign in to Find Matches',
     );
+    await ensureFiltersOpen();
     await expect(page.locator('[data-price-tier-legend="true"]')).toContainText(
       '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
     );
@@ -120,6 +131,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     const onboardPrompt = 'Cozy rainy Tagaytay vanilla woody scent';
     await page.locator('[data-copilot-mode="dupe"]').click();
     await page.locator('[data-copilot-prompt="true"]').fill(onboardPrompt);
+    await ensureFiltersOpen();
     await page.locator('[data-copilot-wear="Rainy / Cool"]').click();
     await page.locator('[data-copilot-price="₱₱₱"]').click();
     await page.locator('[data-copilot-submit="true"]').click();

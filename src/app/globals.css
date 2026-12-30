@@ -2270,18 +2270,14 @@ select:focus-visible {
 
 .wall-canvas[data-mood='night'] .wall-bottle-img {
   mix-blend-mode: normal;
-  background: #f4f2ec;
-  padding: 6px;
-  border-radius: 3px;
-  width: 82px;
-  height: 112px;
-  object-fit: contain;
-}
-
-.wall-canvas[data-mood='night'] .wall-bottle-img.is-png,
-.wall-canvas[data-mood='night'] .wall-bottle-img.is-cover-framed {
   background: transparent;
   padding: 0;
+  filter: drop-shadow(0 0 12px rgba(255, 224, 178, 0.24))
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+}
+
+.wall-canvas[data-mood='night'] .wall-bottle-img.is-cover-framed {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
 }
 
 .stone-slab {
@@ -3182,22 +3178,20 @@ select:focus-visible {
   color: var(--ink);
 }
 
-.c-quote-note {
+.c-catalog-desc {
   margin: 2px 0 0;
-  padding: 0 0 0 12px;
-  border-left: 2px solid var(--ink);
-  font-family: var(--font-title);
-  font-style: italic;
-  font-size: 14.5px;
-  line-height: 1.48;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--ink-2);
 }
 
-.c-quote-note p {
+.c-catalog-desc p {
   margin: 0;
 }
 
-.c-quote-notes-line {
+.c-catalog-notes-line {
   display: block;
   margin-top: 4px;
   font-family: var(--font-ui);
@@ -4239,7 +4233,6 @@ select:focus-visible {
 .auth-alert {
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--ink);
   border-radius: 6px;
   background: var(--warn-bg);
   color: var(--warn-ink);
@@ -4494,7 +4487,6 @@ select:focus-visible {
   color: var(--warn-ink);
   background: var(--warn-bg);
   border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--ink);
   padding: 4px 8px;
   border-radius: 4px;
 }
@@ -5106,7 +5098,6 @@ select:focus-visible {
 .rsheet-alert {
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--ink);
   border-radius: 6px;
   background: var(--warn-bg);
   color: var(--warn-ink);
@@ -5328,8 +5319,7 @@ select:focus-visible {
   margin-top: 2px;
   min-width: 0;
   padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--warn-ink);
+  border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--warn-bg);
   display: flex;
@@ -8723,7 +8713,7 @@ select:focus-visible {
     min-height: 34px;
   }
 
-  .copilot-filters-stack:not(.is-open) {
+  .copilot-filters-disclosure .copilot-filters-stack:not(.is-open) {
     display: none;
   }
 

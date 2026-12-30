@@ -22,31 +22,31 @@ colors:
   pending-ochre-ink: "#6B4D18"
 typography:
   display:
-    fontFamily: "Baskervville, Georgia, serif"
+    fontFamily: "Peso Serif, Baskervville, Georgia, serif"
     fontSize: "2.125rem"
     fontWeight: 400
     lineHeight: 1.1
     letterSpacing: "-0.015em"
   headline:
-    fontFamily: "Baskervville, Georgia, serif"
+    fontFamily: "Peso Serif, Baskervville, Georgia, serif"
     fontSize: "1.75rem"
     fontWeight: 400
     lineHeight: 1.12
     letterSpacing: "-0.01em"
   title:
-    fontFamily: "Baskervville, Georgia, serif"
+    fontFamily: "Peso Serif, Baskervville, Georgia, serif"
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.2
     letterSpacing: "0em"
   body:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Peso Sans, Hanken Grotesk, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
   label:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Peso Sans, Hanken Grotesk, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 600
     lineHeight: 1.2
