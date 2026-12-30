@@ -5,9 +5,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, type AppDatabase } from '@/db';
 import {
-  grantAdminRole,
   listAdminCollectors,
-  revokeAdminRole,
   searchLinkableCollectors,
   setCollectorAdminRole,
 } from '@/db/queries/admin';
@@ -144,9 +142,10 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
       role: 'collector',
     });
 
-    const grantResult = await grantAdminRole(
+    const grantResult = await setCollectorAdminRole(
       {
         target: { handle: `@${target.handle.toUpperCase()}` },
+        nextRole: 'admin',
         source: 'admin_ui',
         actorCollectorId: actor.id,
         reason: 'Trusted community moderator',
@@ -180,9 +179,10 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
     });
 
     // Idempotent grant: no change and no duplicate audit log
-    const secondGrant = await grantAdminRole(
+    const secondGrant = await setCollectorAdminRole(
       {
         target: { collectorId: target.id },
+        nextRole: 'admin',
         source: 'cli',
         actorCollectorId: null,
         reason: 'Duplicate bootstrap',
@@ -195,9 +195,10 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
     expect(secondGrant.auditLogId).toBeNull();
 
     // Revoke via CLI (actorCollectorId: null)
-    const revokeResult = await revokeAdminRole(
+    const revokeResult = await setCollectorAdminRole(
       {
         target: { handle: target.handle },
+        nextRole: 'collector',
         source: 'cli',
         actorCollectorId: null,
         reason: 'Rotation complete',
@@ -227,9 +228,10 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
     });
 
     // Idempotent revoke: no change and no duplicate audit log
-    const secondRevoke = await revokeAdminRole(
+    const secondRevoke = await setCollectorAdminRole(
       {
         target: { handle: target.handle },
+        nextRole: 'collector',
         source: 'cli',
         actorCollectorId: null,
       },
@@ -247,10 +249,11 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
     expect(allAuditsForTarget).toHaveLength(2);
   });
 
-  it('rejects non-existent handle, unlinked collectors, and self-demotion', async () => {
-    const missing = await grantAdminRole(
+  it('rejects non-existent handle, unlinked collectors, non-admin actors, and self-demotion', async () => {
+    const missing = await setCollectorAdminRole(
       {
         target: { handle: `does_not_exist_${uniqueTag()}` },
+        nextRole: 'admin',
         source: 'cli',
         actorCollectorId: null,
       },
@@ -267,9 +270,10 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
       linked: false,
       role: 'collector',
     });
-    const unlinkedGrant = await grantAdminRole(
+    const unlinkedGrant = await setCollectorAdminRole(
       {
         target: { handle: unlinked.handle },
+        nextRole: 'admin',
         source: 'cli',
         actorCollectorId: null,
       },
@@ -279,6 +283,39 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
     if (!unlinkedGrant.ok) {
       expect(unlinkedGrant.code).toBe('collector_unlinked');
     }
+
+    // Concurrent actor-revocation TOCTOU guard: non-admin actorCollectorId rejected inside transaction
+    const revokedActor = await createTestCollector({
+      prefix: 'revactor',
+      displayName: 'Revoked Actor',
+      linked: true,
+      role: 'collector',
+    });
+    const targetCandidate = await createTestCollector({
+      prefix: 'cand',
+      displayName: 'Candidate Collector',
+      linked: true,
+      role: 'collector',
+    });
+    const nonAdminActorAttempt = await setCollectorAdminRole(
+      {
+        target: { collectorId: targetCandidate.id },
+        nextRole: 'admin',
+        source: 'admin_ui',
+        actorCollectorId: revokedActor.id,
+        reason: 'Stale concurrent request',
+      },
+      db,
+    );
+    expect(nonAdminActorAttempt.ok).toBe(false);
+    if (!nonAdminActorAttempt.ok) {
+      expect(nonAdminActorAttempt.code).toBe('actor_not_admin');
+    }
+    const [targetUnchanged] = await db
+      .select({ role: collectors.role })
+      .from(collectors)
+      .where(eq(collectors.id, targetCandidate.id));
+    expect(targetUnchanged.role).toBe('collector');
 
     const selfAdmin = await createTestCollector({
       prefix: 'selfadm',
@@ -335,9 +372,10 @@ describe('Admin Role transactional service (real Postgres #58)', () => {
           .where(inArray(collectors.id, stashedIds));
       }
 
-      const revokeLast = await revokeAdminRole(
+      const revokeLast = await setCollectorAdminRole(
         {
           target: { handle: soleAdmin.handle },
+          nextRole: 'collector',
           source: 'cli',
           actorCollectorId: null,
           reason: 'Should fail',

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { closeDb, createDb, getDb } from '@/db';
 import {
+  adoptBaselineIfNeeded,
   ensureRequiredExtensions,
   resolveMigrationDatabaseUrl,
 } from '@/db/migrate';
@@ -54,6 +55,99 @@ describe('ensureRequiredExtensions', () => {
       'CREATE EXTENSION IF NOT EXISTS pg_trgm;',
       'CREATE EXTENSION IF NOT EXISTS vector;',
     ]);
+  });
+});
+
+describe('adoptBaselineIfNeeded', () => {
+  const migrationsFolder = path.join(REPO_ROOT, 'drizzle');
+
+  it('is a no-op on a fresh database where core tables do not exist yet', async () => {
+    const executed: string[] = [];
+    const adopted = await adoptBaselineIfNeeded(
+      {
+        query: async (sqlText: string) => {
+          executed.push(sqlText);
+          return {
+            rows: [
+              {
+                mig_tbl: null,
+                houses_tbl: null,
+                fragrances_tbl: null,
+                collectors_tbl: null,
+              },
+            ],
+          };
+        },
+      },
+      migrationsFolder,
+    );
+
+    expect(adopted).toBe(false);
+    expect(executed).toHaveLength(1);
+  });
+
+  it('is a no-op when drizzle.__drizzle_migrations already has entries', async () => {
+    let call = 0;
+    const adopted = await adoptBaselineIfNeeded(
+      {
+        query: async () => {
+          call += 1;
+          if (call === 1) {
+            return {
+              rows: [
+                {
+                  mig_tbl: 'drizzle.__drizzle_migrations',
+                  houses_tbl: 'houses',
+                  fragrances_tbl: 'fragrances',
+                  collectors_tbl: 'collectors',
+                },
+              ],
+            };
+          }
+          return { rows: [{ count: 1 }] };
+        },
+      },
+      migrationsFolder,
+    );
+
+    expect(adopted).toBe(false);
+    expect(call).toBe(2);
+  });
+
+  it('adopts 0000_baseline on a pre-existing pushed database without __drizzle_migrations', async () => {
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    const adopted = await adoptBaselineIfNeeded(
+      {
+        query: async (sqlText: string, params?: unknown[]) => {
+          calls.push({ sql: sqlText, params });
+          if (calls.length === 1) {
+            return {
+              rows: [
+                {
+                  mig_tbl: null,
+                  houses_tbl: 'houses',
+                  fragrances_tbl: 'fragrances',
+                  collectors_tbl: 'collectors',
+                },
+              ],
+            };
+          }
+          return { rows: [] };
+        },
+      },
+      migrationsFolder,
+    );
+
+    expect(adopted).toBe(true);
+    expect(calls.some((c) => c.sql.includes('CREATE SCHEMA IF NOT EXISTS "drizzle"'))).toBe(true);
+    expect(
+      calls.some((c) => c.sql.includes('INSERT INTO "drizzle"."__drizzle_migrations"')),
+    ).toBe(true);
+    const insertCall = calls.find((c) =>
+      c.sql.includes('INSERT INTO "drizzle"."__drizzle_migrations"'),
+    );
+    expect(insertCall?.params?.[0]).toMatch(/^[a-f0-9]{64}$/);
+    expect(typeof insertCall?.params?.[1]).toBe('number');
   });
 });
 
@@ -129,6 +223,7 @@ describe('Deployment, migration & CI configuration contracts (#57)', () => {
     expect(ciYaml).toMatch(/push:\s*\r?\n\s*branches:\s*\[staging,\s*master,\s*main\]/);
     expect(ciYaml).toContain('npm run db:migrate');
     expect(ciYaml).toContain('npm run db:seed:full');
+    expect(ciYaml).toContain('npm run test:integration');
   });
 
   it('documents APP_ENV, DATABASE_URL_UNPOOLED, and ADR-0007 non-commercial boundary in .env.example', () => {

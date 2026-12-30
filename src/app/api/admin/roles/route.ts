@@ -129,7 +129,7 @@ async function handleRoleMutation(request: Request) {
       { status: 200, headers: PRIVATE_SHELF_HEADERS },
     );
   } catch (error) {
-    console.error('[POST /api/admin/roles] Failed:', error);
+    console.error(`[${request.method} /api/admin/roles] Failed:`, error);
     return NextResponse.json(
       { error: 'Unable to update Collector role right now.' },
       { status: 500, headers: PRIVATE_SHELF_HEADERS },

@@ -7864,9 +7864,76 @@ select:focus-visible {
   color: var(--ink);
 }
 
-.admin-merge-option.is-disabled {
+.admin-role-search-results {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.admin-role-search-empty {
+  margin: 0;
+  padding: 14px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.admin-role-search-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-role-search-option:last-child {
+  border-bottom: none;
+}
+
+.admin-role-search-option.is-selected {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.admin-role-search-option.is-disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.admin-role-search-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-role-search-name {
+  font-family: var(--font-title);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.admin-role-search-handle {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.admin-role-search-meta {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+  white-space: nowrap;
 }
 
 .admin-roles-list {

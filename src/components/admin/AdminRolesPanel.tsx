@@ -9,7 +9,10 @@ import {
   UserPlus,
 } from '@phosphor-icons/react';
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet';
-import type { AdminCollectorSummary } from '@/domain/admin';
+import {
+  ADMIN_ROLE_REASON_MAX_LENGTH,
+  type AdminCollectorSummary,
+} from '@/domain/admin';
 
 export type AdminRolesPanelProps = {
   currentAdminCollectorId: string;
@@ -109,9 +112,48 @@ export function AdminRolesPanel({
         setMatches([]);
         setSearchError('Network error while searching Collectors.');
       } finally {
-        setSearching(false);
+        if (!controller.signal.aborted) {
+          setSearching(false);
+        }
       }
     }, 150);
+  }
+
+  async function mutateAdminRole(payload: {
+    collectorId: string;
+    role: 'admin' | 'collector';
+    reason?: string;
+    fallbackError: string;
+    networkError: string;
+  }): Promise<
+    { ok: true; admins?: AdminCollectorSummary[] } | { ok: false; error: string }
+  > {
+    try {
+      const res = await fetch('/api/admin/roles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          collectorId: payload.collectorId,
+          role: payload.role,
+          reason: payload.reason?.trim() || undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        admins?: AdminCollectorSummary[];
+        error?: string;
+      } | null;
+
+      if (!res.ok) {
+        return { ok: false, error: data?.error ?? payload.fallbackError };
+      }
+
+      return {
+        ok: true,
+        admins: Array.isArray(data?.admins) ? data.admins : undefined,
+      };
+    } catch {
+      return { ok: false, error: payload.networkError };
+    }
   }
 
   async function handleGrantSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -122,28 +164,22 @@ export function AdminRolesPanel({
     setGrantError(null);
 
     try {
-      const res = await fetch('/api/admin/roles', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          collectorId: selectedCandidate.id,
-          role: 'admin',
-          reason: grantReason.trim() || undefined,
-        }),
+      const result = await mutateAdminRole({
+        collectorId: selectedCandidate.id,
+        role: 'admin',
+        reason: grantReason,
+        fallbackError: 'Failed to grant admin role.',
+        networkError: 'Network error while granting admin role.',
       });
-      const data = (await res.json().catch(() => null)) as {
-        admins?: AdminCollectorSummary[];
-        error?: string;
-      } | null;
 
-      if (!res.ok) {
-        setGrantError(data?.error ?? 'Failed to grant admin role.');
+      if (!result.ok) {
+        setGrantError(result.error);
         return;
       }
 
       const grantedHandle = selectedCandidate.handle;
-      if (Array.isArray(data?.admins)) {
-        onAdminsChange(data.admins);
+      if (result.admins) {
+        onAdminsChange(result.admins);
       }
       setSearchQuery('');
       setMatches([]);
@@ -151,8 +187,6 @@ export function AdminRolesPanel({
       setGrantReason('');
       onToast(`Granted admin role to @${grantedHandle}.`);
       await onRefreshAudit();
-    } catch {
-      setGrantError('Network error while granting admin role.');
     } finally {
       setBusyAction(null);
     }
@@ -173,34 +207,26 @@ export function AdminRolesPanel({
     setRevokeError(null);
 
     try {
-      const res = await fetch('/api/admin/roles', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          collectorId: revokingAdmin.id,
-          role: 'collector',
-          reason: revokeReason.trim() || undefined,
-        }),
+      const result = await mutateAdminRole({
+        collectorId: revokingAdmin.id,
+        role: 'collector',
+        reason: revokeReason,
+        fallbackError: 'Failed to revoke admin role.',
+        networkError: 'Network error while revoking admin role.',
       });
-      const data = (await res.json().catch(() => null)) as {
-        admins?: AdminCollectorSummary[];
-        error?: string;
-      } | null;
 
-      if (!res.ok) {
-        setRevokeError(data?.error ?? 'Failed to revoke admin role.');
+      if (!result.ok) {
+        setRevokeError(result.error);
         return;
       }
 
       const revokedHandle = revokingAdmin.handle;
-      if (Array.isArray(data?.admins)) {
-        onAdminsChange(data.admins);
+      if (result.admins) {
+        onAdminsChange(result.admins);
       }
       setRevokeSheetOpen(false);
       onToast(`Revoked admin role from @${revokedHandle}.`);
       await onRefreshAudit();
-    } catch {
-      setRevokeError('Network error while revoking admin role.');
     } finally {
       setBusyAction(null);
     }
@@ -254,14 +280,14 @@ export function AdminRolesPanel({
 
           {searchQuery.trim() ? (
             <div
-              className="admin-merge-results"
+              className="admin-role-search-results"
               role="listbox"
               aria-label="Linkable Collectors"
             >
               {searching ? (
-                <p className="admin-merge-empty">Searching linked Collectors…</p>
+                <p className="admin-role-search-empty">Searching linked Collectors…</p>
               ) : matches.length === 0 ? (
-                <p className="admin-merge-empty">
+                <p className="admin-role-search-empty">
                   No linked Collectors found matching &ldquo;{searchQuery.trim()}&rdquo;.
                 </p>
               ) : (
@@ -275,7 +301,7 @@ export function AdminRolesPanel({
                       role="option"
                       aria-selected={isSelected}
                       disabled={alreadyAdmin}
-                      className={`admin-merge-option ${isSelected ? 'is-selected' : ''} ${alreadyAdmin ? 'is-disabled' : ''}`}
+                      className={`admin-role-search-option ${isSelected ? 'is-selected' : ''} ${alreadyAdmin ? 'is-disabled' : ''}`}
                       data-testid="admin-role-search-option"
                       data-collector-handle={candidate.handle}
                       onClick={() => {
@@ -285,15 +311,15 @@ export function AdminRolesPanel({
                         }
                       }}
                     >
-                      <span className="admin-merge-option-copy">
-                        <span className="admin-merge-option-name">
+                      <span className="admin-role-search-copy">
+                        <span className="admin-role-search-name">
                           {candidate.displayName}
                         </span>
-                        <span className="admin-merge-option-house">
+                        <span className="admin-role-search-handle">
                           @{candidate.handle}
                         </span>
                       </span>
-                      <span className="admin-merge-option-meta">
+                      <span className="admin-role-search-meta">
                         {alreadyAdmin ? 'Already Admin' : isSelected ? 'Selected' : 'Collector'}
                       </span>
                     </button>
@@ -319,7 +345,7 @@ export function AdminRolesPanel({
             <input
               id={`${formIdPrefix}-grant-reason`}
               type="text"
-              maxLength={500}
+              maxLength={ADMIN_ROLE_REASON_MAX_LENGTH}
               value={grantReason}
               onChange={(e) => setGrantReason(e.target.value)}
               placeholder="Trusted community moderator"
@@ -450,7 +476,7 @@ export function AdminRolesPanel({
             <textarea
               id={`${formIdPrefix}-revoke-reason`}
               rows={3}
-              maxLength={500}
+              maxLength={ADMIN_ROLE_REASON_MAX_LENGTH}
               value={revokeReason}
               onChange={(e) => setRevokeReason(e.target.value)}
               placeholder="Moderator rotation or offboarding"

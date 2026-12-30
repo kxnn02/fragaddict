@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { Client } from 'pg';
 
 const TEST_AUTH_SECRET =
   process.env.FRAGADDICT_TEST_AUTH_SECRET || 'fragaddict-e2e-seam-secret';
@@ -166,131 +167,181 @@ test.describe('In-app /admin Roles Management Panel & API (#59)', () => {
       expect(bodyText).not.toContain(term);
     }
 
-    // 4. Verify self-demotion is disabled in the UI for the acting Admin
-    const selfRow = page.locator(
-      `[data-testid="admin-role-row"][data-collector-handle="${adminHandle}"]`,
-    );
-    await expect(selfRow).toBeVisible();
-    await expect(selfRow.getByText('You', { exact: true })).toBeVisible();
-    await expect(
-      selfRow.getByRole('button', { name: /Revoke Admin/i }),
-    ).toBeDisabled();
+    // 4. Verify last-remaining-admin guard (UI single-admin disabled/protected state + API 409 last_admin_forbidden)
+    // Temporarily stash any pre-existing admin rows in TEST_DATABASE_URL so adminHandle is guaranteed to be the sole Admin.
+    const testDbUrl = process.env.TEST_DATABASE_URL;
+    expect(testDbUrl).toBeTruthy();
+    const pgClient = new Client({ connectionString: testDbUrl });
+    await pgClient.connect();
+    let stashedAdminIds: string[] = [];
 
-    // 5. Verify API-level guards: self-demotion (409), unlinked seeded collector (409), unknown handle (404), invalid payload (400)
-    const selfDemoteRes = await page.request.post('/api/admin/roles', {
-      data: { collectorId: adminCollectorId, role: 'collector' },
-    });
-    expect(selfDemoteRes.status()).toBe(409);
-    const selfDemoteData = (await selfDemoteRes.json()) as {
-      code?: string;
-      error?: string;
-    };
-    expect(selfDemoteData.code).toBe('self_demotion_forbidden');
+    try {
+      const otherAdmins = await pgClient.query<{ id: string }>(
+        `SELECT id FROM collectors WHERE role = 'admin' AND id <> $1`,
+        [adminCollectorId],
+      );
+      stashedAdminIds = otherAdmins.rows.map((r) => r.id);
+      if (stashedAdminIds.length > 0) {
+        await pgClient.query(
+          `UPDATE collectors SET role = 'collector' WHERE id = ANY($1::uuid[])`,
+          [stashedAdminIds],
+        );
+        await page.reload({ waitUntil: 'load' });
+        await page.getByRole('tab', { name: /Admin Roles/i }).click();
+      }
 
-    const unlinkedRes = await page.request.post('/api/admin/roles', {
-      data: { handle: 'mikoscent', role: 'admin' },
-    });
-    expect(unlinkedRes.status()).toBe(409);
-    const unlinkedData = (await unlinkedRes.json()) as { code?: string };
-    expect(unlinkedData.code).toBe('collector_unlinked');
+      await expect(page.getByTestId('admin-roles-total')).toHaveText('1 Admin');
 
-    const notFoundRes = await page.request.post('/api/admin/roles', {
-      data: { handle: `ghost.${stamp}`, role: 'admin' },
-    });
-    expect(notFoundRes.status()).toBe(404);
+      const selfRow = page.locator(
+        `[data-testid="admin-role-row"][data-collector-handle="${adminHandle}"]`,
+      );
+      await expect(selfRow).toBeVisible();
+      await expect(selfRow.getByText('You', { exact: true })).toBeVisible();
+      await expect(selfRow).toContainText('Last remaining admin');
+      await expect(
+        selfRow.getByRole('button', { name: /Revoke Admin/i }),
+      ).toBeDisabled();
 
-    const invalidRes = await page.request.post('/api/admin/roles', {
-      data: { role: 'admin' },
-    });
-    expect(invalidRes.status()).toBe(400);
+      const lastAdminRes = await page.request.post('/api/admin/roles', {
+        data: { collectorId: adminCollectorId, role: 'collector' },
+      });
+      expect(lastAdminRes.status()).toBe(409);
+      const lastAdminData = (await lastAdminRes.json()) as {
+        code?: string;
+        error?: string;
+      };
+      expect(lastAdminData.code).toBe('last_admin_forbidden');
 
-    // 6. Search linked Collector by @handle and grant Admin role with optional reason
-    const grantReason = `Trusted moderator onboarding ${stamp}`;
-    const searchInput = page.getByPlaceholder(
-      'Search linked Collectors by @handle or name…',
-    );
-    await searchInput.fill(`@${targetHandle}`);
+      // 5. Verify API-level guards: unlinked seeded collector (409), unknown handle (404), invalid payload (400)
+      const unlinkedRes = await page.request.post('/api/admin/roles', {
+        data: { handle: 'mikoscent', role: 'admin' },
+      });
+      expect(unlinkedRes.status()).toBe(409);
+      const unlinkedData = (await unlinkedRes.json()) as { code?: string };
+      expect(unlinkedData.code).toBe('collector_unlinked');
 
-    const targetOption = page.locator(
-      `[data-testid="admin-role-search-option"][data-collector-handle="${targetHandle}"]`,
-    );
-    await expect(targetOption).toBeVisible();
-    await targetOption.click();
+      const notFoundRes = await page.request.post('/api/admin/roles', {
+        data: { handle: `ghost.${stamp}`, role: 'admin' },
+      });
+      expect(notFoundRes.status()).toBe(404);
 
-    await expect(page.getByTestId('admin-role-selected')).toContainText(
-      `@${targetHandle}`,
-    );
+      const invalidRes = await page.request.post('/api/admin/roles', {
+        data: { role: 'admin' },
+      });
+      expect(invalidRes.status()).toBe(400);
 
-    const grantReasonInput = page.getByPlaceholder('Trusted community moderator');
-    await grantReasonInput.fill(grantReason);
+      // 6. Search linked Collector by @handle and grant Admin role with optional reason
+      const grantReason = `Trusted moderator onboarding ${stamp}`;
+      const searchInput = page.getByPlaceholder(
+        'Search linked Collectors by @handle or name…',
+      );
+      await searchInput.fill(`@${targetHandle}`);
 
-    await page.getByRole('button', { name: 'Grant Admin' }).click();
+      const targetOption = page.locator(
+        `[data-testid="admin-role-search-option"][data-collector-handle="${targetHandle}"]`,
+      );
+      await expect(targetOption).toBeVisible();
+      await targetOption.click();
 
-    // Immediate UI update: target appears in Current Admin Collectors list
-    const targetAdminRow = page.locator(
-      `[data-testid="admin-role-row"][data-collector-handle="${targetHandle}"]`,
-    );
-    await expect(targetAdminRow).toBeVisible();
+      await expect(page.getByTestId('admin-role-selected')).toContainText(
+        `@${targetHandle}`,
+      );
 
-    // Target Collector immediately gains /admin API access (HTTP 200)
-    const afterGrantAccess = await targetCtx.request.get('/api/admin/roles');
-    expect(afterGrantAccess.status()).toBe(200);
+      const grantReasonInput = page.getByPlaceholder('Trusted community moderator');
+      await grantReasonInput.fill(grantReason);
 
-    // Verify Audit Log tab immediately reflects grant_admin_role with source: admin_ui and acting admin
-    await page.getByRole('tab', { name: /Audit Log/i }).click();
-    const grantAuditRow = page
-      .locator('[data-audit-action="grant_admin_role"][data-audit-source="admin_ui"]')
-      .filter({ hasText: `@${targetHandle}` })
-      .first();
-    await expect(grantAuditRow).toBeVisible();
-    await expect(grantAuditRow).toContainText(`@${adminHandle}`);
-    await expect(grantAuditRow).toContainText(grantReason);
+      await page.getByRole('button', { name: 'Grant Admin' }).click();
 
-    // 7. Return to Admin Roles tab and revoke the newly granted Admin with confirmation
-    await page.getByRole('tab', { name: /Admin Roles/i }).click();
-    await expect(targetAdminRow).toBeVisible();
+      // Immediate UI update: target appears in Current Admin Collectors list (now 2 Admins)
+      const targetAdminRow = page.locator(
+        `[data-testid="admin-role-row"][data-collector-handle="${targetHandle}"]`,
+      );
+      await expect(targetAdminRow).toBeVisible();
+      await expect(page.getByTestId('admin-roles-total')).toHaveText('2 Admins');
 
-    // Dismiss any transient toast notification that could overlap mobile actions
-    const toastCloseBtns = page.locator('.shelf-toast-close');
-    const toastCount = await toastCloseBtns.count();
-    for (let i = 0; i < toastCount; i += 1) {
-      await toastCloseBtns.first().click({ force: true }).catch(() => {});
+      // With 2 Admins active, self-demotion is specifically rejected with self_demotion_forbidden (409)
+      await expect(
+        selfRow.getByRole('button', { name: /Revoke Admin/i }),
+      ).toBeDisabled();
+      const selfDemoteRes = await page.request.post('/api/admin/roles', {
+        data: { collectorId: adminCollectorId, role: 'collector' },
+      });
+      expect(selfDemoteRes.status()).toBe(409);
+      const selfDemoteData = (await selfDemoteRes.json()) as {
+        code?: string;
+        error?: string;
+      };
+      expect(selfDemoteData.code).toBe('self_demotion_forbidden');
+
+      // Target Collector immediately gains /admin API access (HTTP 200)
+      const afterGrantAccess = await targetCtx.request.get('/api/admin/roles');
+      expect(afterGrantAccess.status()).toBe(200);
+
+      // Verify Audit Log tab immediately reflects grant_admin_role with source: admin_ui and acting admin
+      await page.getByRole('tab', { name: /Audit Log/i }).click();
+      const grantAuditRow = page
+        .locator('[data-audit-action="grant_admin_role"][data-audit-source="admin_ui"]')
+        .filter({ hasText: `@${targetHandle}` })
+        .first();
+      await expect(grantAuditRow).toBeVisible();
+      await expect(grantAuditRow).toContainText(`@${adminHandle}`);
+      await expect(grantAuditRow).toContainText(grantReason);
+
+      // 7. Return to Admin Roles tab and revoke the newly granted Admin with confirmation
+      await page.getByRole('tab', { name: /Admin Roles/i }).click();
+      await expect(targetAdminRow).toBeVisible();
+
+      // Dismiss any transient toast notification that could overlap mobile actions
+      const toastCloseBtns = page.locator('.shelf-toast-close');
+      const toastCount = await toastCloseBtns.count();
+      for (let i = 0; i < toastCount; i += 1) {
+        await toastCloseBtns.first().click({ force: true }).catch(() => {});
+      }
+
+      const revokeBtn = targetAdminRow.getByRole('button', { name: /Revoke Admin/i });
+      await revokeBtn.scrollIntoViewIfNeeded();
+      await revokeBtn.click();
+
+      const revokeReason = `Completed rotation ${stamp}`;
+      const revokeReasonInput = page.getByPlaceholder(
+        'Moderator rotation or offboarding',
+      );
+      await expect(revokeReasonInput).toBeVisible();
+      await revokeReasonInput.fill(revokeReason);
+
+      await page.getByRole('button', { name: 'Confirm Revoke' }).click();
+
+      // Immediate UI update: target is removed from Current Admin Collectors list (back to 1 Admin)
+      await expect(targetAdminRow).toHaveCount(0);
+      await expect(page.getByTestId('admin-roles-total')).toHaveText('1 Admin');
+
+      // Revoked Collector immediately receives HTTP 403 on /admin endpoints on next request
+      const afterRevokeRoles = await targetCtx.request.get('/api/admin/roles');
+      expect(afterRevokeRoles.status()).toBe(403);
+
+      const afterRevokeQueue = await targetCtx.request.get('/api/admin/queue');
+      expect(afterRevokeQueue.status()).toBe(403);
+
+      // Verify Audit Log records revoke_admin_role with source: admin_ui and acting admin
+      await page.getByRole('tab', { name: /Audit Log/i }).click();
+      const revokeAuditRow = page
+        .locator('[data-audit-action="revoke_admin_role"][data-audit-source="admin_ui"]')
+        .filter({ hasText: `@${targetHandle}` })
+        .first();
+      await expect(revokeAuditRow).toBeVisible();
+      await expect(revokeAuditRow).toContainText(`@${adminHandle}`);
+      await expect(revokeAuditRow).toContainText(revokeReason);
+    } finally {
+      if (stashedAdminIds.length > 0) {
+        await pgClient.query(
+          `UPDATE collectors SET role = 'admin' WHERE id = ANY($1::uuid[])`,
+          [stashedAdminIds],
+        );
+      }
+      await pgClient.end();
+      await targetCtx.close();
     }
 
-    const revokeBtn = targetAdminRow.getByRole('button', { name: /Revoke Admin/i });
-    await revokeBtn.scrollIntoViewIfNeeded();
-    await revokeBtn.click();
-
-    const revokeReason = `Completed rotation ${stamp}`;
-    const revokeReasonInput = page.getByPlaceholder(
-      'Moderator rotation or offboarding',
-    );
-    await expect(revokeReasonInput).toBeVisible();
-    await revokeReasonInput.fill(revokeReason);
-
-    await page.getByRole('button', { name: 'Confirm Revoke' }).click();
-
-    // Immediate UI update: target is removed from Current Admin Collectors list
-    await expect(targetAdminRow).toHaveCount(0);
-
-    // Revoked Collector immediately receives HTTP 403 on /admin endpoints on next request
-    const afterRevokeRoles = await targetCtx.request.get('/api/admin/roles');
-    expect(afterRevokeRoles.status()).toBe(403);
-
-    const afterRevokeQueue = await targetCtx.request.get('/api/admin/queue');
-    expect(afterRevokeQueue.status()).toBe(403);
-
-    // Verify Audit Log records revoke_admin_role with source: admin_ui and acting admin
-    await page.getByRole('tab', { name: /Audit Log/i }).click();
-    const revokeAuditRow = page
-      .locator('[data-audit-action="revoke_admin_role"][data-audit-source="admin_ui"]')
-      .filter({ hasText: `@${targetHandle}` })
-      .first();
-    await expect(revokeAuditRow).toBeVisible();
-    await expect(revokeAuditRow).toContainText(`@${adminHandle}`);
-    await expect(revokeAuditRow).toContainText(revokeReason);
-
-    await targetCtx.close();
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

@@ -438,15 +438,6 @@ export type AdminRoleAuditMetadata = {
   reason: string | null;
 };
 
-export const AdminRoleUpdateSchema = z
-  .object({
-    role: z.enum(COLLECTOR_ROLES),
-    reason: z.string().trim().max(ADMIN_ROLE_REASON_MAX_LENGTH).optional(),
-  })
-  .strict();
-
-export type AdminRoleUpdateInput = z.infer<typeof AdminRoleUpdateSchema>;
-
 export const AdminRoleMutationSchema = z
   .object({
     collectorId: z.string().uuid('Select a valid Collector.').optional(),
@@ -480,11 +471,16 @@ export type AdminRoleMutationInput = z.infer<typeof AdminRoleMutationSchema>;
 export type AdminRoleErrorCode =
   | 'collector_not_found'
   | 'collector_unlinked'
+  | 'actor_not_admin'
   | 'self_demotion_forbidden'
   | 'last_admin_forbidden';
 
-export function getAdminRoleErrorHttpStatus(code: AdminRoleErrorCode): 404 | 409 {
-  return code === 'collector_not_found' ? 404 : 409;
+export function getAdminRoleErrorHttpStatus(
+  code: AdminRoleErrorCode,
+): 403 | 404 | 409 {
+  if (code === 'actor_not_admin') return 403;
+  if (code === 'collector_not_found') return 404;
+  return 409;
 }
 
 export const AdminCollectorSearchQuerySchema = z

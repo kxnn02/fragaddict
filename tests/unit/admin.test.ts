@@ -3,7 +3,6 @@ import {
   AdminCollectorSearchQuerySchema,
   AdminReportActionSchema,
   AdminRoleMutationSchema,
-  AdminRoleUpdateSchema,
   AdminSubmissionApproveSchema,
   AdminSubmissionMergeSchema,
   MODERATION_ACTIONS,
@@ -149,40 +148,7 @@ describe('admin role management domain & CLI helpers (#58)', () => {
     expect(MODERATION_ACTION_LABELS.revoke_admin_role).toBe('Revoked admin role');
   });
 
-  it('validates AdminRoleUpdateSchema and AdminCollectorSearchQuerySchema', () => {
-    expect(
-      AdminRoleUpdateSchema.safeParse({
-        role: 'admin',
-        reason: 'Initial moderator onboarding',
-      }).success,
-    ).toBe(true);
-
-    expect(
-      AdminRoleUpdateSchema.safeParse({
-        role: 'collector',
-      }).success,
-    ).toBe(true);
-
-    expect(
-      AdminRoleUpdateSchema.safeParse({
-        role: 'superadmin',
-      }).success,
-    ).toBe(false);
-
-    expect(
-      AdminRoleUpdateSchema.safeParse({
-        role: 'admin',
-        reason: 'x'.repeat(501),
-      }).success,
-    ).toBe(false);
-
-    expect(
-      AdminRoleUpdateSchema.safeParse({
-        role: 'admin',
-        extraField: true,
-      }).success,
-    ).toBe(false);
-
+  it('validates AdminCollectorSearchQuerySchema', () => {
     expect(AdminCollectorSearchQuerySchema.safeParse('  @miko  ').success).toBe(true);
     expect(AdminCollectorSearchQuerySchema.safeParse('a'.repeat(81)).success).toBe(false);
   });
@@ -334,6 +300,7 @@ describe('in-app /admin Roles API schemas & status mapping (#59)', () => {
   });
 
   it('maps admin role transition error codes to semantic HTTP statuses', () => {
+    expect(getAdminRoleErrorHttpStatus('actor_not_admin')).toBe(403);
     expect(getAdminRoleErrorHttpStatus('collector_not_found')).toBe(404);
     expect(getAdminRoleErrorHttpStatus('collector_unlinked')).toBe(409);
     expect(getAdminRoleErrorHttpStatus('self_demotion_forbidden')).toBe(409);

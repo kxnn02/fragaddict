@@ -37,6 +37,7 @@ import {
   type AdminReportAction,
   type AdminReportType,
   type AdminRoleAuditMetadata,
+  type AdminRoleErrorCode,
   type AdminRoleSource,
   type AdminSubmissionApproveInput,
   type ModerationAction,
@@ -1414,6 +1415,16 @@ export async function createRecRequestReport(
   return { ok: true, reportId: inserted.id };
 }
 
+const ADMIN_COLLECTOR_COLUMNS = {
+  id: collectors.id,
+  authUserId: collectors.authUserId,
+  handle: collectors.handle,
+  displayName: collectors.displayName,
+  role: collectors.role,
+  createdAt: collectors.createdAt,
+  updatedAt: collectors.updatedAt,
+} as const;
+
 type CollectorRoleRow = {
   id: string;
   authUserId: string | null;
@@ -1447,15 +1458,7 @@ export async function listAdminCollectors(
   db: AppDatabase = getDb(),
 ): Promise<AdminCollectorSummary[]> {
   const rows = await db
-    .select({
-      id: collectors.id,
-      authUserId: collectors.authUserId,
-      handle: collectors.handle,
-      displayName: collectors.displayName,
-      role: collectors.role,
-      createdAt: collectors.createdAt,
-      updatedAt: collectors.updatedAt,
-    })
+    .select(ADMIN_COLLECTOR_COLUMNS)
     .from(collectors)
     .where(eq(collectors.role, 'admin'))
     .orderBy(asc(collectors.handle));
@@ -1487,15 +1490,7 @@ export async function searchLinkableCollectors(
   const displayNamePattern = `%${escapeLikePattern(trimmed)}%`;
 
   const rows = await db
-    .select({
-      id: collectors.id,
-      authUserId: collectors.authUserId,
-      handle: collectors.handle,
-      displayName: collectors.displayName,
-      role: collectors.role,
-      createdAt: collectors.createdAt,
-      updatedAt: collectors.updatedAt,
-    })
+    .select(ADMIN_COLLECTOR_COLUMNS)
     .from(collectors)
     .where(
       and(
@@ -1525,12 +1520,6 @@ export type SetCollectorAdminRoleInput = {
   reason?: string | null;
 };
 
-export type SetCollectorAdminRoleErrorCode =
-  | 'collector_not_found'
-  | 'collector_unlinked'
-  | 'self_demotion_forbidden'
-  | 'last_admin_forbidden';
-
 export type SetCollectorAdminRoleResult =
   | {
       ok: true;
@@ -1542,14 +1531,14 @@ export type SetCollectorAdminRoleResult =
     }
   | {
       ok: false;
-      code: SetCollectorAdminRoleErrorCode;
+      code: AdminRoleErrorCode;
       error: string;
     };
 
 /**
  * Atomically grants or revokes the `admin` role on a linked Collector inside a
- * Postgres transaction, enforcing all anti-lockout, self-demotion, idempotency,
- * and immutable `moderation_audit_logs` invariants (#58).
+ * Postgres transaction, enforcing actor-still-admin re-check, anti-lockout,
+ * self-demotion, idempotency, and immutable `moderation_audit_logs` invariants (#58).
  */
 export async function setCollectorAdminRole(
   input: SetCollectorAdminRoleInput,
@@ -1560,10 +1549,26 @@ export async function setCollectorAdminRole(
 
   return db.transaction(async (tx) => {
     // Serialize admin role transitions across concurrent CLI/UI calls to prevent
-    // TOCTOU races around the last-remaining-admin invariant.
+    // TOCTOU races around actor revocation and the last-remaining-admin invariant.
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext('fragaddict:admin_role_transition'))`,
     );
+
+    if (input.actorCollectorId !== null) {
+      const [actor] = await tx
+        .select({ id: collectors.id, role: collectors.role })
+        .from(collectors)
+        .where(eq(collectors.id, input.actorCollectorId))
+        .limit(1);
+
+      if (!actor || actor.role !== 'admin') {
+        return {
+          ok: false as const,
+          code: 'actor_not_admin' as const,
+          error: 'Your Admin access was revoked. Refresh the page.',
+        };
+      }
+    }
 
     const lookupCondition =
       'collectorId' in input.target
@@ -1571,15 +1576,7 @@ export async function setCollectorAdminRole(
         : eq(collectors.handle, normalizeCollectorHandle(input.target.handle));
 
     const [target] = await tx
-      .select({
-        id: collectors.id,
-        authUserId: collectors.authUserId,
-        handle: collectors.handle,
-        displayName: collectors.displayName,
-        role: collectors.role,
-        createdAt: collectors.createdAt,
-        updatedAt: collectors.updatedAt,
-      })
+      .select(ADMIN_COLLECTOR_COLUMNS)
       .from(collectors)
       .where(lookupCondition)
       .limit(1);
@@ -1600,18 +1597,6 @@ export async function setCollectorAdminRole(
         ok: false as const,
         code: 'collector_unlinked' as const,
         error: `Collector @${target.handle} does not have a linked authenticated account and cannot hold an admin role.`,
-      };
-    }
-
-    if (
-      input.nextRole === 'collector' &&
-      input.actorCollectorId !== null &&
-      input.actorCollectorId === target.id
-    ) {
-      return {
-        ok: false as const,
-        code: 'self_demotion_forbidden' as const,
-        error: 'You cannot revoke your own admin role.',
       };
     }
 
@@ -1639,6 +1624,14 @@ export async function setCollectorAdminRole(
           error: 'Cannot revoke the last remaining Admin Collector.',
         };
       }
+
+      if (input.actorCollectorId !== null && input.actorCollectorId === target.id) {
+        return {
+          ok: false as const,
+          code: 'self_demotion_forbidden' as const,
+          error: 'You cannot revoke your own admin role.',
+        };
+      }
     }
 
     const [updated] = await tx
@@ -1648,15 +1641,7 @@ export async function setCollectorAdminRole(
         updatedAt: new Date(),
       })
       .where(eq(collectors.id, target.id))
-      .returning({
-        id: collectors.id,
-        authUserId: collectors.authUserId,
-        handle: collectors.handle,
-        displayName: collectors.displayName,
-        role: collectors.role,
-        createdAt: collectors.createdAt,
-        updatedAt: collectors.updatedAt,
-      });
+      .returning(ADMIN_COLLECTOR_COLUMNS);
 
     const action: ModerationAction =
       input.nextRole === 'admin' ? 'grant_admin_role' : 'revoke_admin_role';
@@ -1689,18 +1674,4 @@ export async function setCollectorAdminRole(
       auditLogId: auditRow.id,
     };
   });
-}
-
-export async function grantAdminRole(
-  input: Omit<SetCollectorAdminRoleInput, 'nextRole'>,
-  db: AppDatabase = getDb(),
-): Promise<SetCollectorAdminRoleResult> {
-  return setCollectorAdminRole({ ...input, nextRole: 'admin' }, db);
-}
-
-export async function revokeAdminRole(
-  input: Omit<SetCollectorAdminRoleInput, 'nextRole'>,
-  db: AppDatabase = getDb(),
-): Promise<SetCollectorAdminRoleResult> {
-  return setCollectorAdminRole({ ...input, nextRole: 'collector' }, db);
 }
