@@ -20,8 +20,12 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     await page.locator('[data-specimen-slug="armaf-club-de-nuit-intense-man-edt"] a').click();
     await expect(page).toHaveURL('/fragrances/armaf-club-de-nuit-intense-man-edt');
 
-    // SEO metadata
+    // SEO metadata and clean topbar (no raw internal route slugs)
     await expect(page).toHaveTitle(/Club de Nuit Intense Man.*Armaf/i);
+    const fragTopbarText = await page.locator('.detail-topbar').innerText();
+    expect(fragTopbarText).not.toContain('/fragrances/');
+    expect(fragTopbarText).toContain('Catalog');
+    expect(fragTopbarText).toContain('Armaf');
     const metaDesc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(metaDesc && metaDesc.trim().length).toBeGreaterThan(20);
 
@@ -63,8 +67,12 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     await expect(similaritySection).not.toContainText('Creed — Aventus');
 
     // Fragrance Detail -> House Detail (Armaf)
-    await page.getByRole('link', { name: 'Armaf', exact: true }).click();
+    await page.locator('header.detail-header').getByRole('link', { name: 'Armaf', exact: true }).click();
     await expect(page).toHaveURL('/houses/armaf');
+    const houseTopbarText = await page.locator('.detail-topbar').innerText();
+    expect(houseTopbarText).not.toContain('/houses/');
+    expect(houseTopbarText).toContain('Catalog');
+    expect(houseTopbarText).toContain('Middle Eastern');
     await expect(page).toHaveTitle(/Armaf.*Middle Eastern/i);
     const houseMetaDesc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(houseMetaDesc && houseMetaDesc.trim().length).toBeGreaterThan(20);
@@ -104,7 +112,7 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     }
 
     // Creed Aventus -> Creed House Detail -> Back to Discover
-    await page.getByRole('link', { name: 'Creed', exact: true }).click();
+    await page.locator('header.detail-header').getByRole('link', { name: 'Creed', exact: true }).click();
     await expect(page).toHaveURL('/houses/creed');
     await page.getByRole('link', { name: 'Back to Discover' }).click();
     await expect(page).toHaveURL('/');
@@ -187,6 +195,78 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     expect(navRes?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: 'Entry not found' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to Discover' })).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('renders honest 0-review Estimated fit pills, keyboard-accessible help popovers, and top-left desktop origin tag (#52)', async ({
+    page,
+  }, testInfo) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    await page.goto('/fragrances/wren-atelier-smoky-gourmand', { waitUntil: 'load' });
+
+    // 1. 0-review telemetry renders quiet outlined Estimated fit pills + inline CTA (no colored 50%/60% inferred bars)
+    const estimatedBlock = page.locator('[data-wear-telemetry="estimated"]');
+    await expect(estimatedBlock).toBeVisible();
+    await expect(estimatedBlock).toContainText('Estimated fit');
+    expect(await estimatedBlock.locator('[data-estimated-fit-pill]').count()).toBeGreaterThan(0);
+    await expect(page.locator('[data-wear-telemetry="live"]')).toHaveCount(0);
+    await expect(page.locator('.wear-fill.is-inferred')).toHaveCount(0);
+
+    const firstReportBtn = page.locator('[data-log-first-report-btn="true"]');
+    await expect(firstReportBtn).toBeVisible();
+    await expect(firstReportBtn).toContainText('Log the first PH wear report');
+
+    // 2. Desktop (1440x900) origin tag is anchored cleanly at the top-left of .detail-visual-col
+    if (testInfo.project.name === 'desktop') {
+      const visualCol = page.locator('.detail-visual-col');
+      const originTag = page.locator('.detail-visual-col > [data-detail-origin-tag="true"]');
+      await expect(originTag).toBeVisible();
+      const [colBox, tagBox] = await Promise.all([
+        visualCol.boundingBox(),
+        originTag.boundingBox(),
+      ]);
+      expect(colBox).not.toBeNull();
+      expect(tagBox).not.toBeNull();
+      expect(Math.abs(tagBox!.x - colBox!.x - 20)).toBeLessThanOrEqual(2);
+      expect(Math.abs(tagBox!.y - colBox!.y - 20)).toBeLessThanOrEqual(2);
+    }
+
+    // 3. Keyboard-accessible '?' help popovers for Concentration and Inspired-By vs. Similarity
+    const concentrationTrigger = page.locator('[data-help-trigger="concentration"]');
+    await concentrationTrigger.focus();
+    await page.keyboard.press('Enter');
+    const concentrationPopover = page.locator('[data-help-popover="concentration"]');
+    await expect(concentrationPopover).toBeVisible();
+    await expect(concentrationPopover).toContainText('EDP');
+    await page.keyboard.press('Escape');
+    await expect(concentrationPopover).toBeHidden();
+
+    // Check Inspired-By vs. Similarity popover on a fragrance with both sections
+    await page.goto('/fragrances/armaf-club-de-nuit-intense-man-edt', { waitUntil: 'load' });
+    const iblTrigger = page.locator('[data-help-trigger="inspired-by-vs-similarity"]').first();
+    await iblTrigger.focus();
+    await page.keyboard.press('Enter');
+    const iblPopover = page.locator('[data-help-popover="inspired-by-vs-similarity"]');
+    await expect(iblPopover).toBeVisible();
+    await expect(iblPopover).toContainText('Inspired-By Links');
+    await expect(iblPopover).toContainText('Similarity Votes');
+    await page.keyboard.press('Escape');
+    await expect(iblPopover).toBeHidden();
+
+    // 4. Signed-out click on Log the first PH wear report redirects to /login?next=...
+    await page.goto('/fragrances/wren-atelier-smoky-gourmand', { waitUntil: 'load' });
+    await page.locator('[data-log-first-report-btn="true"]').click();
+    await expect(page).toHaveURL(
+      new RegExp(`/login\\?next=${encodeURIComponent('/fragrances/wren-atelier-smoky-gourmand')}`),
+    );
+
+    expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
 });

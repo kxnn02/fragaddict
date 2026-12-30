@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -22,6 +22,7 @@ import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntryShee
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import {
   PRICE_TIERS,
+  PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   type LongevityBand,
   type PriceTier,
@@ -29,10 +30,15 @@ import {
   type WearContext,
 } from '@/domain/catalog';
 import {
+  COPILOT_DRAFT_STORAGE_KEY,
   COPILOT_STARTER_PROMPTS,
   PH_WEATHER_OPTIONS,
+  parseCopilotDraftFromStorage,
+  serializeCopilotDraftForStorage,
+  serializeCopilotDraftToPath,
   type CopilotFinderMode,
   type CopilotQuotaSnapshot,
+  type CopilotVibeDraft,
   type HybridRetrievalMetrics,
   type PhWeatherOption,
 } from '@/domain/copilot';
@@ -137,6 +143,7 @@ type CopilotClientProps = {
   initialShelfEntries: ViewerShelfEntryBadge[];
   initialOwnedBreakdown: OwnedShelfBreakdown;
   initialTab?: CopilotActiveTab;
+  initialDraft?: CopilotVibeDraft | null;
 };
 
 export function CopilotClient({
@@ -145,16 +152,21 @@ export function CopilotClient({
   initialShelfEntries,
   initialOwnedBreakdown,
   initialTab = 'vibe-dupe',
+  initialDraft = null,
 }: CopilotClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<CopilotActiveTab>(initialTab);
   const [quota, setQuota] = useState<CopilotQuotaSnapshot>(initialQuota);
 
   // Vibe / Dupe Finder state
-  const [mode, setMode] = useState<CopilotFinderMode>('vibe');
-  const [prompt, setPrompt] = useState('');
-  const [wearContext, setWearContext] = useState<WearContext | null>(null);
-  const [priceTier, setPriceTier] = useState<PriceTier | null>(null);
+  const [mode, setMode] = useState<CopilotFinderMode>(initialDraft?.mode ?? 'vibe');
+  const [prompt, setPrompt] = useState(initialDraft?.prompt ?? '');
+  const [wearContext, setWearContext] = useState<WearContext | null>(
+    initialDraft?.wearContext ?? null,
+  );
+  const [priceTier, setPriceTier] = useState<PriceTier | null>(
+    initialDraft?.priceTier ?? null,
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [vibeLoading, setVibeLoading] = useState(false);
   const [vibeResult, setVibeResult] = useState<VibeDupeApiSuccess | null>(null);
@@ -185,6 +197,65 @@ export function CopilotClient({
       ? auditResult.breakdown
       : initialOwnedBreakdown;
 
+  useEffect(() => {
+    let cancelled = false;
+    let storedDraft: CopilotVibeDraft | null = null;
+    try {
+      const storedRaw = window.sessionStorage.getItem(COPILOT_DRAFT_STORAGE_KEY);
+      storedDraft = parseCopilotDraftFromStorage(storedRaw);
+      if (storedDraft && viewerAuth.kind === 'collector') {
+        window.sessionStorage.removeItem(COPILOT_DRAFT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors (e.g. restricted private browsing)
+      return;
+    }
+
+    if (!storedDraft) {
+      return;
+    }
+
+    const draftToApply = storedDraft;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (!initialDraft) {
+        setMode(draftToApply.mode);
+        setPrompt(draftToApply.prompt);
+        setWearContext(draftToApply.wearContext);
+        setPriceTier(draftToApply.priceTier);
+      } else if (
+        draftToApply.prompt.length > initialDraft.prompt.length &&
+        draftToApply.prompt.trim().startsWith(initialDraft.prompt.trim())
+      ) {
+        setPrompt(draftToApply.prompt);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialDraft, viewerAuth.kind]);
+
+  function persistDraftAndBuildReturnPath(): string {
+    const draft: CopilotVibeDraft = {
+      mode,
+      prompt,
+      wearContext,
+      priceTier,
+    };
+    try {
+      const serialized = serializeCopilotDraftForStorage(draft);
+      if (serialized) {
+        window.sessionStorage.setItem(COPILOT_DRAFT_STORAGE_KEY, serialized);
+      } else {
+        window.sessionStorage.removeItem(COPILOT_DRAFT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors; URL query params still carry the draft
+    }
+    return serializeCopilotDraftToPath(draft);
+  }
+
   function switchTab(nextTab: CopilotActiveTab) {
     setActiveTab(nextTab);
     setErrorState(null);
@@ -193,10 +264,13 @@ export function CopilotClient({
   async function handleVibeSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const redirectHref = resolveViewerAuthRedirect(viewerAuth, '/copilot');
-    if (redirectHref) {
-      router.push(redirectHref);
-      return;
+    if (viewerAuth.kind !== 'collector') {
+      const returnPath = persistDraftAndBuildReturnPath();
+      const redirectHref = resolveViewerAuthRedirect(viewerAuth, returnPath);
+      if (redirectHref) {
+        router.push(redirectHref);
+        return;
+      }
     }
 
     const trimmed = prompt.trim();
@@ -415,10 +489,19 @@ export function CopilotClient({
                 {quota.limit} daily calls ·{' '}
                 <Link
                   href={
-                    viewerAuth.kind === 'needs-onboarding'
-                      ? '/onboarding?next=%2Fcopilot'
-                      : '/login?next=%2Fcopilot'
+                    resolveViewerAuthRedirect(
+                      viewerAuth,
+                      serializeCopilotDraftToPath({
+                        mode,
+                        prompt,
+                        wearContext,
+                        priceTier,
+                      }),
+                    ) ?? '/login?next=%2Fcopilot'
                   }
+                  onClick={() => {
+                    persistDraftAndBuildReturnPath();
+                  }}
                   className="copilot-quota-link"
                 >
                   {viewerAuth.kind === 'needs-onboarding'
@@ -599,7 +682,12 @@ export function CopilotClient({
                       role="group"
                       aria-label="Optional Price Tier"
                     >
-                      <span className="copilot-filter-label">Price Tier</span>
+                      <div className="filter-label-row">
+                        <span className="copilot-filter-label">Price Tier</span>
+                        <span className="price-tier-legend tabular" data-price-tier-legend="true">
+                          {PRICE_TIER_LEGEND_TEXT}
+                        </span>
+                      </div>
                       <div className="chip-scroll copilot-chip-row">
                         <button
                           type="button"
@@ -644,9 +732,13 @@ export function CopilotClient({
                     <span>
                       {vibeLoading
                         ? 'Searching Catalog…'
-                        : isQuotaExhausted
-                          ? 'Daily Quota Reached'
-                          : 'Find Matches'}
+                        : viewerAuth.kind === 'signed-out'
+                          ? 'Sign in to Find Matches'
+                          : viewerAuth.kind === 'needs-onboarding'
+                            ? 'Claim @handle to Find Matches'
+                            : isQuotaExhausted
+                              ? 'Daily Quota Reached'
+                              : 'Find Matches'}
                     </span>
                   </button>
                 </div>

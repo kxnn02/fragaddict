@@ -15,11 +15,15 @@ import {
   type WearContext,
 } from '@/domain/catalog';
 import {
+  CATALOG_PAGE_SIZE,
+  DISCOVER_CURATED_LIMIT,
+  computeCatalogPagination,
   escapeLikePattern,
   findMatchedAlias,
   isValidConcentration,
   normalizeSearchQuery,
   parseDupeFilter,
+  type CatalogPagination,
   type CatalogSearchFilters,
   type DupeFilter,
 } from '@/domain/catalog-search';
@@ -42,7 +46,12 @@ export type DiscoverFilters = {
   wear?: string;
   origin?: string;
   price?: string;
-  dupe?: boolean;
+  dupe?: DupeFilter | boolean | string;
+};
+
+export type SearchCatalogOptions = {
+  page?: number;
+  pageSize?: number;
 };
 
 export type DiscoverSpecimen = {
@@ -72,6 +81,8 @@ export type DiscoverSpecimen = {
 export type DiscoverCatalogResult = {
   items: DiscoverSpecimen[];
   totalPublished: number;
+  totalMatched: number;
+  pagination: CatalogPagination;
 };
 
 export type CatalogAutocompleteItem = {
@@ -199,6 +210,7 @@ function buildDupePredicate(dupe: DupeFilter): SQL {
 
 export async function searchCatalog(
   filters: CatalogSearchFilters = {},
+  options: SearchCatalogOptions = {},
 ): Promise<DiscoverCatalogResult> {
   const db = getDb();
 
@@ -210,6 +222,8 @@ export async function searchCatalog(
     : undefined;
   const wearFilter = isValidWearContext(filters.wear) ? filters.wear : undefined;
   const dupeFilter = parseDupeFilter(filters.dupe);
+  const requestedPage = options.page ?? 1;
+  const requestedPageSize = options.pageSize ?? CATALOG_PAGE_SIZE;
 
   const conditions: SQL[] = [publishedFragrancesWhere(), publishedHousesWhere()];
 
@@ -233,6 +247,8 @@ export async function searchCatalog(
     conditions.push(buildDupePredicate(dupeFilter));
   }
 
+  const whereClause = and(...conditions);
+
   const orderBy = query
     ? [
         desc(buildTrgmSearchScore(query)),
@@ -241,44 +257,119 @@ export async function searchCatalog(
       ]
     : [asc(fragrances.featuredOrder), asc(fragrances.name)];
 
-  const [rows, totalRows] = await Promise.all([
-    db
-      .select({
-        id: fragrances.id,
-        slug: fragrances.slug,
-        name: fragrances.name,
-        aliases: fragrances.aliases,
-        concentration: fragrances.concentration,
-        priceTier: fragrances.priceTier,
-        accords: fragrances.accords,
-        notes: fragrances.notes,
-        imageUrl: fragrances.imageUrl,
-        imageFraming: fragrances.imageFraming,
-        imageWidePad: fragrances.imageWidePad,
-        imageSoftBg: fragrances.imageSoftBg,
-        needsSpotCheck: fragrances.needsSpotCheck,
-        houseId: houses.id,
-        houseSlug: houses.slug,
-        houseName: houses.name,
-        houseOriginTier: houses.originTier,
-      })
-      .from(fragrances)
-      .innerJoin(houses, eq(fragrances.houseId, houses.id))
-      .where(and(...conditions))
-      .orderBy(...orderBy),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(fragrances)
-      .where(publishedFragrancesWhere()),
-  ]);
+  const selectFields = {
+    id: fragrances.id,
+    slug: fragrances.slug,
+    name: fragrances.name,
+    aliases: fragrances.aliases,
+    concentration: fragrances.concentration,
+    priceTier: fragrances.priceTier,
+    accords: fragrances.accords,
+    notes: fragrances.notes,
+    imageUrl: fragrances.imageUrl,
+    imageFraming: fragrances.imageFraming,
+    imageWidePad: fragrances.imageWidePad,
+    imageSoftBg: fragrances.imageSoftBg,
+    needsSpotCheck: fragrances.needsSpotCheck,
+    houseId: houses.id,
+    houseSlug: houses.slug,
+    houseName: houses.name,
+    houseOriginTier: houses.originTier,
+  };
 
-  const totalPublished = totalRows[0]?.count ?? 0;
+  let totalPublished = 0;
+  let totalMatched = 0;
+  let pagination: CatalogPagination;
+  let pageRows: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    aliases: string[];
+    concentration: Concentration;
+    priceTier: PriceTier | null;
+    accords: string[];
+    notes: FragranceNotes;
+    imageUrl: string | null;
+    imageFraming: ImageFraming;
+    imageWidePad: boolean;
+    imageSoftBg: boolean;
+    needsSpotCheck: boolean;
+    houseId: string;
+    houseSlug: string;
+    houseName: string;
+    houseOriginTier: HouseOriginTier;
+    inferredWearContexts: WearContext[];
+  }>;
+
+  if (wearFilter) {
+    const [candidateRows, totalRows] = await Promise.all([
+      db
+        .select(selectFields)
+        .from(fragrances)
+        .innerJoin(houses, eq(fragrances.houseId, houses.id))
+        .where(whereClause)
+        .orderBy(...orderBy),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(fragrances)
+        .where(publishedFragrancesWhere()),
+    ]);
+
+    totalPublished = totalRows[0]?.count ?? 0;
+
+    const matchedRows = candidateRows
+      .map((row) => ({
+        ...row,
+        inferredWearContexts: inferWearContextsFromProfile(row.accords, row.concentration),
+      }))
+      .filter((row) => row.inferredWearContexts.includes(wearFilter));
+
+    totalMatched = matchedRows.length;
+    pagination = computeCatalogPagination(totalMatched, requestedPage, requestedPageSize);
+    const offset = (pagination.page - 1) * pagination.pageSize;
+    pageRows = matchedRows.slice(offset, offset + pagination.pageSize);
+  } else {
+    const [matchedRowsCount, totalRows] = await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(fragrances)
+        .innerJoin(houses, eq(fragrances.houseId, houses.id))
+        .where(whereClause),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(fragrances)
+        .where(publishedFragrancesWhere()),
+    ]);
+
+    totalPublished = totalRows[0]?.count ?? 0;
+    totalMatched = matchedRowsCount[0]?.count ?? 0;
+    pagination = computeCatalogPagination(totalMatched, requestedPage, requestedPageSize);
+
+    if (totalMatched === 0) {
+      pageRows = [];
+    } else {
+      const offset = (pagination.page - 1) * pagination.pageSize;
+      const rows = await db
+        .select(selectFields)
+        .from(fragrances)
+        .innerJoin(houses, eq(fragrances.houseId, houses.id))
+        .where(whereClause)
+        .orderBy(...orderBy)
+        .limit(pagination.pageSize)
+        .offset(offset);
+
+      pageRows = rows.map((row) => ({
+        ...row,
+        inferredWearContexts: inferWearContextsFromProfile(row.accords, row.concentration),
+      }));
+    }
+  }
 
   const inspiredTargetById = new Map<string, string>();
   const dupeCountById = new Map<string, number>();
 
-  if (rows.length > 0) {
-    const rowIds = rows.map((row) => row.id);
+  if (pageRows.length > 0) {
+    const rowIds = pageRows.map((row) => row.id);
     const linkRows = await db
       .select({
         inspiredFragranceId: inspiredByLinks.inspiredFragranceId,
@@ -327,54 +418,63 @@ export async function searchCatalog(
     }
   }
 
-  const items: DiscoverSpecimen[] = [];
-
-  for (const row of rows) {
-    const inferredWearContexts = inferWearContextsFromProfile(row.accords, row.concentration);
-    if (wearFilter && !inferredWearContexts.includes(wearFilter)) continue;
-
-    items.push({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      concentration: row.concentration,
-      priceTier: row.priceTier,
-      accords: row.accords,
-      notes: row.notes,
-      imageUrl: row.imageUrl,
-      imageFraming: row.imageFraming,
-      imageWidePad: row.imageWidePad,
-      imageSoftBg: row.imageSoftBg,
-      needsSpotCheck: row.needsSpotCheck,
-      house: {
-        id: row.houseId,
-        slug: row.houseSlug,
-        name: row.houseName,
-        originTier: row.houseOriginTier,
-      },
-      inspiredTargetName: inspiredTargetById.get(row.id) ?? null,
-      dupeCount: dupeCountById.get(row.id) ?? 0,
-      inferredWearContexts,
-    });
-  }
+  const items: DiscoverSpecimen[] = pageRows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    concentration: row.concentration,
+    priceTier: row.priceTier,
+    accords: row.accords,
+    notes: row.notes,
+    imageUrl: row.imageUrl,
+    imageFraming: row.imageFraming,
+    imageWidePad: row.imageWidePad,
+    imageSoftBg: row.imageSoftBg,
+    needsSpotCheck: row.needsSpotCheck,
+    house: {
+      id: row.houseId,
+      slug: row.houseSlug,
+      name: row.houseName,
+      originTier: row.houseOriginTier,
+    },
+    inspiredTargetName: inspiredTargetById.get(row.id) ?? null,
+    dupeCount: dupeCountById.get(row.id) ?? 0,
+    inferredWearContexts: row.inferredWearContexts,
+  }));
 
   return {
     items,
     totalPublished,
+    totalMatched,
+    pagination,
   };
 }
 
 export async function getDiscoverCatalog(
   filters: DiscoverFilters = {},
+  options: { limit?: number } = {},
 ): Promise<DiscoverCatalogResult> {
   const q = normalizeSearchQuery(filters.q);
-  return searchCatalog({
-    q: q || undefined,
-    wear: isValidWearContext(filters.wear) ? filters.wear : undefined,
-    origin: isValidOriginFilter(filters.origin) ? filters.origin : undefined,
-    price: isValidPriceTier(filters.price) ? filters.price : undefined,
-    dupe: filters.dupe ? 'any' : undefined,
-  });
+  const dupe =
+    typeof filters.dupe === 'boolean'
+      ? filters.dupe
+        ? 'any'
+        : undefined
+      : parseDupeFilter(filters.dupe);
+
+  return searchCatalog(
+    {
+      q: q || undefined,
+      wear: isValidWearContext(filters.wear) ? filters.wear : undefined,
+      origin: isValidOriginFilter(filters.origin) ? filters.origin : undefined,
+      price: isValidPriceTier(filters.price) ? filters.price : undefined,
+      dupe,
+    },
+    {
+      page: 1,
+      pageSize: options.limit ?? DISCOVER_CURATED_LIMIT,
+    },
+  );
 }
 
 export async function searchCatalogAutocomplete(

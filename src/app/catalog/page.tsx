@@ -2,16 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CaretLeft } from '@phosphor-icons/react/ssr';
 import { CatalogControls } from '@/components/catalog/CatalogControls';
+import { CatalogPaginationNav } from '@/components/catalog/CatalogPaginationNav';
 import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
 import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
 import { CatalogSubmitTrigger } from '@/components/submissions/CatalogSubmitTrigger';
 import { searchCatalog } from '@/db/queries/catalog';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import {
+  CATALOG_PAGE_SIZE,
   buildCatalogMetaDescription,
   buildCatalogPageTitle,
   hasActiveCatalogFilters,
   parseCatalogSearchParams,
+  parsePageParam,
 } from '@/domain/catalog-search';
 import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
@@ -41,9 +44,12 @@ export async function generateMetadata({
 }
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
-  const filters = parseCatalogSearchParams(await searchParams);
-  const [{ items, totalPublished }, viewer] = await Promise.all([
-    searchCatalog(filters),
+  const rawParams = await searchParams;
+  const filters = parseCatalogSearchParams(rawParams);
+  const requestedPage = parsePageParam(rawParams.page);
+
+  const [{ items, totalPublished, pagination }, viewer] = await Promise.all([
+    searchCatalog(filters, { page: requestedPage, pageSize: CATALOG_PAGE_SIZE }),
     getViewerContext(),
   ]);
   const hasFilters = hasActiveCatalogFilters(filters);
@@ -64,7 +70,11 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           <CaretLeft size={15} weight="light" aria-hidden="true" />
           <span>Back to Discover</span>
         </Link>
-        <span className="detail-route-meta">/catalog</span>
+        <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+          <span aria-current="page">
+            {totalPublished.toLocaleString('en-US')} published Fragrances
+          </span>
+        </nav>
       </div>
 
       <header className="catalog-header">
@@ -86,7 +96,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
       <CatalogControls
         filters={filters}
-        resultCount={items.length}
+        pagination={pagination}
         totalCount={totalPublished}
       />
 
@@ -124,6 +134,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           )}
         </section>
       </CatalogShelfQuickAddProvider>
+
+      <CatalogPaginationNav filters={filters} pagination={pagination} />
     </>
   );
 }

@@ -98,8 +98,12 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
 
     await page.goto(TARGET_URL, { waitUntil: 'load' });
 
-    // Open Write Review ResponsiveSheet
-    await page.locator('[data-write-review-btn="true"]').first().click();
+    // 0-review state shows Estimated fit pills + inline Log the first PH wear report CTA (#52)
+    await expect(page.locator('[data-wear-telemetry="estimated"]')).toBeVisible();
+    await expect(page.locator('[data-wear-telemetry="live"]')).toHaveCount(0);
+
+    // Open Write Review ResponsiveSheet via the inline Log the first PH wear report CTA
+    await page.locator('[data-log-first-report-btn="true"]').click();
     const expectedSheetKind = isMobile ? 'drawer' : 'dialog';
     const sheetPopup = page.locator(`[data-responsive-sheet="${expectedSheetKind}"]`);
     await expect(sheetPopup).toBeVisible();
@@ -114,6 +118,26 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflow).toBe(false);
+
+    // Verify Post Review lives inside ResponsiveSheet's sticky footer slot (.rsheet-foot .rsheet-foot-row)
+    const stickyFooter = sheetPopup.locator('.rsheet-foot .rsheet-foot-row');
+    await expect(stickyFooter).toBeVisible();
+    const postReviewBtn = stickyFooter.getByRole('button', { name: 'Post Review' });
+    await expect(postReviewBtn).toBeVisible();
+    await expect(sheetPopup.locator('.rsheet-body button[type="submit"]')).toHaveCount(0);
+    const footerAlignment = await stickyFooter.evaluate((row) => {
+      const btn = row.querySelector('button[type="submit"]');
+      if (!btn) return null;
+      const rowRect = row.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      return {
+        rightDelta: Math.abs(rowRect.right - btnRect.right),
+        withinViewport: btnRect.bottom <= window.innerHeight && btnRect.top >= 0,
+      };
+    });
+    expect(footerAlignment).not.toBeNull();
+    expect(footerAlignment!.rightDelta).toBeLessThanOrEqual(2);
+    expect(footerAlignment!.withinViewport).toBe(true);
 
     // Fill initial review (rating 4, Commute / Heat + Aircon / Office, 6–8h, Strong)
     await sheetPopup.getByRole('group', { name: 'Review rating' }).getByRole('button', { name: '4' }).click();
@@ -134,7 +158,9 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await sheetPopup.getByRole('button', { name: 'Post Review' }).click();
     await expect(sheetPopup).toBeHidden();
 
-    // Verify immediate aggregate updates
+    // Verify immediate aggregate updates (switches from Estimated fit pills to live consensus bars)
+    await expect(page.locator('[data-wear-telemetry="live"]')).toBeVisible();
+    await expect(page.locator('[data-wear-telemetry="estimated"]')).toHaveCount(0);
     await expect(page.locator('[data-community-rating="live"]')).toContainText('4.0 / 5 (1)');
     await expect(page.locator('[data-wear-bar="Commute / Heat"]')).toContainText('100%');
     await expect(page.locator('[data-wear-bar="Aircon / Office"]')).toContainText('100%');
@@ -174,6 +200,20 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await page.getByRole('button', { name: /Add to Shelf/i }).click();
     const shelfSheet = page.locator(`[data-responsive-sheet="${expectedSheetKind}"]`).last();
     await expect(shelfSheet).toBeVisible();
+
+    // Keyboard-accessible Bottle Format '?' help popover inside ShelfEntrySheet (#52)
+    const formatHelpTrigger = shelfSheet.locator('[data-help-trigger="bottle-format"]');
+    await formatHelpTrigger.focus();
+    await page.keyboard.press('Enter');
+    const formatHelpPopover = page.locator('[data-help-popover="bottle-format"]');
+    await expect(formatHelpPopover).toBeVisible();
+    await expect(formatHelpPopover).toContainText('Full Bottle');
+    await expect(formatHelpPopover).toContainText('Decant');
+    await expect(formatHelpPopover).toContainText('Sample');
+    await page.keyboard.press('Escape');
+    await expect(formatHelpPopover).toBeHidden();
+    await expect(shelfSheet).toBeVisible();
+
     await shelfSheet.getByRole('button', { name: 'Tried', exact: true }).click();
     await shelfSheet.getByRole('button', { name: 'Sample', exact: true }).click();
     await shelfSheet.locator('textarea').fill(secretNote);
@@ -361,9 +401,37 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
       });
       expect(await anonRscRes.text()).not.toContain(secretNote);
 
-      // 8. Collector A can delete their own review (and deleting again returns 404)
-      const deleteRes = await page.request.delete(`/api/reviews/${reviewAId}`);
-      expect(deleteRes.status()).toBe(200);
+      // 8. Collector A two-step Delete Review confirmation in sticky footer: Cancel preserves review; Confirm deletes cleanly
+      await page.locator('[data-write-review-btn="true"]').first().click();
+      await expect(sheetPopup).toBeVisible();
+      const editFooter = sheetPopup.locator('.rsheet-foot .rsheet-foot-row');
+      await expect(editFooter.getByRole('button', { name: 'Delete Review' })).toBeVisible();
+      await expect(editFooter.getByRole('button', { name: 'Update Review' })).toBeVisible();
+
+      await editFooter.getByRole('button', { name: 'Delete Review' }).click();
+      const deleteConfirm = sheetPopup.locator(
+        '.rsheet-foot [data-confirm-destructive="delete-review"]',
+      );
+      await expect(deleteConfirm).toBeVisible();
+      await deleteConfirm.getByRole('button', { name: 'Cancel' }).click();
+      await expect(deleteConfirm).toHaveCount(0);
+      await expect(editFooter.getByRole('button', { name: 'Delete Review' })).toBeVisible();
+
+      await sheetPopup
+        .getByRole('button', { name: isMobile ? 'Close sheet' : 'Close dialog' })
+        .click();
+      await expect(sheetPopup).toBeHidden();
+      await page.reload({ waitUntil: 'load' });
+      await expect(page.locator(`[data-review-handle="${handleA}"]`)).toBeVisible();
+
+      // Re-open, click Delete Review -> Confirm Delete -> deletes cleanly
+      await page.locator('[data-write-review-btn="true"]').first().click();
+      await expect(sheetPopup).toBeVisible();
+      await editFooter.getByRole('button', { name: 'Delete Review' }).click();
+      await expect(deleteConfirm).toBeVisible();
+      await deleteConfirm.locator('[data-confirm-delete="true"]').click();
+      await expect(sheetPopup).toBeHidden();
+
       const deleteAgainRes = await page.request.delete(`/api/reviews/${reviewAId}`);
       expect(deleteAgainRes.status()).toBe(404);
 

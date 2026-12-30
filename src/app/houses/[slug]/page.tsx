@@ -75,7 +75,15 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
           <CaretLeft size={15} weight="light" aria-hidden="true" />
           <span>Back to Discover</span>
         </Link>
-        <span className="detail-route-meta">/houses/{house.slug}</span>
+        <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/catalog" className="detail-breadcrumb-link">
+            Catalog
+          </Link>
+          <span className="detail-breadcrumb-sep" aria-hidden="true">
+            /
+          </span>
+          <span aria-current="page">{house.originTier}</span>
+        </nav>
       </div>
 
       <header className="house-header">

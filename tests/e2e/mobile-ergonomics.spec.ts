@@ -67,8 +67,9 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     expect(clearBox!.height).toBeGreaterThanOrEqual(40);
     await searchClear.click();
 
-    // Filter chips, facet selects, and facet toggle >= 40px height
-    const filterChipBox = await page.locator('.filter-chip').first().boundingBox();
+    // Filter chips and facet selects >= 40px height
+    const filterChip = page.locator('.filter-chip').nth(1);
+    const filterChipBox = await filterChip.boundingBox();
     expect(filterChipBox).not.toBeNull();
     expect(filterChipBox!.height).toBeGreaterThanOrEqual(40);
 
@@ -76,13 +77,8 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     expect(selectTriggerBox).not.toBeNull();
     expect(selectTriggerBox!.height).toBeGreaterThanOrEqual(40);
 
-    const facetToggle = page.locator('.facet-toggle').first();
-    const toggleBox = await facetToggle.boundingBox();
-    expect(toggleBox).not.toBeNull();
-    expect(toggleBox!.height).toBeGreaterThanOrEqual(40);
-
-    // Activate a filter to verify Clear all button >= 40px height
-    await facetToggle.click();
+    // Activate a filter chip to verify Clear all button >= 40px height
+    await filterChip.click();
     const clearFiltersBtn = page.locator('.clear-filters-btn');
     await expect(clearFiltersBtn).toBeVisible();
     const clearFiltersBox = await clearFiltersBtn.boundingBox();

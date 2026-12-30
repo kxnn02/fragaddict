@@ -9,6 +9,7 @@ import { LazyPostRecRequestSheet } from '@/components/recs/LazyPostRecRequestShe
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
 import {
   PRICE_TIERS,
+  PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   type PriceTier,
   type WearContext,
@@ -248,7 +249,12 @@ export function RecsFeedClient({
         </div>
 
         <div className="recs-filter-row" role="group" aria-label="Filter by PHP Price Tier">
-          <span className="recs-filter-label">Price Tier</span>
+          <div className="filter-label-row">
+            <span className="recs-filter-label">Price Tier</span>
+            <span className="price-tier-legend tabular" data-price-tier-legend="true">
+              {PRICE_TIER_LEGEND_TEXT}
+            </span>
+          </div>
           <div className="chip-scroll recs-chip-row">
             <Link
               href={buildRecListHref({ wearContext: filters.wearContext, priceTier: null })}
