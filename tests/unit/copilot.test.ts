@@ -30,6 +30,7 @@ import {
   generateGroundedVibeDupeRecommendations,
   generateGroundedWhatToWearRecommendation,
   getTestAiOutboundPayloads,
+  shouldUseDeterministicEmbedder,
   type CopilotRetrievedCandidate,
 } from '@/lib/ai/copilot-model';
 
@@ -312,7 +313,7 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     }
   });
 
-  it('always fails closed on test AI mock seam in Vercel production', () => {
+  it('always fails closed on test AI mock seam and deterministic embedding fallback in staging and production', () => {
     expect(
       isTestAiMockEnabled({
         FRAGADDICT_TEST_AI_MOCK: '1',
@@ -324,8 +325,51 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
         FRAGADDICT_TEST_AI_MOCK: '1',
         VERCEL_ENV: 'preview',
       }),
+    ).toBe(false);
+    expect(
+      isTestAiMockEnabled({
+        FRAGADDICT_TEST_AI_MOCK: '1',
+        APP_ENV: 'staging',
+      }),
+    ).toBe(false);
+    expect(
+      isTestAiMockEnabled({
+        FRAGADDICT_TEST_AI_MOCK: '1',
+        APP_ENV: 'production',
+      }),
+    ).toBe(false);
+    expect(
+      isTestAiMockEnabled({
+        FRAGADDICT_TEST_AI_MOCK: '1',
+        APP_ENV: 'test',
+        NODE_ENV: 'production',
+      }),
     ).toBe(true);
     expect(isTestAiMockEnabled({ FRAGADDICT_TEST_AI_MOCK: '0' })).toBe(false);
+
+    expect(shouldUseDeterministicEmbedder({ APP_ENV: 'staging' })).toBe(false);
+    expect(shouldUseDeterministicEmbedder({ APP_ENV: 'production' })).toBe(false);
+    expect(shouldUseDeterministicEmbedder({ VERCEL_ENV: 'preview' })).toBe(false);
+    expect(
+      shouldUseDeterministicEmbedder({
+        APP_ENV: 'staging',
+        FRAGADDICT_TEST_AI_MOCK: '1',
+      }),
+    ).toBe(false);
+    expect(shouldUseDeterministicEmbedder({ APP_ENV: 'development' })).toBe(true);
+    expect(
+      shouldUseDeterministicEmbedder({
+        APP_ENV: 'test',
+        NODE_ENV: 'production',
+        FRAGADDICT_TEST_AI_MOCK: '1',
+      }),
+    ).toBe(true);
+    expect(
+      shouldUseDeterministicEmbedder({
+        APP_ENV: 'development',
+        OPENAI_API_KEY: 'sk-live',
+      }),
+    ).toBe(false);
   });
 
   it('computes 5/day Manila quota snapshots and /recs bridge URLs accurately', () => {

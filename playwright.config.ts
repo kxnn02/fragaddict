@@ -66,6 +66,7 @@ export default defineConfig({
     timeout: 60_000,
     env: {
       ...process.env,
+      APP_ENV: process.env.APP_ENV || 'test',
       DATABASE_URL: testDatabaseUrl,
       BETTER_AUTH_SECRET:
         process.env.BETTER_AUTH_SECRET ||

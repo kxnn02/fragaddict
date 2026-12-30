@@ -21,6 +21,7 @@ import {
   type HybridRetrievalMetrics,
   type PhWeatherOption,
 } from '@/domain/copilot';
+import { isDeployedAppEnv } from '@/domain/env';
 import type { OwnedShelfBreakdown, PublicShelfEntry } from '@/domain/shelf';
 
 export type TestAiOutboundPayload = {
@@ -87,11 +88,13 @@ export type CopilotGenerationResult =
       rejectedIds?: string[];
     };
 
-function shouldUseDeterministicEmbedder(): boolean {
-  if (isTestAiMockEnabled()) {
+export function shouldUseDeterministicEmbedder(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (isTestAiMockEnabled(env)) {
     return true;
   }
-  return !process.env.OPENAI_API_KEY && process.env.VERCEL_ENV !== 'production';
+  return !env.OPENAI_API_KEY && !isDeployedAppEnv(env);
 }
 
 /**

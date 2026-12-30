@@ -9,6 +9,7 @@ import {
   resolveAuthProviderConfig,
   type AuthProviderFlags,
 } from '@/domain/auth';
+import { isDeployedAppEnv } from '@/domain/env';
 
 const LOCAL_DEV_FALLBACK_SECRET =
   'fragaddict-local-dev-only-secret-change-in-production-32b';
@@ -18,21 +19,20 @@ export function resolveAuthSecret(
   env: Record<string, string | undefined> = process.env,
 ): string {
   const configured = env.BETTER_AUTH_SECRET?.trim();
-  const isProd = env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
-  const requireProdSecret = isProd && !isTestAuthSeamEnabled(env);
+  const requireStrongSecret = isDeployedAppEnv(env);
 
   if (configured) {
-    if (requireProdSecret && configured.length < MIN_AUTH_SECRET_LENGTH) {
+    if (requireStrongSecret && configured.length < MIN_AUTH_SECRET_LENGTH) {
       throw new Error(
-        'BETTER_AUTH_SECRET must be at least 32 characters in production.',
+        'BETTER_AUTH_SECRET must be at least 32 characters in staging and production.',
       );
     }
     return configured;
   }
 
-  if (requireProdSecret) {
+  if (requireStrongSecret) {
     throw new Error(
-      'BETTER_AUTH_SECRET must be set in production (at least 32 random characters).',
+      'BETTER_AUTH_SECRET must be set in staging and production (at least 32 random characters).',
     );
   }
 
@@ -54,7 +54,7 @@ function resolveTrustedOrigins(baseURL: string): string[] {
     origins.add(siteUrl);
   }
 
-  if (process.env.NODE_ENV !== 'production' || isTestAuthSeamEnabled()) {
+  if (!isDeployedAppEnv() || isTestAuthSeamEnabled()) {
     origins.add('http://localhost:3000');
     origins.add('http://127.0.0.1:3000');
     origins.add('http://localhost:3100');
