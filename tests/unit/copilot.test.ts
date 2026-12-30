@@ -29,7 +29,10 @@ import {
   generateGroundedShelfAuditRecommendations,
   generateGroundedVibeDupeRecommendations,
   generateGroundedWhatToWearRecommendation,
+  getActiveEmbeddingModelId,
   getTestAiOutboundPayloads,
+  resolveEmbeddingProvider,
+  resolveLiveLanguageModel,
   shouldUseDeterministicEmbedder,
   type CopilotRetrievedCandidate,
 } from '@/lib/ai/copilot-model';
@@ -657,5 +660,78 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     // Corrupt storage JSON fails closed to null
     expect(parseCopilotDraftFromStorage('{not valid json')).toBeNull();
     expect(parseCopilotDraftFromStorage(null)).toBeNull();
+  });
+
+  it('supports Google Gemini free-tier models with paid-model safety guard and fail-closed staging/prod checks', () => {
+    // Default Google free-tier LLM selection
+    const googleOk = resolveLiveLanguageModel({
+      COPILOT_AI_PROVIDER: 'google',
+      GOOGLE_GENERATIVE_AI_API_KEY: 'AIza-test-key',
+    });
+    expect(googleOk.ok).toBe(true);
+    if (googleOk.ok) {
+      expect(googleOk.provider).toBe('google:gemini-3.5-flash-lite');
+    }
+
+    // Missing Gemini key fails closed when google is selected
+    const googleMissing = resolveLiveLanguageModel({
+      COPILOT_AI_PROVIDER: 'google',
+    });
+    expect(googleMissing.ok).toBe(false);
+
+    // Paid-only Gemini model is blocked by default free-tier guard
+    const paidBlocked = resolveLiveLanguageModel({
+      COPILOT_AI_PROVIDER: 'google',
+      GOOGLE_GENERATIVE_AI_API_KEY: 'AIza-test-key',
+      COPILOT_GEMINI_MODEL: 'gemini-3.1-pro-preview',
+    });
+    expect(paidBlocked.ok).toBe(false);
+    if (!paidBlocked.ok) {
+      expect(paidBlocked.error).toMatch(/free-tier safety guard/i);
+    }
+
+    // Explicit opt-out allows paid Gemini models if operator later upgrades
+    const paidAllowed = resolveLiveLanguageModel({
+      COPILOT_AI_PROVIDER: 'google',
+      GOOGLE_GENERATIVE_AI_API_KEY: 'AIza-test-key',
+      COPILOT_GEMINI_MODEL: 'gemini-3.1-pro-preview',
+      COPILOT_ALLOW_PAID_GEMINI_MODELS: '1',
+    });
+    expect(paidAllowed.ok).toBe(true);
+
+    // Embedding provider resolution & model-prefixed vector-space IDs
+    expect(
+      resolveEmbeddingProvider({
+        COPILOT_AI_PROVIDER: 'google',
+        GOOGLE_GENERATIVE_AI_API_KEY: 'AIza-test-key',
+      }),
+    ).toBe('google');
+    expect(
+      shouldUseDeterministicEmbedder({
+        APP_ENV: 'staging',
+        COPILOT_AI_PROVIDER: 'google',
+        GOOGLE_GENERATIVE_AI_API_KEY: 'AIza-test-key',
+      }),
+    ).toBe(false);
+    expect(
+      shouldUseDeterministicEmbedder({
+        APP_ENV: 'staging',
+        COPILOT_AI_PROVIDER: 'google',
+      }),
+    ).toBe(false);
+    expect(
+      getActiveEmbeddingModelId({
+        APP_ENV: 'staging',
+        COPILOT_EMBEDDING_PROVIDER: 'google',
+        GOOGLE_GENERATIVE_AI_API_KEY: 'AIza-test-key',
+      }),
+    ).toBe('google:gemini-embedding-2:768');
+    expect(
+      getActiveEmbeddingModelId({
+        APP_ENV: 'production',
+        COPILOT_EMBEDDING_PROVIDER: 'openai',
+        OPENAI_API_KEY: 'sk-test',
+      }),
+    ).toBe('openai:text-embedding-3-small:768');
   });
 });
