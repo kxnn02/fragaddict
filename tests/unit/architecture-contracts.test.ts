@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '@/config/brand';
+import { RESERVED_COLLECTOR_HANDLES } from '@/domain/auth';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
@@ -143,6 +145,51 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
       violations,
       `Use BRAND.name from src/config/brand.ts instead of hardcoding "FragAddict" in user-facing copy/prompts (#29). Violations: ${violations.join(', ')}`,
     ).toEqual([]);
+
+    // Active BRAND names must always be reserved as /@[handle] slugs
+    expect(
+      RESERVED_COLLECTOR_HANDLES.has(BRAND.name.toLowerCase()),
+      `RESERVED_COLLECTOR_HANDLES must reserve BRAND.name ("${BRAND.name.toLowerCase()}").`,
+    ).toBe(true);
+    expect(
+      RESERVED_COLLECTOR_HANDLES.has(BRAND.shortName.toLowerCase()),
+      `RESERVED_COLLECTOR_HANDLES must reserve BRAND.shortName ("${BRAND.shortName.toLowerCase()}").`,
+    ).toBe(true);
+
+    // E2E assertions must use BRAND.name rather than hardcoding "FragAddict" in UI/manifest expectations
+    const e2eFiles = walkFiles(path.join(REPO_ROOT, 'tests', 'e2e'), TS_EXTS);
+    const e2eBrandViolations: string[] = [];
+    for (const file of e2eFiles) {
+      const lines = stripComments(fs.readFileSync(file, 'utf8')).split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        if (/expect\([^)]*\)\.(?:toBe|toContain|toContainText|toHaveTitle)\([^)]*['"`]FragAddict['"`]/i.test(line)) {
+          e2eBrandViolations.push(`${rel(file)}:${idx + 1}`);
+        }
+      });
+    }
+    expect(
+      e2eBrandViolations,
+      `E2E UI/manifest assertions must reference BRAND.name instead of hardcoding "FragAddict": ${e2eBrandViolations.join(', ')}`,
+    ).toEqual([]);
+  });
+
+  it('keeps E2E starter-seed expectations synced with data/prototype-seed.json', () => {
+    const proto = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, 'data', 'prototype-seed.json'), 'utf8'),
+    ) as { fragrances: Array<{ slug: string; needsSpotCheck: boolean }> };
+    const yosi = proto.fragrances.find((f) => f.slug === 'parfums-astraux-yosi-break');
+    expect(yosi).toBeDefined();
+
+    const detailSpec = fs.readFileSync(
+      path.join(REPO_ROOT, 'tests', 'e2e', 'fragrance-house-detail.spec.ts'),
+      'utf8',
+    );
+    if (yosi && !yosi.needsSpotCheck) {
+      expect(
+        detailSpec,
+        'parfums-astraux-yosi-break has needsSpotCheck=false; fragrance-house-detail.spec.ts must not assert a visible .spotcheck-note.',
+      ).not.toContain('Primary-source spot check flagged');
+    }
   });
 
   it('guards every /api/admin/** route with requireAdminCollector (#24)', () => {

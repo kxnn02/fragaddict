@@ -24,6 +24,8 @@ export const RESERVED_COLLECTOR_HANDLES: ReadonlySet<string> = new Set([
   'explore',
   'faq',
   'fragaddict',
+  BRAND.name.toLowerCase(),
+  BRAND.shortName.toLowerCase(),
   'fragrance',
   'fragrances',
   'help',

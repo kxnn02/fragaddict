@@ -45,6 +45,9 @@ jobs:
       - name: Unit & architectural contract tests
         run: npm run test:unit
 
+      - name: Catalog quality audit (#28)
+        run: npm run catalog:audit
+
       - name: Production build
         run: npm run build
         env:
