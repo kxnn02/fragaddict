@@ -3,21 +3,26 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONCENTRATIONS } from '@/domain/catalog';
 import {
+  CATALOG_PAGE_SIZE,
   CATALOG_SEARCH_MAX_QUERY_LENGTH,
+  DISCOVER_CURATED_LIMIT,
   STARTER_FRAGRANCE_ALIASES,
   buildCatalogHref,
   buildCatalogMetaDescription,
   buildCatalogPageTitle,
+  computeCatalogPagination,
   countActiveCatalogFilters,
   escapeLikePattern,
   findMatchedAlias,
   formatAliasesText,
   formatDupeFilterLabel,
+  getPaginationWindow,
   hasActiveCatalogFilters,
   isValidConcentration,
   normalizeSearchQuery,
   parseCatalogSearchParams,
   parseDupeFilter,
+  parsePageParam,
 } from '@/domain/catalog-search';
 
 const REPO_ROOT = process.cwd();
@@ -166,5 +171,100 @@ describe('catalog search domain helpers', () => {
     for (const required of ['CDNIM', 'BR540', 'SNOI', 'BDC']) {
       expect(allAliases).toContain(required);
     }
+  });
+
+  it('parses and clamps catalog page params cleanly', () => {
+    expect(DISCOVER_CURATED_LIMIT).toBe(24);
+    expect(CATALOG_PAGE_SIZE).toBeGreaterThanOrEqual(24);
+    expect(CATALOG_PAGE_SIZE).toBeLessThanOrEqual(32);
+
+    expect(parsePageParam(undefined)).toBe(1);
+    expect(parsePageParam('')).toBe(1);
+    expect(parsePageParam('0')).toBe(1);
+    expect(parsePageParam('-5')).toBe(1);
+    expect(parsePageParam('abc')).toBe(1);
+    expect(parsePageParam('2.7')).toBe(1);
+    expect(parsePageParam('1')).toBe(1);
+    expect(parsePageParam('3')).toBe(3);
+    expect(parsePageParam(['4', '9'])).toBe(4);
+  });
+
+  it('computes pagination metadata and clamps out-of-range pages', () => {
+    expect(computeCatalogPagination(0, 1, 24)).toEqual({
+      page: 1,
+      pageSize: 24,
+      totalItems: 0,
+      totalPages: 1,
+      startItem: 0,
+      endItem: 0,
+      hasPrev: false,
+      hasNext: false,
+    });
+
+    expect(computeCatalogPagination(1041, 1, 24)).toEqual({
+      page: 1,
+      pageSize: 24,
+      totalItems: 1041,
+      totalPages: 44,
+      startItem: 1,
+      endItem: 24,
+      hasPrev: false,
+      hasNext: true,
+    });
+
+    expect(computeCatalogPagination(1041, 999, 24)).toEqual({
+      page: 44,
+      pageSize: 24,
+      totalItems: 1041,
+      totalPages: 44,
+      startItem: 1033,
+      endItem: 1041,
+      hasPrev: true,
+      hasNext: false,
+    });
+
+    expect(computeCatalogPagination(50, -3, 24)).toEqual({
+      page: 1,
+      pageSize: 24,
+      totalItems: 50,
+      totalPages: 3,
+      startItem: 1,
+      endItem: 24,
+      hasPrev: false,
+      hasNext: true,
+    });
+  });
+
+  it('builds compact pagination windows with ellipses', () => {
+    expect(getPaginationWindow(1, 1)).toEqual([1]);
+    expect(getPaginationWindow(2, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(getPaginationWindow(1, 44)).toEqual([1, 2, 'ellipsis', 44]);
+    expect(getPaginationWindow(22, 44)).toEqual([1, 'ellipsis', 21, 22, 23, 'ellipsis', 44]);
+    expect(getPaginationWindow(44, 44)).toEqual([1, 'ellipsis', 43, 44]);
+  });
+
+  it('preserves active filters and page number in buildCatalogHref while omitting page 1', () => {
+    expect(buildCatalogHref({ q: 'aventis', origin: 'Middle Eastern' }, { page: 1 })).toBe(
+      '/catalog?q=aventis&origin=Middle+Eastern',
+    );
+    expect(buildCatalogHref({ q: 'aventis', origin: 'Middle Eastern' }, { page: 0 })).toBe(
+      '/catalog?q=aventis&origin=Middle+Eastern',
+    );
+    expect(
+      buildCatalogHref(
+        {
+          q: 'aventis',
+          wear: 'Commute / Heat',
+          origin: 'Middle Eastern',
+          price: '₱₱',
+          concentration: 'EDP',
+          dupe: 'is-dupe',
+        },
+        { page: 3 },
+      ),
+    ).toBe(
+      '/catalog?q=aventis&wear=Commute+%2F+Heat&origin=Middle+Eastern&price=%E2%82%B1%E2%82%B1&concentration=EDP&dupe=is-dupe&page=3',
+    );
+    expect(buildCatalogHref({}, { page: 2 })).toBe('/catalog?page=2');
   });
 });

@@ -133,7 +133,17 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
           <CaretLeft size={15} weight="light" aria-hidden="true" />
           <span>Back to Discover</span>
         </Link>
-        <span className="detail-route-meta">/fragrances/{fragrance.slug}</span>
+        <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/catalog" className="detail-breadcrumb-link">
+            Catalog
+          </Link>
+          <span className="detail-breadcrumb-sep" aria-hidden="true">
+            /
+          </span>
+          <Link href={`/houses/${fragrance.house.slug}`} className="detail-breadcrumb-link">
+            {fragrance.house.name}
+          </Link>
+        </nav>
       </div>
 
       <div className="detail-layout">

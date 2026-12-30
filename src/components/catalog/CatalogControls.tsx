@@ -1,12 +1,16 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Select } from '@base-ui/react/select';
-import { CaretDown, Check, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
+import {
+  CATALOG_CONCENTRATION_OPTIONS,
+  CATALOG_DUPE_OPTIONS,
+  CATALOG_ORIGIN_OPTIONS,
+  CATALOG_PRICE_OPTIONS,
+  CatalogFacetSelect,
+} from '@/components/catalog/CatalogFacetSelect';
 import { CatalogSearchAutocomplete } from '@/components/catalog/CatalogSearchAutocomplete';
 import {
-  CONCENTRATIONS,
-  HOUSE_ORIGIN_TIERS,
   WEAR_CONTEXTS,
   isValidOriginFilter,
   isValidPriceTier,
@@ -17,98 +21,19 @@ import {
   formatDupeFilterLabel,
   isValidConcentration,
   parseDupeFilter,
+  type CatalogPagination,
   type CatalogSearchFilters,
 } from '@/domain/catalog-search';
 
-const ORIGIN_OPTIONS = [
-  { value: 'All', label: 'All Houses' },
-  ...HOUSE_ORIGIN_TIERS.map((tier) => ({ value: tier, label: tier })),
-  { value: 'Global', label: 'All Global' },
-] as const;
-
-const PRICE_OPTIONS = [
-  { value: 'All', label: 'All Tiers' },
-  { value: '₱', label: '₱ (< ₱1k)' },
-  { value: '₱₱', label: '₱₱ (₱1k–₱3k)' },
-  { value: '₱₱₱', label: '₱₱₱ (₱3k–₱8k)' },
-  { value: '₱₱₱₱', label: '₱₱₱₱ (₱8k+)' },
-] as const;
-
-const CONCENTRATION_OPTIONS = [
-  { value: 'All', label: 'All Concentrations' },
-  ...CONCENTRATIONS.map((c) => ({ value: c, label: c })),
-] as const;
-
-const DUPE_OPTIONS = [
-  { value: 'All', label: 'All Dupe Status' },
-  { value: 'has-dupes', label: 'Has Dupes' },
-  { value: 'is-dupe', label: 'Is Dupe Of' },
-  { value: 'any', label: 'Has or Is Dupe' },
-] as const;
-
 type CatalogControlsProps = {
   filters: CatalogSearchFilters;
-  resultCount: number;
+  pagination: CatalogPagination;
   totalCount: number;
 };
 
-function findOptionLabel(
-  options: readonly { value: string; label: string }[],
-  value: string,
-): string {
-  return options.find((opt) => opt.value === value)?.label ?? options[0].label;
-}
-
-type FilterSelectProps = {
-  ariaLabel: string;
-  value: string;
-  options: readonly { value: string; label: string }[];
-  onChange: (nextValue: string) => void;
-};
-
-function FilterSelect({ ariaLabel, value, options, onChange }: FilterSelectProps) {
-  return (
-    <Select.Root
-      value={value}
-      onValueChange={(nextValue) => {
-        if (typeof nextValue === 'string') {
-          onChange(nextValue);
-        }
-      }}
-    >
-      <Select.Trigger className="facet-select-trigger" aria-label={ariaLabel}>
-        <Select.Value>{() => findOptionLabel(options, value)}</Select.Value>
-        <Select.Icon aria-hidden="true">
-          <CaretDown size={12} weight="light" />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Positioner className="facet-select-positioner" sideOffset={4} align="start">
-          <Select.Popup className="facet-select-popup">
-            <Select.List>
-              {options.map((opt) => (
-                <Select.Item
-                  key={opt.value}
-                  value={opt.value}
-                  className="facet-select-item"
-                >
-                  <Select.ItemText>{opt.label}</Select.ItemText>
-                  <Select.ItemIndicator>
-                    <Check size={13} weight="bold" />
-                  </Select.ItemIndicator>
-                </Select.Item>
-              ))}
-            </Select.List>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
-    </Select.Root>
-  );
-}
-
 export function CatalogControls({
   filters,
-  resultCount,
+  pagination,
   totalCount,
 }: CatalogControlsProps) {
   const router = useRouter();
@@ -195,6 +120,10 @@ export function CatalogControls({
 
   const hasActiveFilters = activeChips.length > 0;
   const wearOptions = ['All', ...WEAR_CONTEXTS];
+  const resultsSummary =
+    pagination.totalPages > 1
+      ? `Showing ${pagination.startItem.toLocaleString('en-US')}–${pagination.endItem.toLocaleString('en-US')} of ${pagination.totalItems.toLocaleString('en-US')} Fragrances`
+      : `${pagination.totalItems.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} Fragrances`;
 
   return (
     <section className="discover-controls" aria-label="Search and filter catalog">
@@ -222,34 +151,34 @@ export function CatalogControls({
 
       <div className="sub-facets">
         <div className="facet-group">
-          <FilterSelect
-            ariaLabel="PHP Price Tier"
-            value={price}
-            options={PRICE_OPTIONS}
-            onChange={(nextPrice) => navigateWith({ price: nextPrice })}
-          />
-
-          <FilterSelect
-            ariaLabel="Concentration"
-            value={concentration}
-            options={CONCENTRATION_OPTIONS}
-            onChange={(nextConcentration) =>
-              navigateWith({ concentration: nextConcentration })
-            }
-          />
-
-          <FilterSelect
+          <CatalogFacetSelect
             ariaLabel="House origin tier"
             value={origin}
-            options={ORIGIN_OPTIONS}
+            options={CATALOG_ORIGIN_OPTIONS}
             onChange={(nextOrigin) => navigateWith({ origin: nextOrigin })}
           />
 
-          <FilterSelect
+          <CatalogFacetSelect
+            ariaLabel="PHP Price Tier"
+            value={price}
+            options={CATALOG_PRICE_OPTIONS}
+            onChange={(nextPrice) => navigateWith({ price: nextPrice })}
+          />
+
+          <CatalogFacetSelect
             ariaLabel="Inspired-By status"
             value={dupe}
-            options={DUPE_OPTIONS}
+            options={CATALOG_DUPE_OPTIONS}
             onChange={(nextDupe) => navigateWith({ dupe: nextDupe })}
+          />
+
+          <CatalogFacetSelect
+            ariaLabel="Concentration"
+            value={concentration}
+            options={CATALOG_CONCENTRATION_OPTIONS}
+            onChange={(nextConcentration) =>
+              navigateWith({ concentration: nextConcentration })
+            }
           />
         </div>
 
@@ -272,9 +201,7 @@ export function CatalogControls({
               Clear all
             </button>
           ) : null}
-          <span className="results-meta">
-            {resultCount} of {totalCount} Fragrances
-          </span>
+          <span className="results-meta">{resultsSummary}</span>
         </div>
       </div>
 

@@ -20,8 +20,12 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     await page.locator('[data-specimen-slug="armaf-club-de-nuit-intense-man-edt"] a').click();
     await expect(page).toHaveURL('/fragrances/armaf-club-de-nuit-intense-man-edt');
 
-    // SEO metadata
+    // SEO metadata and clean topbar (no raw internal route slugs)
     await expect(page).toHaveTitle(/Club de Nuit Intense Man.*Armaf/i);
+    const fragTopbarText = await page.locator('.detail-topbar').innerText();
+    expect(fragTopbarText).not.toContain('/fragrances/');
+    expect(fragTopbarText).toContain('Catalog');
+    expect(fragTopbarText).toContain('Armaf');
     const metaDesc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(metaDesc && metaDesc.trim().length).toBeGreaterThan(20);
 
@@ -63,8 +67,12 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     await expect(similaritySection).not.toContainText('Creed — Aventus');
 
     // Fragrance Detail -> House Detail (Armaf)
-    await page.getByRole('link', { name: 'Armaf', exact: true }).click();
+    await page.locator('header.detail-header').getByRole('link', { name: 'Armaf', exact: true }).click();
     await expect(page).toHaveURL('/houses/armaf');
+    const houseTopbarText = await page.locator('.detail-topbar').innerText();
+    expect(houseTopbarText).not.toContain('/houses/');
+    expect(houseTopbarText).toContain('Catalog');
+    expect(houseTopbarText).toContain('Middle Eastern');
     await expect(page).toHaveTitle(/Armaf.*Middle Eastern/i);
     const houseMetaDesc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(houseMetaDesc && houseMetaDesc.trim().length).toBeGreaterThan(20);
@@ -104,7 +112,7 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     }
 
     // Creed Aventus -> Creed House Detail -> Back to Discover
-    await page.getByRole('link', { name: 'Creed', exact: true }).click();
+    await page.locator('header.detail-header').getByRole('link', { name: 'Creed', exact: true }).click();
     await expect(page).toHaveURL('/houses/creed');
     await page.getByRole('link', { name: 'Back to Discover' }).click();
     await expect(page).toHaveURL('/');
