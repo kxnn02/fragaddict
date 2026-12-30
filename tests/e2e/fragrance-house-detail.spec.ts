@@ -113,7 +113,7 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('renders Filipino Artisan House Detail, spot-check notice, and PNG dual-section Fragrance Detail', async ({
+  test('renders Filipino Artisan House Detail, resolved typographic detail, and PNG dual-section Fragrance Detail', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -146,10 +146,10 @@ test.describe('Public Fragrance Detail & House Detail', () => {
     });
     expect(smokyImgLoaded).toBe(true);
 
-    // Spot-checked typographic Fragrance Detail
+    // Resolved typographic Fragrance Detail (starter spot-checks cleared per #28)
     await page.goto('/fragrances/parfums-astraux-yosi-break', { waitUntil: 'load' });
     await expect(page.locator('[data-specimen-kind="typographic"]')).toBeVisible();
-    await expect(page.locator('.spotcheck-note')).toContainText('Primary-source spot check flagged');
+    await expect(page.locator('.spotcheck-note')).toHaveCount(0);
 
     // PNG Fragrance Detail with both Inspired-By Link and Similarity Vote sections
     await page.goto('/fragrances/parfums-de-marly-althair', { waitUntil: 'load' });
