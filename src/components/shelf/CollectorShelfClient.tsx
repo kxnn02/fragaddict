@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Select } from '@base-ui/react/select';
 import { Tabs } from '@base-ui/react/tabs';
 import { Toast } from '@base-ui/react/toast';
 import {
   ArrowLeft,
   ArrowRight,
+  CaretDown,
   Check,
   Clock,
   LockSimple,
@@ -118,6 +120,85 @@ export function CollectorShelfClient({
     };
   }, []);
 
+  const activeSpotlightEntries = useMemo(() => {
+    const tabEntries = localEntries.filter((entry) => entry.status === activeTab);
+    return formatFilter === 'All'
+      ? tabEntries
+      : tabEntries.filter((entry) => entry.bottleFormat === formatFilter);
+  }, [localEntries, activeTab, formatFilter]);
+
+  useEffect(() => {
+    if (activeMode !== 'spotlight' || editSheetOpen || submitSheetOpen) return;
+    if (activeSpotlightEntries.length <= 1) return;
+
+    function isEditableTarget(target: EventTarget | null): boolean {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (target.isContentEditable) return true;
+      if (
+        target.closest(
+          '[contenteditable="true"], [role="listbox"], [role="menu"], [role="dialog"], [role="combobox"], [role="tablist"]',
+        )
+      ) {
+        return true;
+      }
+      return false;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (isEditableTarget(event.target) || isEditableTarget(document.activeElement)) {
+        return;
+      }
+
+      const currentIndex = Math.max(
+        0,
+        activeSpotlightEntries.findIndex((entry) => entry.fragrance.slug === selectedSlug),
+      );
+      const nextIndex =
+        event.key === 'ArrowLeft' ? currentIndex - 1 : currentIndex + 1;
+      const nextItem = activeSpotlightEntries[nextIndex];
+      if (!nextItem) return;
+
+      event.preventDefault();
+      const nextSlug = nextItem.fragrance.slug;
+      setSelectedSlug(nextSlug);
+      if (typeof window !== 'undefined') {
+        const href = buildPublicShelfHref(collector.handle, {
+          mode: 'spotlight',
+          tab: activeTab,
+          format: formatFilter,
+          climate: climateFilter,
+          entry: nextSlug,
+        });
+        window.history.replaceState(null, '', href);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    activeMode,
+    activeSpotlightEntries,
+    activeTab,
+    climateFilter,
+    collector.handle,
+    editSheetOpen,
+    formatFilter,
+    selectedSlug,
+    submitSheetOpen,
+  ]);
+
   const displayHandle = formatCollectorHandle(collector.handle);
 
   const liveCounts = useMemo(
@@ -136,6 +217,15 @@ export function CollectorShelfClient({
     }
     return map;
   }, [localEntries]);
+
+  const distinctFormats = useMemo(() => {
+    const set = new Set<BottleFormat>();
+    for (const entry of localEntries) {
+      set.add(entry.bottleFormat);
+    }
+    return set;
+  }, [localEntries]);
+  const showFormatFilter = distinctFormats.size > 1 || formatFilter !== 'All';
 
   function syncUrl(next: {
     mode?: ShelfViewMode;
@@ -771,10 +861,10 @@ export function CollectorShelfClient({
             </div>
 
             {/* Public catalog editorial description & notes only (never privateNote). */}
-            <blockquote className="c-quote-note">
+            <div className="c-catalog-desc">
               <p>{activeEntry.fragrance.description}</p>
-              {topNotes ? <span className="c-quote-notes-line">Notes: {topNotes}</span> : null}
-            </blockquote>
+              {topNotes ? <span className="c-catalog-notes-line">Notes: {topNotes}</span> : null}
+            </div>
 
             {activePrivateNote ? (
               <div className="c-private-note" data-owner-private-note="true">
@@ -963,19 +1053,76 @@ export function CollectorShelfClient({
           </Tabs.List>
 
           <div className="shelf-controls-right">
-            <div className="format-filter-group" role="group" aria-label="Bottle Format filter">
-              {FORMAT_FILTERS.map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  className="format-filter-btn"
-                  aria-pressed={formatFilter === fmt}
-                  onClick={() => handleFormatChange(fmt)}
-                >
-                  {fmt}
-                </button>
-              ))}
-            </div>
+            {showFormatFilter ? (
+              <>
+                <div className="format-filter-group" role="group" aria-label="Bottle Format filter">
+                  {FORMAT_FILTERS.map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      className="format-filter-btn"
+                      aria-pressed={formatFilter === fmt}
+                      onClick={() => handleFormatChange(fmt)}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="format-filter-select-wrap">
+                  <Select.Root
+                    value={formatFilter}
+                    onValueChange={(nextValue) => {
+                      if (
+                        typeof nextValue === 'string' &&
+                        (FORMAT_FILTERS as readonly string[]).includes(nextValue)
+                      ) {
+                        handleFormatChange(nextValue as FormatFilter);
+                      }
+                    }}
+                  >
+                    <Select.Trigger
+                      className="facet-select-trigger shelf-format-select-trigger"
+                      aria-label="Bottle Format filter"
+                      data-shelf-format-select="true"
+                    >
+                      <Select.Value>
+                        {() => (formatFilter === 'All' ? 'All Formats' : formatFilter)}
+                      </Select.Value>
+                      <Select.Icon aria-hidden="true">
+                        <CaretDown size={12} weight="light" />
+                      </Select.Icon>
+                    </Select.Trigger>
+                    <Select.Portal>
+                      <Select.Positioner
+                        className="facet-select-positioner"
+                        sideOffset={4}
+                        align="start"
+                      >
+                        <Select.Popup className="facet-select-popup">
+                          <Select.List>
+                            {FORMAT_FILTERS.map((fmt) => (
+                              <Select.Item
+                                key={fmt}
+                                value={fmt}
+                                className="facet-select-item"
+                              >
+                                <Select.ItemText>
+                                  {fmt === 'All' ? 'All Formats' : fmt}
+                                </Select.ItemText>
+                                <Select.ItemIndicator>
+                                  <Check size={13} weight="light" />
+                                </Select.ItemIndicator>
+                              </Select.Item>
+                            ))}
+                          </Select.List>
+                        </Select.Popup>
+                      </Select.Positioner>
+                    </Select.Portal>
+                  </Select.Root>
+                </div>
+              </>
+            ) : null}
 
             <div className="mode-switch" role="group" aria-label="Shelf layout">
               {SHELF_MODE_OPTIONS.map((option) => (

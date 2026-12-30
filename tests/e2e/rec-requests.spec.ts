@@ -29,7 +29,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
 
   test('loads /recs and /recs/[id] publicly without login, filters by Wear Context & Price Tier, and redirects signed-out mutations', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -41,6 +41,16 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     await expect(page.getByRole('heading', { name: 'Rec Requests', level: 1 })).toBeVisible();
     await expect(page.locator('[data-human-only-notice="true"]')).toContainText(
       '100% Human Replies',
+    );
+    const isMobile = testInfo.project.name === 'mobile';
+    const priceTierLegend = page.locator(
+      isMobile
+        ? '[data-price-tier-legend="true"][data-price-tier-legend-viewport="mobile"]'
+        : '[data-price-tier-legend="true"][data-price-tier-legend-viewport="desktop"]',
+    );
+    await expect(priceTierLegend).toBeVisible();
+    await expect(priceTierLegend).toContainText(
+      '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
     );
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(3);
 
@@ -55,18 +65,33 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     }
 
     // Filter by Wear Context + positive matching Price Tier (₱₱)
-    await page.locator('[data-rec-wear-filter="Commute / Heat"]').click();
+    if (isMobile) {
+      await page.locator('[data-rec-wear-select="true"]').click();
+      await page.getByRole('option', { name: 'Commute / Heat', exact: true }).click();
+    } else {
+      await page.locator('[data-rec-wear-filter="Commute / Heat"]').click();
+    }
     await expect(page).toHaveURL(/wearContext=Commute/);
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(1);
     await expect(page.locator(`[data-rec-card-id="${SEEDED_REC_ID}"]`)).toBeVisible();
 
-    await page.locator('[data-rec-price-filter="₱₱"]').click();
+    if (isMobile) {
+      await page.locator('[data-rec-price-select="true"]').click();
+      await page.getByRole('option', { name: '₱₱ (₱1k–₱3k)', exact: true }).click();
+    } else {
+      await page.locator('[data-rec-price-filter="₱₱"]').click();
+    }
     await expect(page).toHaveURL(/priceTier=/);
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(1);
     await expect(page.locator(`[data-rec-card-id="${SEEDED_REC_ID}"]`)).toBeVisible();
 
     // Compose with Price Tier filter that yields empty state, then clear
-    await page.locator('[data-rec-price-filter="₱₱₱₱"]').click();
+    if (isMobile) {
+      await page.locator('[data-rec-price-select="true"]').click();
+      await page.getByRole('option', { name: '₱₱₱₱ (₱8k+)', exact: true }).click();
+    } else {
+      await page.locator('[data-rec-price-filter="₱₱₱₱"]').click();
+    }
     await expect(page.locator('[data-recs-empty="true"]')).toBeVisible();
     await page.getByRole('link', { name: 'Clear all filters' }).click();
     await expect(page).toHaveURL(/\/recs$/);

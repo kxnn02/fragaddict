@@ -116,21 +116,56 @@ test.describe('Discover (/)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('filters by dupe link and search query via URL params', async ({ page }) => {
-    await page.goto('/');
+  test('filters by unified Dupe select and search query via URL params and matches Catalog facet order', async ({
+    page,
+  }) => {
+    await page.goto('/', { waitUntil: 'load' });
 
-    const dupeToggle = page.getByRole('button', { name: 'Has / Is Dupe' });
-    await dupeToggle.click();
-    await expect(page).toHaveURL(/dupe=1/);
+    // Discover exposes the curated full-catalog bridge directly above the Shelf CTA
+    const catalogBridge = page.getByRole('link', { name: /Explore all 20 Fragrances in Catalog/i });
+    await expect(catalogBridge).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Build a shareable Philippine Shelf' })).toBeVisible();
+
+    const discoverFacetLabels = await page
+      .locator('.facet-group [role="combobox"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+    expect(discoverFacetLabels).toEqual([
+      'House origin tier',
+      'PHP Price Tier',
+      'Inspired-By status',
+    ]);
+
+    await page.getByRole('combobox', { name: 'Inspired-By status' }).click();
+    await page.getByRole('option', { name: 'Has or Is Dupe', exact: true }).click();
+    await expect(page).toHaveURL(/dupe=any/);
     const filteredCount = await page.locator('[data-specimen-slug]').count();
     expect(filteredCount).toBeGreaterThan(0);
     expect(filteredCount).toBeLessThan(20);
+
+    // Filtered view where all matches fit on Discover points the catalog bridge to unfiltered /catalog
+    // and updates the summary meta to reflect matching Fragrances rather than the unfiltered slice.
+    const filteredBridge = page.locator('.discover-catalog-cta-link');
+    await expect(filteredBridge).toHaveAttribute('href', '/catalog');
+    await expect(page.locator('.discover-catalog-cta-meta')).toContainText(
+      `Showing all ${filteredCount} matching`,
+    );
 
     const search = page.getByRole('combobox', { name: 'Search catalog' });
     await search.fill('Aventus');
     await search.press('Enter');
     await expect(page).toHaveURL(/\/catalog\?q=Aventus&dupe=any/);
     await expect(page.locator('[data-specimen-slug="creed-aventus"]')).toBeVisible();
+
+    const catalogFacetLabels = await page
+      .locator('.facet-group [role="combobox"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+    expect(catalogFacetLabels.slice(0, 3)).toEqual(discoverFacetLabels);
+    expect(catalogFacetLabels).toEqual([
+      'House origin tier',
+      'PHP Price Tier',
+      'Inspired-By status',
+      'Concentration',
+    ]);
 
     await page.getByRole('button', { name: 'Clear all' }).click();
     await expect(page).toHaveURL('/catalog');

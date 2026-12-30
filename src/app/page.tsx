@@ -1,9 +1,20 @@
 import Link from 'next/link';
+import { ArrowRight } from '@phosphor-icons/react/ssr';
 import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
 import { DiscoverControls } from '@/components/discover/DiscoverControls';
 import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
 import { getDiscoverCatalog } from '@/db/queries/catalog';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
+import {
+  isValidOriginFilter,
+  isValidPriceTier,
+  isValidWearContext,
+} from '@/domain/catalog';
+import {
+  DISCOVER_CURATED_LIMIT,
+  buildCatalogHref,
+  parseDupeFilter,
+} from '@/domain/catalog-search';
 import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
 
@@ -30,16 +41,19 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
   const wear = firstParam(params.wear);
   const origin = firstParam(params.origin);
   const price = firstParam(params.price);
-  const dupe = firstParam(params.dupe) === '1';
+  const dupe = parseDupeFilter(firstParam(params.dupe));
 
-  const [{ items, totalPublished }, viewer] = await Promise.all([
-    getDiscoverCatalog({
-      q,
-      wear,
-      origin,
-      price,
-      dupe,
-    }),
+  const [{ items, totalPublished, totalMatched }, viewer] = await Promise.all([
+    getDiscoverCatalog(
+      {
+        q,
+        wear,
+        origin,
+        price,
+        dupe,
+      },
+      { limit: DISCOVER_CURATED_LIMIT },
+    ),
     getViewerContext(),
   ]);
 
@@ -53,6 +67,28 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
     : [];
 
   const hasActiveFilters = Boolean(q || wear || origin || price || dupe);
+  const hasMoreFilteredMatches = hasActiveFilters && totalMatched > items.length;
+  const catalogBridgeHref = hasMoreFilteredMatches
+    ? buildCatalogHref({
+        q: q || undefined,
+        wear: isValidWearContext(wear) ? wear : undefined,
+        origin: isValidOriginFilter(origin) ? origin : undefined,
+        price: isValidPriceTier(price) ? price : undefined,
+        dupe,
+      })
+    : '/catalog';
+
+  const catalogBridgeLabel = hasMoreFilteredMatches
+    ? `Explore all ${totalMatched.toLocaleString('en-US')} matching Fragrances in Catalog`
+    : `Explore all ${totalPublished.toLocaleString('en-US')} Fragrances in Catalog`;
+
+  const catalogBridgeSummary = !hasActiveFilters
+    ? `Curated Philippine entry slice — showing ${items.length.toLocaleString('en-US')} of ${totalPublished.toLocaleString('en-US')} published Fragrances.`
+    : totalMatched === 0
+      ? `No matching Fragrances in this filtered view — browse all ${totalPublished.toLocaleString('en-US')} published Fragrances in Catalog.`
+      : hasMoreFilteredMatches
+        ? `Showing ${items.length.toLocaleString('en-US')} of ${totalMatched.toLocaleString('en-US')} matching Fragrances (${totalPublished.toLocaleString('en-US')} published total).`
+        : `Showing all ${totalMatched.toLocaleString('en-US')} matching ${totalMatched === 1 ? 'Fragrance' : 'Fragrances'} (${totalPublished.toLocaleString('en-US')} published total).`;
 
   return (
     <>
@@ -62,8 +98,9 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
         initialWear={wear}
         initialOrigin={origin}
         initialPrice={price}
-        initialDupe={dupe}
+        initialDupe={dupe ?? ''}
         resultCount={items.length}
+        totalMatched={totalMatched}
         totalCount={totalPublished}
       />
 
@@ -91,6 +128,14 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
           )}
         </section>
       </CatalogShelfQuickAddProvider>
+
+      <section className="discover-catalog-cta" aria-label="Browse full catalog">
+        <p className="discover-catalog-cta-meta">{catalogBridgeSummary}</p>
+        <Link href={catalogBridgeHref} className="btn-secondary discover-catalog-cta-link">
+          <span>{catalogBridgeLabel}</span>
+          <ArrowRight size={14} weight="light" aria-hidden="true" />
+        </Link>
+      </section>
 
       <section className="shelf-nudge" aria-label="Build your Shelf">
         <div>

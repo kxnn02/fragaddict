@@ -70,16 +70,20 @@ export function FragranceHeroVisual({
   }
 
   return (
-    <div
-      className={`detail-plinth ${imageFraming === 'cover' ? 'is-cover' : ''}`}
-      data-specimen-kind={imageFraming}
-    >
-      <span className="origin-tag">{originTier}</span>
-      <img
-        className={photoClasses}
-        src={imageUrl ?? undefined}
-        alt={`${houseName} ${name} bottle`}
-      />
-    </div>
+    <>
+      <div
+        className={`detail-plinth ${imageFraming === 'cover' ? 'is-cover' : ''}`}
+        data-specimen-kind={imageFraming}
+      >
+        <img
+          className={photoClasses}
+          src={imageUrl ?? undefined}
+          alt={`${houseName} ${name} bottle`}
+        />
+      </div>
+      <span className="origin-tag" data-detail-origin-tag="true">
+        {originTier}
+      </span>
+    </>
   );
 }

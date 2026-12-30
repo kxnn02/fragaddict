@@ -263,16 +263,14 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     }
   });
 
-  it('enforces @phosphor-icons/react weight discipline (no weight="bold" outside <=13px Check ticks, Contract #7)', () => {
+  it('forbids weight="bold" on all @phosphor-icons/react icons (Contract #7, F15)', () => {
     const srcFiles = walkFiles(path.join(REPO_ROOT, 'src'), TS_EXTS);
     const violations: string[] = [];
 
     for (const file of srcFiles) {
       const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
       lines.forEach((line, idx) => {
-        if (!line.includes('weight="bold"')) return;
-        const isMicroSelectCheck = /<Check\b[^>]*size=\{(?:10|11|12|13)\}[^>]*weight="bold"/.test(line);
-        if (!isMicroSelectCheck) {
+        if (line.includes('weight="bold"')) {
           violations.push(`${rel(file)}:${idx + 1}`);
         }
       });
@@ -280,7 +278,7 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
 
     expect(
       violations,
-      `AGENTS.md Contract #7 (ADR-0006): Use weight="light" (default) or weight="fill" (active) on Phosphor icons, never weight="bold". Violations: ${violations.join(', ')}`,
+      `AGENTS.md Contract #7 (ADR-0006, F15): Use weight="light" (default) or weight="fill" (active) on Phosphor icons, never weight="bold". Violations: ${violations.join(', ')}`,
     ).toEqual([]);
   });
 
@@ -308,5 +306,149 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
       missingPaths,
       `AGENTS.md Repository Map references paths that do not exist on disk. Update AGENTS.md: ${missingPaths.join(', ')}`,
     ).toEqual([]);
+  });
+
+  it('enforces Peso (U+20B1) font fallback, 11px functional label floor, Copilot contrast/error tokens, reading measure, and skip link (#49)', () => {
+    const globalsCss = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'app', 'globals.css'),
+      'utf8',
+    );
+    const strippedCss = stripComments(globalsCss);
+
+    // F3: Dedicated U+20B1 @font-face rules for both UI sans and display serif stacks
+    expect(
+      strippedCss,
+      'globals.css must declare a U+20B1 @font-face for Peso Sans',
+    ).toMatch(/@font-face\s*\{[^}]*font-family:\s*['"]Peso Sans['"][^}]*unicode-range:\s*U\+20B1/i);
+    expect(
+      strippedCss,
+      'globals.css must declare a U+20B1 @font-face for Peso Serif',
+    ).toMatch(/@font-face\s*\{[^}]*font-family:\s*['"]Peso Serif['"][^}]*unicode-range:\s*U\+20B1/i);
+    expect(strippedCss).toMatch(/--font-ui:\s*['"]Peso Sans['"]/);
+    expect(strippedCss).toMatch(/--font-title:\s*['"]Peso Serif['"]/);
+    expect(strippedCss).toMatch(/--font-sans:\s*['"]Peso Sans['"]/);
+    expect(strippedCss).toMatch(/--font-serif:\s*['"]Peso Serif['"]/);
+
+    for (const fontFile of ['peso-sans.woff2', 'peso-serif.woff2', 'peso-serif-italic.woff2']) {
+      const resolvedFont = path.join(REPO_ROOT, 'public', 'fonts', fontFile);
+      expect(
+        fs.existsSync(resolvedFont),
+        `Missing self-hosted U+20B1 font asset: public/fonts/${fontFile}`,
+      ).toBe(true);
+    }
+
+    // F19: 11px (0.6875rem) floor on functional card labels (.typo-house, .origin-tag)
+    const getRuleBody = (selectorPattern: string): string => {
+      const match = strippedCss.match(new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`));
+      expect(match, `Expected CSS rule matching ${selectorPattern}`).not.toBeNull();
+      return match![1];
+    };
+
+    const parseFontSizePx = (ruleBody: string): number => {
+      const pxMatch = ruleBody.match(/font-size:\s*([0-9.]+)px/);
+      if (pxMatch) return Number.parseFloat(pxMatch[1]);
+      const remMatch = ruleBody.match(/font-size:\s*([0-9.]+)rem/);
+      if (remMatch) return Number.parseFloat(remMatch[1]) * 16;
+      return Number.NaN;
+    };
+
+    expect(parseFontSizePx(getRuleBody('\\.typo-house'))).toBeGreaterThanOrEqual(11);
+    expect(parseFontSizePx(getRuleBody('\\.origin-tag'))).toBeGreaterThanOrEqual(11);
+
+    // F20: Copilot textarea placeholder must use standard muted ink token (--ink-3)
+    const copilotPlaceholder = getRuleBody('\\.copilot-textarea::placeholder');
+    expect(copilotPlaceholder).toMatch(/color:\s*var\(--ink-3\)/);
+
+    // F22: Empty telemetry reading measure <= 64ch and performance scale caption >= 12px
+    const emptyTelemetry = getRuleBody('\\.empty-telemetry');
+    const measureMatch = emptyTelemetry.match(/max-width:\s*([0-9.]+)ch/);
+    expect(measureMatch, '.empty-telemetry must constrain max-width in ch').not.toBeNull();
+    expect(Number.parseFloat(measureMatch![1])).toBeLessThanOrEqual(64);
+    expect(parseFontSizePx(getRuleBody('\\.perf-box-scale'))).toBeGreaterThanOrEqual(12);
+
+    // F23: Tokenized Copilot error banner ink & text-wrap balancing/pretty
+    const copilotErrorBanner = getRuleBody('\\.copilot-banner\\.is-error');
+    expect(
+      copilotErrorBanner,
+      '.copilot-banner.is-error must use design tokens instead of hardcoded hex colors',
+    ).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(copilotErrorBanner).toMatch(/color:\s*var\(--error-ink\)/);
+    expect(getRuleBody('\\.rec-card-prompt')).toMatch(/text-wrap:\s*balance/);
+    expect(getRuleBody('\\.sniff-list\\s+li')).toMatch(/text-wrap:\s*pretty/);
+
+    // F12: Global shell renders skip-to-main-content link before <header>
+    const appShellSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'components', 'shell', 'AppShell.tsx'),
+      'utf8',
+    );
+    const skipIdx = appShellSource.indexOf('href="#app-main"');
+    const headerIdx = appShellSource.indexOf('<header');
+    expect(skipIdx, 'AppShell must render a skip link targeting #app-main').toBeGreaterThan(-1);
+    expect(skipIdx).toBeLessThan(headerIdx);
+  });
+
+  it('enforces Night vitrine transparent cutouts, no /shelf eyebrow, sans Spotlight copy, and no side-tab borders (#53)', () => {
+    const globalsCss = stripComments(
+      fs.readFileSync(path.join(REPO_ROOT, 'src', 'app', 'globals.css'), 'utf8'),
+    );
+
+    const getRuleBody = (selectorPattern: string): string => {
+      const match = globalsCss.match(new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`));
+      expect(match, `Expected CSS rule matching ${selectorPattern}`).not.toBeNull();
+      return match![1];
+    };
+
+    // F2: Night vitrine bottles must use transparent background + warm rim backlight, never opaque white box
+    const nightBottleRule = getRuleBody(
+      "\\.wall-canvas\\[data-mood='night'\\]\\s+\\.wall-bottle-img",
+    );
+    expect(nightBottleRule).toMatch(/background:\s*transparent/);
+    expect(nightBottleRule).not.toMatch(/#f4f2ec/i);
+    expect(nightBottleRule).toMatch(/drop-shadow\(/);
+
+    // F2: All non-cover bottle assets in public/bottles/ must be transparent PNG/WebP cutouts
+    const bottlesDir = path.join(REPO_ROOT, 'public', 'bottles');
+    const bottleFiles = fs.readdirSync(bottlesDir);
+    const studioJpgs = bottleFiles.filter(
+      (name) => name.endsWith('.jpg') && name !== 'scent-therapy-woody-sage.jpg',
+    );
+    expect(
+      studioJpgs,
+      `Studio bottle assets must be transparent PNG/WebP cutouts (F2). Found JPGs: ${studioJpgs.join(', ')}`,
+    ).toEqual([]);
+    expect(bottleFiles.length).toBe(12);
+
+    // F15: Signed-out /shelf must not render a marketing eyebrow above "Your Shelf"
+    const shelfPageSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'app', 'shelf', 'page.tsx'),
+      'utf8',
+    );
+    expect(shelfPageSource).not.toContain('placeholder-label');
+
+    // F17: Spotlight public catalog description must use regular UI sans, not italic serif blockquote
+    const shelfClientSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'components', 'shelf', 'CollectorShelfClient.tsx'),
+      'utf8',
+    );
+    expect(shelfClientSource).not.toContain('<blockquote');
+    expect(shelfClientSource).not.toContain('c-quote-note');
+    const catalogDescRule = getRuleBody('\\.c-catalog-desc');
+    expect(catalogDescRule).toMatch(/font-family:\s*var\(--font-ui\)/);
+    expect(catalogDescRule).toMatch(/font-style:\s*normal/);
+    expect(catalogDescRule).not.toMatch(/border-left:/);
+
+    // F21: Already-bordered rounded alerts and private-note box must not add redundant border-left side-tabs
+    for (const selector of [
+      '\\.auth-alert',
+      '\\.handle-status\\.is-error',
+      '\\.rsheet-alert',
+      '\\.c-private-note',
+    ]) {
+      const ruleBody = getRuleBody(selector);
+      expect(
+        ruleBody,
+        `F21: ${selector} must not declare a redundant border-left side-tab.`,
+      ).not.toMatch(/border-left:/);
+    }
   });
 });

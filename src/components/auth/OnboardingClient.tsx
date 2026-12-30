@@ -329,7 +329,7 @@ export function OnboardingClient({
                 ) : null}
                 {handleStatus.kind === 'available' ? (
                   <p className="handle-status is-available" aria-live="polite">
-                    <Check size={13} weight="bold" aria-hidden="true" />
+                    <Check size={13} weight="light" aria-hidden="true" />
                     <span>{handleStatus.message}</span>
                   </p>
                 ) : null}
@@ -464,7 +464,7 @@ export function OnboardingClient({
 
                     <span className="onboard-pick-indicator" aria-hidden="true">
                       {isSelected ? (
-                        <Check size={12} weight="bold" />
+                        <Check size={12} weight="light" />
                       ) : (
                         <Plus size={12} weight="light" />
                       )}

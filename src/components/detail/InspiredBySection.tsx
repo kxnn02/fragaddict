@@ -6,7 +6,9 @@ import { InspiredByCard } from '@/components/detail/InspiredByCard';
 import { LazyInspiredByRatingSheet } from '@/components/reviews/LazyInspiredByRatingSheet';
 import type { InspiredByRatingTarget } from '@/components/reviews/InspiredByRatingSheet';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
+import { HelpPopover } from '@/components/ui/HelpPopover';
 import type { FragranceInspiredByItem } from '@/db/queries/catalog';
+import { DOMAIN_HELP_COPY } from '@/domain/catalog';
 import type { InspiredByAggregate, ViewerInspiredByRating } from '@/domain/reviews';
 import type { ViewerShelfAuthState } from '@/domain/shelf';
 
@@ -78,7 +80,15 @@ export function InspiredBySection({
   return (
     <section className="detail-section" aria-label="Inspired-By Links">
       <div className="section-head">
-        <h2 className="section-title">{heading}</h2>
+        <div className="section-title-group">
+          <h2 className="section-title">{heading}</h2>
+          <HelpPopover
+            topic="inspired-by-vs-similarity"
+            label="Explain Inspired-By Link vs. Similarity Vote"
+            title={DOMAIN_HELP_COPY.inspiredByVsSimilarity.title}
+            body={DOMAIN_HELP_COPY.inspiredByVsSimilarity.body}
+          />
+        </div>
         <span className="section-sub">Explicit clone relationship · non-ecommerce</span>
       </div>
 

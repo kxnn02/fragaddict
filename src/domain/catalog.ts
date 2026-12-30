@@ -22,6 +22,32 @@ export const PRICE_TIER_BANDS: Record<PriceTier, string> = {
   '₱₱₱₱': '₱8,000+',
 };
 
+export const PRICE_TIER_COMPACT_BANDS: Record<PriceTier, string> = {
+  '₱': '<₱1k',
+  '₱₱': '₱1k–₱3k',
+  '₱₱₱': '₱3k–₱8k',
+  '₱₱₱₱': '₱8k+',
+};
+
+export const PRICE_TIER_LEGEND_TEXT = PRICE_TIERS.map(
+  (tier) => `${tier} ${PRICE_TIER_COMPACT_BANDS[tier]}`,
+).join(' · ');
+
+export const DOMAIN_HELP_COPY = {
+  concentration: {
+    title: 'Concentration',
+    body: 'Perfume oil strength from lightest to richest: Body Mist & Cologne (lightest, 1–3h), EDT (crisp projection), EDP (balanced daily wear), Extrait & Perfume Oil (richest, closest to skin).',
+  },
+  inspiredByVsSimilarity: {
+    title: 'Inspired-By Link vs. Similarity Vote',
+    body: 'Inspired-By Links mark explicit clones or dupes of a specific original with closeness % and performance comparison. Similarity Votes are non-clone scents that share a similar vibe or accord lane.',
+  },
+  bottleFormat: {
+    title: 'Bottle Format',
+    body: 'Full Bottle is a retail flacon, Decant is a hand-poured travel atomizer (typically 5–10ml), and Sample is a 1–2ml discovery vial or card. Each displays as its own physical artifact on your Shelf.',
+  },
+} as const;
+
 export const HOUSE_ORIGIN_TIERS = [
   'Filipino Artisan',
   'Filipino Inspired-By',

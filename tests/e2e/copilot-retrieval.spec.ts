@@ -26,9 +26,10 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     }
   });
 
-  test('renders /copilot publicly in Gallery Monochrome and redirects signed-out submissions to /login?next=%2Fcopilot', async ({
+  test('renders /copilot publicly with Sign in to Find Matches and restores typed draft across /login and /onboarding (#51)', async ({
     page,
-  }) => {
+    request,
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -36,9 +37,48 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     });
     page.on('pageerror', (err) => pageErrors.push(String(err)));
 
+    const projTag = testInfo.project.name === 'mobile' ? 'm' : 'd';
+    const stamp = Date.now().toString(36).slice(-6);
+    const existingEmail = `copdraft.${projTag}.${stamp}@example.test`;
+    const existingHandle = `cdft.${projTag}.${stamp}`;
+    const newEmail = `copnew.${projTag}.${stamp}@example.test`;
+    const newHandle = `cnw.${projTag}.${stamp}`;
+    const password = 'FragAddictPassword!23';
+    createdEmails.push(existingEmail, newEmail);
+    createdHandles.push(existingHandle, newHandle);
+
+    // Pre-create existing collector via non-browser request context so `page` remains signed out
+    const seedRes = await request.post('/api/test/auth/session', {
+      headers: { 'x-test-auth-secret': TEST_AUTH_SECRET },
+      data: {
+        email: existingEmail,
+        password,
+        handle: existingHandle,
+        displayName: 'Copilot Draft Collector',
+      },
+    });
+    expect(seedRes.status()).toBe(200);
+
+    const ensureFiltersOpen = async () => {
+      const toggle = page.locator('[data-copilot-filters-toggle="true"]');
+      if (await toggle.isVisible()) {
+        const expanded = await toggle.getAttribute('aria-expanded');
+        if (expanded !== 'true') {
+          await toggle.click();
+        }
+      }
+    };
+
     await page.goto('/copilot', { waitUntil: 'load' });
     await expect(page.getByRole('heading', { name: 'Copilot', level: 1 })).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText('5 daily calls');
+    await expect(page.locator('[data-copilot-submit="true"]')).toContainText(
+      'Sign in to Find Matches',
+    );
+    await ensureFiltersOpen();
+    await expect(page.locator('[data-price-tier-legend="true"]')).toContainText(
+      '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
+    );
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -50,9 +90,82 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
       expect(mainText).not.toContain(banned);
     }
 
-    await page.locator('[data-copilot-prompt="true"]').fill('Fresh citrus scent for Manila commute');
+    // 1) Existing collector round-trip: /copilot -> /login -> /copilot with draft restored
+    const draftPrompt = 'Fresh citrus pineapple dupe for Manila commute';
+    await page.locator('[data-copilot-mode="dupe"]').click();
+    await page.locator('[data-copilot-prompt="true"]').fill(draftPrompt);
+    await page.locator('[data-copilot-wear="Commute / Heat"]').click();
+    await page.locator('[data-copilot-price="₱₱"]').click();
     await page.locator('[data-copilot-submit="true"]').click();
+
     await expect(page).toHaveURL(/\/login\?next=%2Fcopilot/);
+    await page.getByLabel('Email address').fill(existingEmail);
+    await page.getByLabel('Password').fill(password);
+    await page.locator('form button[type="submit"]').click();
+
+    await expect(page).toHaveURL(/\/copilot(\?|$)/);
+    await expect(page.locator('[data-copilot-mode="dupe"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-copilot-prompt="true"]')).toHaveValue(draftPrompt);
+    await expect(page.locator('[data-copilot-wear="Commute / Heat"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-copilot-price="₱₱"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-copilot-submit="true"]')).toContainText('Find Matches');
+
+    // 2) New account round-trip: /copilot -> /login (Create account) -> /onboarding -> /copilot with draft restored
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible();
+
+    await page.goto('/copilot', { waitUntil: 'load' });
+    await expect(page.locator('[data-copilot-submit="true"]')).toContainText(
+      'Sign in to Find Matches',
+    );
+
+    const onboardPrompt = 'Cozy rainy Tagaytay vanilla woody scent';
+    await page.locator('[data-copilot-mode="dupe"]').click();
+    await page.locator('[data-copilot-prompt="true"]').fill(onboardPrompt);
+    await ensureFiltersOpen();
+    await page.locator('[data-copilot-wear="Rainy / Cool"]').click();
+    await page.locator('[data-copilot-price="₱₱₱"]').click();
+    await page.locator('[data-copilot-submit="true"]').click();
+
+    await expect(page).toHaveURL(/\/login\?next=%2Fcopilot/);
+    await page.getByRole('tab', { name: 'Create account' }).click();
+    const registerPanel = page.getByRole('tabpanel', { name: 'Create account' });
+    await registerPanel.getByLabel('Display name').fill('New Copilot Collector');
+    await registerPanel.getByLabel('Email address').fill(newEmail);
+    await registerPanel.getByLabel('Password').fill(password);
+    await registerPanel.getByRole('button', { name: /Create account/i }).click();
+
+    await expect(page).toHaveURL(/\/onboarding\?next=%2Fcopilot/);
+    await page.locator('#onboard-handle').fill(newHandle);
+    await expect(
+      page.locator('#onboard-handle-feedback .handle-status.is-available'),
+    ).toContainText(`@${newHandle} is available`);
+    await page.locator('.onboard-submit-btn').click();
+
+    await expect(page).toHaveURL(/\/copilot(\?|$)/);
+    await expect(page.locator('[data-copilot-mode="dupe"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-copilot-prompt="true"]')).toHaveValue(onboardPrompt);
+    await expect(page.locator('[data-copilot-wear="Rainy / Cool"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-copilot-price="₱₱₱"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-copilot-submit="true"]')).toContainText('Find Matches');
 
     const unexpectedConsoleErrors = consoleErrors.filter(
       (msg) => !msg.includes('status of 422'),

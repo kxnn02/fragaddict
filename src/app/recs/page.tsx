@@ -76,7 +76,9 @@ export default async function RecsPage({ searchParams }: RecsPageProps) {
         <div className="recs-human-boundary" data-human-only-notice="true">
           <span className="recs-human-pill">100% Human Replies</span>
           <span className="recs-human-copy">
-            Zero AI auto-replies in Rec Requests. Want catalog-grounded AI tools instead?{' '}
+            <span className="recs-human-copy-full">
+              Zero AI auto-replies in Rec Requests. Want catalog-grounded AI tools instead?{' '}
+            </span>
             <Link href="/copilot" className="recs-copilot-link">
               <Sparkle size={13} weight="light" aria-hidden="true" />
               <span>Open Copilot</span>

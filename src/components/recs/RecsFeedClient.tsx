@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus } from '@phosphor-icons/react';
+import { Select } from '@base-ui/react/select';
+import { CaretDown, Check, Plus } from '@phosphor-icons/react';
 import { LazyPostRecRequestSheet } from '@/components/recs/LazyPostRecRequestSheet';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
 import {
   PRICE_TIERS,
+  PRICE_TIER_COMPACT_BANDS,
+  PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   type PriceTier,
   type WearContext,
@@ -96,6 +99,138 @@ export function RecsFeedClient({
         </button>
       </div>
 
+      <div className="recs-mobile-filters" aria-label="Filter Rec Requests">
+        <Select.Root
+          value={filters.wearContext ?? 'All'}
+          onValueChange={(nextValue) => {
+            if (typeof nextValue !== 'string') return;
+            const nextWear =
+              nextValue === 'All' ? null : (nextValue as WearContext);
+            router.push(
+              buildRecListHref({
+                wearContext: nextWear,
+                priceTier: filters.priceTier,
+              }),
+            );
+          }}
+        >
+          <Select.Trigger
+            className="facet-select-trigger recs-mobile-select-trigger"
+            aria-label="Filter by Wear Context"
+            data-rec-wear-select="true"
+          >
+            <Select.Value>
+              {() => filters.wearContext ?? 'All Contexts'}
+            </Select.Value>
+            <Select.Icon aria-hidden="true">
+              <CaretDown size={12} weight="light" />
+            </Select.Icon>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner
+              className="facet-select-positioner"
+              sideOffset={4}
+              align="start"
+            >
+              <Select.Popup className="facet-select-popup">
+                <Select.List>
+                  <Select.Item value="All" className="facet-select-item">
+                    <Select.ItemText>All Contexts</Select.ItemText>
+                    <Select.ItemIndicator>
+                      <Check size={13} weight="light" />
+                    </Select.ItemIndicator>
+                  </Select.Item>
+                  {WEAR_CONTEXTS.map((ctx: WearContext) => (
+                    <Select.Item
+                      key={ctx}
+                      value={ctx}
+                      className="facet-select-item"
+                    >
+                      <Select.ItemText>{ctx}</Select.ItemText>
+                      <Select.ItemIndicator>
+                        <Check size={13} weight="light" />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.List>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+
+        <Select.Root
+          value={filters.priceTier ?? 'All'}
+          onValueChange={(nextValue) => {
+            if (typeof nextValue !== 'string') return;
+            const nextPrice =
+              nextValue === 'All' ? null : (nextValue as PriceTier);
+            router.push(
+              buildRecListHref({
+                wearContext: filters.wearContext,
+                priceTier: nextPrice,
+              }),
+            );
+          }}
+        >
+          <Select.Trigger
+            className="facet-select-trigger recs-mobile-select-trigger"
+            aria-label="Filter by PHP Price Tier"
+            data-rec-price-select="true"
+          >
+            <Select.Value>
+              {() =>
+                filters.priceTier
+                  ? `${filters.priceTier} (${PRICE_TIER_COMPACT_BANDS[filters.priceTier]})`
+                  : 'All Budgets'
+              }
+            </Select.Value>
+            <Select.Icon aria-hidden="true">
+              <CaretDown size={12} weight="light" />
+            </Select.Icon>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner
+              className="facet-select-positioner"
+              sideOffset={4}
+              align="start"
+            >
+              <Select.Popup className="facet-select-popup">
+                <Select.List>
+                  <Select.Item value="All" className="facet-select-item">
+                    <Select.ItemText>All Budgets</Select.ItemText>
+                    <Select.ItemIndicator>
+                      <Check size={13} weight="light" />
+                    </Select.ItemIndicator>
+                  </Select.Item>
+                  {PRICE_TIERS.map((tier: PriceTier) => (
+                    <Select.Item
+                      key={tier}
+                      value={tier}
+                      className="facet-select-item tabular"
+                    >
+                      <Select.ItemText>
+                        {tier} ({PRICE_TIER_COMPACT_BANDS[tier]})
+                      </Select.ItemText>
+                      <Select.ItemIndicator>
+                        <Check size={13} weight="light" />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.List>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+      </div>
+
+      <p
+        className="price-tier-legend recs-mobile-price-legend tabular"
+        data-price-tier-legend="true"
+        data-price-tier-legend-viewport="mobile"
+      >
+        {PRICE_TIER_LEGEND_TEXT}
+      </p>
+
       <div className="recs-filter-stack">
         <div className="recs-filter-row" role="group" aria-label="Filter by Wear Context">
           <span className="recs-filter-label">Wear Context</span>
@@ -129,7 +264,16 @@ export function RecsFeedClient({
         </div>
 
         <div className="recs-filter-row" role="group" aria-label="Filter by PHP Price Tier">
-          <span className="recs-filter-label">Price Tier</span>
+          <div className="filter-label-row">
+            <span className="recs-filter-label">Price Tier</span>
+            <span
+              className="price-tier-legend tabular"
+              data-price-tier-legend="true"
+              data-price-tier-legend-viewport="desktop"
+            >
+              {PRICE_TIER_LEGEND_TEXT}
+            </span>
+          </div>
           <div className="chip-scroll recs-chip-row">
             <Link
               href={buildRecListHref({ wearContext: filters.wearContext, priceTier: null })}

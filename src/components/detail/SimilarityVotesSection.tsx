@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { Toast } from '@base-ui/react/toast';
 import { ThumbsUp } from '@phosphor-icons/react';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
+import { HelpPopover } from '@/components/ui/HelpPopover';
 import type { FragranceSimilarityItem } from '@/db/queries/catalog';
+import { DOMAIN_HELP_COPY } from '@/domain/catalog';
 import type { ViewerShelfAuthState } from '@/domain/shelf';
 
 type SimilarityVotesSectionProps = {
@@ -93,7 +95,15 @@ export function SimilarityVotesSection({
   return (
     <section className="detail-section" aria-label="Similarity Votes">
       <div className="section-head">
-        <h2 className="section-title">Similarity Votes</h2>
+        <div className="section-title-group">
+          <h2 className="section-title">Similarity Votes</h2>
+          <HelpPopover
+            topic="inspired-by-vs-similarity"
+            label="Explain Inspired-By Link vs. Similarity Vote"
+            title={DOMAIN_HELP_COPY.inspiredByVsSimilarity.title}
+            body={DOMAIN_HELP_COPY.inspiredByVsSimilarity.body}
+          />
+        </div>
         <span className="section-sub">Smells in the same lane (non-clone)</span>
       </div>
 

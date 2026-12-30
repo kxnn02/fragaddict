@@ -15,10 +15,12 @@ import {
   WriteReviewButton,
 } from '@/components/reviews/FragranceReviewsProvider';
 import { FragranceShelfAction } from '@/components/shelf/FragranceShelfAction';
+import { HelpPopover } from '@/components/ui/HelpPopover';
 import { getFragranceDetailBySlug } from '@/db/queries/catalog';
 import { getFragranceReviewsAndSignals } from '@/db/queries/reviews';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
 import {
+  DOMAIN_HELP_COPY,
   PRICE_TIER_BANDS,
   getAccordBarWidth,
   getAccordColor,
@@ -131,7 +133,17 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
           <CaretLeft size={15} weight="light" aria-hidden="true" />
           <span>Back to Discover</span>
         </Link>
-        <span className="detail-route-meta">/fragrances/{fragrance.slug}</span>
+        <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/catalog" className="detail-breadcrumb-link">
+            Catalog
+          </Link>
+          <span className="detail-breadcrumb-sep" aria-hidden="true">
+            /
+          </span>
+          <Link href={`/houses/${fragrance.house.slug}`} className="detail-breadcrumb-link">
+            {fragrance.house.name}
+          </Link>
+        </nav>
       </div>
 
       <div className="detail-layout">
@@ -176,7 +188,15 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
 
               <div className="spec-ledger">
                 <div className="spec-cell">
-                  <span className="spec-label">Concentration</span>
+                  <span className="spec-label spec-label-inline">
+                    <span>Concentration</span>
+                    <HelpPopover
+                      topic="concentration"
+                      label="Explain Concentration"
+                      title={DOMAIN_HELP_COPY.concentration.title}
+                      body={DOMAIN_HELP_COPY.concentration.body}
+                    />
+                  </span>
                   <span className="spec-val">{fragrance.concentration}</span>
                 </div>
                 <div className="spec-cell">

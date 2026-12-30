@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Books,
+  CaretDown,
   ChatCircleText,
   CheckCircle,
   MagnifyingGlass,
+  SlidersHorizontal,
   Sparkle,
   SunHorizon,
   WarningCircle,
@@ -20,6 +22,7 @@ import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntryShee
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import {
   PRICE_TIERS,
+  PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   type LongevityBand,
   type PriceTier,
@@ -27,10 +30,15 @@ import {
   type WearContext,
 } from '@/domain/catalog';
 import {
+  COPILOT_DRAFT_STORAGE_KEY,
   COPILOT_STARTER_PROMPTS,
   PH_WEATHER_OPTIONS,
+  parseCopilotDraftFromStorage,
+  serializeCopilotDraftForStorage,
+  serializeCopilotDraftToPath,
   type CopilotFinderMode,
   type CopilotQuotaSnapshot,
+  type CopilotVibeDraft,
   type HybridRetrievalMetrics,
   type PhWeatherOption,
 } from '@/domain/copilot';
@@ -135,6 +143,7 @@ type CopilotClientProps = {
   initialShelfEntries: ViewerShelfEntryBadge[];
   initialOwnedBreakdown: OwnedShelfBreakdown;
   initialTab?: CopilotActiveTab;
+  initialDraft?: CopilotVibeDraft | null;
 };
 
 export function CopilotClient({
@@ -143,18 +152,27 @@ export function CopilotClient({
   initialShelfEntries,
   initialOwnedBreakdown,
   initialTab = 'vibe-dupe',
+  initialDraft = null,
 }: CopilotClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<CopilotActiveTab>(initialTab);
   const [quota, setQuota] = useState<CopilotQuotaSnapshot>(initialQuota);
 
   // Vibe / Dupe Finder state
-  const [mode, setMode] = useState<CopilotFinderMode>('vibe');
-  const [prompt, setPrompt] = useState('');
-  const [wearContext, setWearContext] = useState<WearContext | null>(null);
-  const [priceTier, setPriceTier] = useState<PriceTier | null>(null);
+  const [mode, setMode] = useState<CopilotFinderMode>(initialDraft?.mode ?? 'vibe');
+  const [prompt, setPrompt] = useState(initialDraft?.prompt ?? '');
+  const [wearContext, setWearContext] = useState<WearContext | null>(
+    initialDraft?.wearContext ?? null,
+  );
+  const [priceTier, setPriceTier] = useState<PriceTier | null>(
+    initialDraft?.priceTier ?? null,
+  );
+  const [filtersOpen, setFiltersOpen] = useState(
+    Boolean(initialDraft?.wearContext || initialDraft?.priceTier),
+  );
   const [vibeLoading, setVibeLoading] = useState(false);
   const [vibeResult, setVibeResult] = useState<VibeDupeApiSuccess | null>(null);
+  const activeFilterCount = (wearContext ? 1 : 0) + (priceTier ? 1 : 0);
 
   // Shelf Audit state
   const [auditLoading, setAuditLoading] = useState(false);
@@ -181,6 +199,72 @@ export function CopilotClient({
       ? auditResult.breakdown
       : initialOwnedBreakdown;
 
+  useEffect(() => {
+    let cancelled = false;
+    let storedDraft: CopilotVibeDraft | null = null;
+    try {
+      const storedRaw = window.sessionStorage.getItem(COPILOT_DRAFT_STORAGE_KEY);
+      storedDraft = parseCopilotDraftFromStorage(storedRaw);
+    } catch {
+      // Ignore storage access errors (e.g. restricted private browsing)
+      return;
+    }
+
+    if (!storedDraft) {
+      return;
+    }
+
+    const draftToApply = storedDraft;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (viewerAuth.kind === 'collector') {
+        try {
+          window.sessionStorage.removeItem(COPILOT_DRAFT_STORAGE_KEY);
+        } catch {
+          // Ignore storage access errors
+        }
+      }
+      if (!initialDraft) {
+        setMode(draftToApply.mode);
+        setPrompt(draftToApply.prompt);
+        setWearContext(draftToApply.wearContext);
+        setPriceTier(draftToApply.priceTier);
+        if (draftToApply.wearContext || draftToApply.priceTier) {
+          setFiltersOpen(true);
+        }
+      } else if (
+        draftToApply.prompt.length > initialDraft.prompt.length &&
+        draftToApply.prompt.trim().startsWith(initialDraft.prompt.trim())
+      ) {
+        setPrompt(draftToApply.prompt);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialDraft, viewerAuth.kind]);
+
+  function persistDraftAndBuildReturnPath(): string {
+    const draft: CopilotVibeDraft = {
+      mode,
+      prompt,
+      wearContext,
+      priceTier,
+    };
+    try {
+      const serialized = serializeCopilotDraftForStorage(draft);
+      if (serialized) {
+        window.sessionStorage.setItem(COPILOT_DRAFT_STORAGE_KEY, serialized);
+      } else {
+        window.sessionStorage.removeItem(COPILOT_DRAFT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors; URL query params still carry the draft
+    }
+    return serializeCopilotDraftToPath(draft);
+  }
+
   function switchTab(nextTab: CopilotActiveTab) {
     setActiveTab(nextTab);
     setErrorState(null);
@@ -189,10 +273,13 @@ export function CopilotClient({
   async function handleVibeSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const redirectHref = resolveViewerAuthRedirect(viewerAuth, '/copilot');
-    if (redirectHref) {
-      router.push(redirectHref);
-      return;
+    if (viewerAuth.kind !== 'collector') {
+      const returnPath = persistDraftAndBuildReturnPath();
+      const redirectHref = resolveViewerAuthRedirect(viewerAuth, returnPath);
+      if (redirectHref) {
+        router.push(redirectHref);
+        return;
+      }
     }
 
     const trimmed = prompt.trim();
@@ -390,9 +477,8 @@ export function CopilotClient({
           <div className="copilot-header-copy">
             <h1 className="copilot-title">Copilot</h1>
             <p className="copilot-subtitle">
-              Catalog-grounded Vibe &amp; Dupe Finder, Shelf Audit, and What to Wear
-              Today—backed by published Fragrances and your Owned Shelf, never
-              hallucinated bottles or private notes.
+              Catalog-grounded matches from published Fragrances and your Owned
+              Shelf—never invented bottles or private notes.
             </p>
           </div>
 
@@ -412,10 +498,19 @@ export function CopilotClient({
                 {quota.limit} daily calls ·{' '}
                 <Link
                   href={
-                    viewerAuth.kind === 'needs-onboarding'
-                      ? '/onboarding?next=%2Fcopilot'
-                      : '/login?next=%2Fcopilot'
+                    resolveViewerAuthRedirect(
+                      viewerAuth,
+                      serializeCopilotDraftToPath({
+                        mode,
+                        prompt,
+                        wearContext,
+                        priceTier,
+                      }),
+                    ) ?? '/login?next=%2Fcopilot'
                   }
+                  onClick={() => {
+                    persistDraftAndBuildReturnPath();
+                  }}
                   className="copilot-quota-link"
                 >
                   {viewerAuth.kind === 'needs-onboarding'
@@ -525,68 +620,107 @@ export function CopilotClient({
                   </div>
                 </div>
 
-                <div className="copilot-filters-stack">
-                  <div
-                    className="copilot-filter-row"
-                    role="group"
-                    aria-label="Optional Wear Context"
+                <div className="copilot-filters-disclosure">
+                  <button
+                    type="button"
+                    className="copilot-filters-toggle"
+                    data-copilot-filters-toggle="true"
+                    aria-expanded={filtersOpen}
+                    aria-controls="copilot-optional-filters"
+                    onClick={() => setFiltersOpen((prev) => !prev)}
                   >
-                    <span className="copilot-filter-label">Wear Context</span>
-                    <div className="chip-scroll copilot-chip-row">
-                      <button
-                        type="button"
-                        className={`filter-chip ${wearContext === null ? 'is-active' : ''}`.trim()}
-                        onClick={() => setWearContext(null)}
-                      >
-                        Any
-                      </button>
-                      {WEAR_CONTEXTS.map((ctx) => {
-                        const active = wearContext === ctx;
-                        return (
-                          <button
-                            key={ctx}
-                            type="button"
-                            className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
-                            data-copilot-wear={ctx}
-                            aria-pressed={active}
-                            onClick={() => setWearContext(active ? null : ctx)}
-                          >
-                            {ctx}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                    <span className="copilot-filters-toggle-label">
+                      <SlidersHorizontal size={14} weight="light" aria-hidden="true" />
+                      <span>Filters (optional)</span>
+                      {activeFilterCount > 0 ? (
+                        <span
+                          className="copilot-filter-count-badge tabular"
+                          data-copilot-filter-count={activeFilterCount}
+                        >
+                          {activeFilterCount}
+                        </span>
+                      ) : null}
+                    </span>
+                    <CaretDown
+                      size={14}
+                      weight="light"
+                      aria-hidden="true"
+                      className={`copilot-filters-caret ${filtersOpen ? 'is-open' : ''}`.trim()}
+                    />
+                  </button>
 
                   <div
-                    className="copilot-filter-row"
-                    role="group"
-                    aria-label="Optional Price Tier"
+                    id="copilot-optional-filters"
+                    className={`copilot-filters-stack ${filtersOpen ? 'is-open' : ''}`.trim()}
+                    data-copilot-filters-panel="true"
                   >
-                    <span className="copilot-filter-label">Price Tier</span>
-                    <div className="chip-scroll copilot-chip-row">
-                      <button
-                        type="button"
-                        className={`filter-chip ${priceTier === null ? 'is-active' : ''}`.trim()}
-                        onClick={() => setPriceTier(null)}
-                      >
-                        Any
-                      </button>
-                      {PRICE_TIERS.map((tier) => {
-                        const active = priceTier === tier;
-                        return (
-                          <button
-                            key={tier}
-                            type="button"
-                            className={`filter-chip tabular ${active ? 'is-active' : ''}`.trim()}
-                            data-copilot-price={tier}
-                            aria-pressed={active}
-                            onClick={() => setPriceTier(active ? null : tier)}
-                          >
-                            {tier}
-                          </button>
-                        );
-                      })}
+                    <div
+                      className="copilot-filter-row"
+                      role="group"
+                      aria-label="Optional Wear Context"
+                    >
+                      <span className="copilot-filter-label">Wear Context</span>
+                      <div className="chip-scroll copilot-chip-row">
+                        <button
+                          type="button"
+                          className={`filter-chip ${wearContext === null ? 'is-active' : ''}`.trim()}
+                          onClick={() => setWearContext(null)}
+                        >
+                          Any
+                        </button>
+                        {WEAR_CONTEXTS.map((ctx) => {
+                          const active = wearContext === ctx;
+                          return (
+                            <button
+                              key={ctx}
+                              type="button"
+                              className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
+                              data-copilot-wear={ctx}
+                              aria-pressed={active}
+                              onClick={() => setWearContext(active ? null : ctx)}
+                            >
+                              {ctx}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div
+                      className="copilot-filter-row"
+                      role="group"
+                      aria-label="Optional Price Tier"
+                    >
+                      <div className="filter-label-row">
+                        <span className="copilot-filter-label">Price Tier</span>
+                        <span className="price-tier-legend tabular" data-price-tier-legend="true">
+                          {PRICE_TIER_LEGEND_TEXT}
+                        </span>
+                      </div>
+                      <div className="chip-scroll copilot-chip-row">
+                        <button
+                          type="button"
+                          className={`filter-chip ${priceTier === null ? 'is-active' : ''}`.trim()}
+                          onClick={() => setPriceTier(null)}
+                        >
+                          Any
+                        </button>
+                        {PRICE_TIERS.map((tier) => {
+                          const active = priceTier === tier;
+                          return (
+                            <button
+                              key={tier}
+                              type="button"
+                              className={`filter-chip tabular ${active ? 'is-active' : ''}`.trim()}
+                              data-copilot-price={tier}
+                              aria-pressed={active}
+                              onClick={() => setPriceTier(active ? null : tier)}
+                            >
+                              {tier}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -607,9 +741,13 @@ export function CopilotClient({
                     <span>
                       {vibeLoading
                         ? 'Searching Catalog…'
-                        : isQuotaExhausted
-                          ? 'Daily Quota Reached'
-                          : 'Find Matches'}
+                        : viewerAuth.kind === 'signed-out'
+                          ? 'Sign in to Find Matches'
+                          : viewerAuth.kind === 'needs-onboarding'
+                            ? 'Claim @handle to Find Matches'
+                            : isQuotaExhausted
+                              ? 'Daily Quota Reached'
+                              : 'Find Matches'}
                     </span>
                   </button>
                 </div>

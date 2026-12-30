@@ -66,7 +66,7 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
 
   test('renders Wall (including Night vitrine), Tray, Spotlight, filters, Share toast, and breakdown cleanly', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -156,24 +156,52 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
       .evaluate((el) => window.getComputedStyle(el).backgroundColor);
     expect(nightBg).toBe('rgb(29, 28, 26)');
 
+    // F2: Night vitrine bottles must render as transparent cutouts with zero opaque white sticker box
+    const nightBottleBgs = await wall
+      .locator('.wall-bottle-img')
+      .evaluateAll((imgs) =>
+        imgs.map((img) => ({
+          src: img.getAttribute('src'),
+          bg: window.getComputedStyle(img).backgroundColor,
+        })),
+      );
+    expect(nightBottleBgs.length).toBeGreaterThan(0);
+    for (const item of nightBottleBgs) {
+      expect(item.bg).toBe('rgba(0, 0, 0, 0)');
+    }
+    await wall.screenshot({
+      path: testInfo.outputPath(`collector-shelf-night-${testInfo.project.name}.png`),
+    });
+
     // Reset climate to All
     await climateGroup.getByRole('button', { name: 'All', exact: true }).click();
     await expect(wall).toHaveAttribute('data-mood', 'day');
 
     // Bottle Format filter narrows Wall entries cleanly
-    const formatGroup = page.getByRole('group', { name: 'Bottle Format filter' });
-    await formatGroup.getByRole('button', { name: 'Decant' }).click();
+    const selectFormat = async (label: 'Decant' | 'Sample' | 'Full Bottle' | 'All') => {
+      if (testInfo.project.name === 'mobile') {
+        await page.locator('[data-shelf-format-select="true"]').click();
+        await page
+          .getByRole('option', { name: label === 'All' ? 'All Formats' : label, exact: true })
+          .click();
+      } else {
+        const formatGroup = page.getByRole('group', { name: 'Bottle Format filter' });
+        await formatGroup.getByRole('button', { name: label }).click();
+      }
+    };
+
+    await selectFormat('Decant');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(1);
     await expect(wall.locator('[data-artifact-kind="decant"]')).toHaveCount(1);
 
-    await formatGroup.getByRole('button', { name: 'Sample' }).click();
+    await selectFormat('Sample');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(1);
     await expect(wall.locator('[data-artifact-kind="sample"]')).toHaveCount(1);
 
-    await formatGroup.getByRole('button', { name: 'Full Bottle' }).click();
+    await selectFormat('Full Bottle');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(4);
 
-    await formatGroup.getByRole('button', { name: 'All' }).click();
+    await selectFormat('All');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(6);
 
     // Deterministic Owned Breakdown checks for @mikoscent
@@ -222,6 +250,13 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     await expect(spotlight.locator('[data-rail-entry]')).toHaveCount(6);
     await expect(spotlight.locator('.c-rail-num').first()).toHaveText('01.');
     await expect(spotlight.getByRole('link', { name: 'Full Detail →' })).toBeVisible();
+
+    // F17: Spotlight public catalog description renders in regular UI sans (no italic blockquote)
+    await expect(spotlight.locator('blockquote')).toHaveCount(0);
+    const descStyle = await spotlight
+      .locator('.c-catalog-desc')
+      .evaluate((el) => window.getComputedStyle(el).fontStyle);
+    expect(descStyle).toBe('normal');
 
     // Step rail forward to Armaf CDNIM and verify paired dupe jump strip
     await spotlight.getByRole('button', { name: 'Next fragrance on Shelf' }).click();

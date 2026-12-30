@@ -12,6 +12,20 @@ import {
 } from '@/domain/catalog';
 
 export const CATALOG_SEARCH_MAX_QUERY_LENGTH = 100;
+export const DISCOVER_CURATED_LIMIT = 24;
+export const CATALOG_PAGE_SIZE = 24;
+export const CATALOG_MAX_PAGE_SIZE = 48;
+
+export type CatalogPagination = {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  startItem: number;
+  endItem: number;
+  hasPrev: boolean;
+  hasNext: boolean;
+};
 
 export const DUPE_FILTERS = ['any', 'has-dupes', 'is-dupe'] as const;
 export type DupeFilter = (typeof DUPE_FILTERS)[number];
@@ -99,6 +113,69 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return value;
 }
 
+export function parsePageParam(value: string | string[] | undefined): number {
+  const raw = firstParam(value)?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return 1;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) return 1;
+  return parsed;
+}
+
+export function computeCatalogPagination(
+  totalItems: number,
+  requestedPage: number,
+  pageSize: number = CATALOG_PAGE_SIZE,
+): CatalogPagination {
+  const safeTotal = Number.isFinite(totalItems) ? Math.max(0, Math.trunc(totalItems)) : 0;
+  const safePageSize = Number.isFinite(pageSize)
+    ? Math.min(CATALOG_MAX_PAGE_SIZE, Math.max(1, Math.trunc(pageSize)))
+    : CATALOG_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(safeTotal / safePageSize));
+  const rawPage = Number.isFinite(requestedPage) ? Math.trunc(requestedPage) : 1;
+  const page = Math.min(totalPages, Math.max(1, rawPage));
+  const startItem = safeTotal === 0 ? 0 : (page - 1) * safePageSize + 1;
+  const endItem = safeTotal === 0 ? 0 : Math.min(safeTotal, page * safePageSize);
+
+  return {
+    page,
+    pageSize: safePageSize,
+    totalItems: safeTotal,
+    totalPages,
+    startItem,
+    endItem,
+    hasPrev: page > 1,
+    hasNext: page < totalPages,
+  };
+}
+
+export function getPaginationWindow(
+  currentPage: number,
+  totalPages: number,
+): Array<number | 'ellipsis'> {
+  const safeTotal = Math.max(1, Math.trunc(totalPages));
+  const safeCurrent = Math.min(safeTotal, Math.max(1, Math.trunc(currentPage)));
+
+  if (safeTotal <= 5) {
+    return Array.from({ length: safeTotal }, (_, i) => i + 1);
+  }
+
+  const pages = new Set<number>([1, safeTotal]);
+  for (let p = safeCurrent - 1; p <= safeCurrent + 1; p += 1) {
+    if (p >= 1 && p <= safeTotal) pages.add(p);
+  }
+
+  const sorted = Array.from(pages).sort((a, b) => a - b);
+  const result: Array<number | 'ellipsis'> = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    const num = sorted[i];
+    if (i > 0 && num - sorted[i - 1] > 1) {
+      result.push('ellipsis');
+    }
+    result.push(num);
+  }
+  return result;
+}
+
 export function parseCatalogSearchParams(
   raw: Record<string, string | string[] | undefined>,
 ): CatalogSearchFilters {
@@ -125,7 +202,10 @@ export function parseCatalogSearchParams(
   return filters;
 }
 
-export function buildCatalogHref(filters: Partial<CatalogSearchFilters>): string {
+export function buildCatalogHref(
+  filters: Partial<CatalogSearchFilters>,
+  options?: { page?: number },
+): string {
   const params = new URLSearchParams();
 
   const q = normalizeSearchQuery(filters.q);
@@ -146,6 +226,12 @@ export function buildCatalogHref(filters: Partial<CatalogSearchFilters>): string
   if (filters.dupe) {
     const parsedDupe = parseDupeFilter(filters.dupe);
     if (parsedDupe) params.set('dupe', parsedDupe);
+  }
+  if (options?.page && Number.isFinite(options.page)) {
+    const safePage = Math.trunc(options.page);
+    if (safePage > 1) {
+      params.set('page', String(safePage));
+    }
   }
 
   const qs = params.toString();

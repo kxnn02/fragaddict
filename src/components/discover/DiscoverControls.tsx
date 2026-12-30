@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Select } from '@base-ui/react/select';
-import { Toggle } from '@base-ui/react/toggle';
-import { CaretDown, Check } from '@phosphor-icons/react';
+import {
+  CATALOG_DUPE_OPTIONS,
+  CATALOG_ORIGIN_OPTIONS,
+  CATALOG_PRICE_OPTIONS,
+  CatalogFacetSelect,
+} from '@/components/catalog/CatalogFacetSelect';
 import { CatalogSearchAutocomplete } from '@/components/catalog/CatalogSearchAutocomplete';
 import {
   WEAR_CONTEXTS,
@@ -12,31 +15,20 @@ import {
   isValidPriceTier,
   isValidWearContext,
 } from '@/domain/catalog';
-import { buildCatalogHref } from '@/domain/catalog-search';
-
-const ORIGIN_OPTIONS = [
-  { value: 'All', label: 'All Houses' },
-  { value: 'Filipino Artisan', label: 'Filipino Artisan' },
-  { value: 'Filipino Inspired-By', label: 'Filipino Inspired-By' },
-  { value: 'Middle Eastern', label: 'Middle Eastern' },
-  { value: 'Global', label: 'Global Designer & Niche' },
-] as const;
-
-const PRICE_OPTIONS = [
-  { value: 'All', label: 'All Tiers' },
-  { value: '₱', label: '₱ (< ₱1k)' },
-  { value: '₱₱', label: '₱₱ (₱1k–₱3k)' },
-  { value: '₱₱₱', label: '₱₱₱ (₱3k–₱8k)' },
-  { value: '₱₱₱₱', label: '₱₱₱₱ (₱8k+)' },
-] as const;
+import {
+  buildCatalogHref,
+  parseDupeFilter,
+  type DupeFilter,
+} from '@/domain/catalog-search';
 
 type DiscoverControlsProps = {
   initialQuery: string;
   initialWear: string;
   initialOrigin: string;
   initialPrice: string;
-  initialDupe: boolean;
+  initialDupe: DupeFilter | '';
   resultCount: number;
+  totalMatched: number;
   totalCount: number;
 };
 
@@ -45,7 +37,7 @@ type FilterState = {
   wear: string;
   origin: string;
   price: string;
-  dupe: boolean;
+  dupe: string;
 };
 
 function buildDiscoverHref(next: FilterState): string {
@@ -54,16 +46,12 @@ function buildDiscoverHref(next: FilterState): string {
   if (next.wear && next.wear !== 'All') params.set('wear', next.wear);
   if (next.origin && next.origin !== 'All') params.set('origin', next.origin);
   if (next.price && next.price !== 'All') params.set('price', next.price);
-  if (next.dupe) params.set('dupe', '1');
+  if (next.dupe && next.dupe !== 'All') {
+    const parsedDupe = parseDupeFilter(next.dupe);
+    if (parsedDupe) params.set('dupe', parsedDupe);
+  }
   const qs = params.toString();
   return qs ? `/?${qs}` : '/';
-}
-
-function findOptionLabel(
-  options: readonly { value: string; label: string }[],
-  value: string,
-): string {
-  return options.find((opt) => opt.value === value)?.label ?? options[0].label;
 }
 
 export function DiscoverControls({
@@ -73,6 +61,7 @@ export function DiscoverControls({
   initialPrice,
   initialDupe,
   resultCount,
+  totalMatched,
   totalCount,
 }: DiscoverControlsProps) {
   const router = useRouter();
@@ -80,7 +69,7 @@ export function DiscoverControls({
   const wear = initialWear || 'All';
   const origin = initialOrigin || 'All';
   const price = initialPrice || 'All';
-  const dupe = initialDupe;
+  const dupe = initialDupe || 'All';
 
   function navigateWith(overrides: Partial<FilterState>) {
     const next: FilterState = {
@@ -99,7 +88,7 @@ export function DiscoverControls({
       wear: isValidWearContext(wear) ? wear : undefined,
       origin: isValidOriginFilter(origin) ? origin : undefined,
       price: isValidPriceTier(price) ? price : undefined,
-      dupe: dupe ? 'any' : undefined,
+      dupe: dupe !== 'All' ? parseDupeFilter(dupe) : undefined,
     });
     router.push(href);
   }
@@ -109,14 +98,18 @@ export function DiscoverControls({
     wear: isValidWearContext(wear) ? wear : undefined,
     origin: isValidOriginFilter(origin) ? origin : undefined,
     price: isValidPriceTier(price) ? price : undefined,
-    dupe: dupe ? 'any' : undefined,
+    dupe: dupe !== 'All' ? parseDupeFilter(dupe) : undefined,
   });
 
   const hasActiveFilters = Boolean(
-    initialQuery.trim() || wear !== 'All' || origin !== 'All' || price !== 'All' || dupe,
+    initialQuery.trim() || wear !== 'All' || origin !== 'All' || price !== 'All' || dupe !== 'All',
   );
 
   const wearOptions = ['All', ...WEAR_CONTEXTS];
+  const resultsSummary =
+    resultCount < totalMatched
+      ? `Showing ${resultCount.toLocaleString('en-US')} of ${totalMatched.toLocaleString('en-US')} Fragrances`
+      : `${resultCount.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} Fragrances`;
 
   return (
     <section className="discover-controls" aria-label="Search and filter catalog">
@@ -144,89 +137,26 @@ export function DiscoverControls({
 
       <div className="sub-facets">
         <div className="facet-group">
-          <Select.Root
+          <CatalogFacetSelect
+            ariaLabel="House origin tier"
             value={origin}
-            onValueChange={(nextValue) => {
-              if (typeof nextValue === 'string') {
-                navigateWith({ origin: nextValue });
-              }
-            }}
-          >
-            <Select.Trigger className="facet-select-trigger" aria-label="House origin tier">
-              <Select.Value>
-                {() => findOptionLabel(ORIGIN_OPTIONS, origin)}
-              </Select.Value>
-              <Select.Icon aria-hidden="true">
-                <CaretDown size={12} weight="light" />
-              </Select.Icon>
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner className="facet-select-positioner" sideOffset={4} align="start">
-                <Select.Popup className="facet-select-popup">
-                  <Select.List>
-                    {ORIGIN_OPTIONS.map((opt) => (
-                      <Select.Item
-                        key={opt.value}
-                        value={opt.value}
-                        className="facet-select-item"
-                      >
-                        <Select.ItemText>{opt.label}</Select.ItemText>
-                        <Select.ItemIndicator>
-                          <Check size={13} weight="bold" />
-                        </Select.ItemIndicator>
-                      </Select.Item>
-                    ))}
-                  </Select.List>
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>
+            options={CATALOG_ORIGIN_OPTIONS}
+            onChange={(nextOrigin) => navigateWith({ origin: nextOrigin })}
+          />
 
-          <Select.Root
+          <CatalogFacetSelect
+            ariaLabel="PHP Price Tier"
             value={price}
-            onValueChange={(nextValue) => {
-              if (typeof nextValue === 'string') {
-                navigateWith({ price: nextValue });
-              }
-            }}
-          >
-            <Select.Trigger className="facet-select-trigger" aria-label="PHP Price Tier">
-              <Select.Value>
-                {() => findOptionLabel(PRICE_OPTIONS, price)}
-              </Select.Value>
-              <Select.Icon aria-hidden="true">
-                <CaretDown size={12} weight="light" />
-              </Select.Icon>
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner className="facet-select-positioner" sideOffset={4} align="start">
-                <Select.Popup className="facet-select-popup">
-                  <Select.List>
-                    {PRICE_OPTIONS.map((opt) => (
-                      <Select.Item
-                        key={opt.value}
-                        value={opt.value}
-                        className="facet-select-item"
-                      >
-                        <Select.ItemText>{opt.label}</Select.ItemText>
-                        <Select.ItemIndicator>
-                          <Check size={13} weight="bold" />
-                        </Select.ItemIndicator>
-                      </Select.Item>
-                    ))}
-                  </Select.List>
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>
+            options={CATALOG_PRICE_OPTIONS}
+            onChange={(nextPrice) => navigateWith({ price: nextPrice })}
+          />
 
-          <Toggle
-            className="facet-toggle"
-            pressed={dupe}
-            onPressedChange={(pressed) => navigateWith({ dupe: pressed })}
-          >
-            Has / Is Dupe
-          </Toggle>
+          <CatalogFacetSelect
+            ariaLabel="Inspired-By status"
+            value={dupe}
+            options={CATALOG_DUPE_OPTIONS}
+            onChange={(nextDupe) => navigateWith({ dupe: nextDupe })}
+          />
         </div>
 
         <div className="results-meta-row">
@@ -235,18 +165,16 @@ export function DiscoverControls({
               type="button"
               className="clear-filters-btn"
               onClick={() => {
-                navigateWith({ q: '', wear: 'All', origin: 'All', price: 'All', dupe: false });
+                navigateWith({ q: '', wear: 'All', origin: 'All', price: 'All', dupe: 'All' });
               }}
             >
               Clear all
             </button>
           ) : null}
           <Link href={catalogJumpHref} className="catalog-jump-link">
-            All filters
+            Full catalog
           </Link>
-          <span className="results-meta">
-            {resultCount} of {totalCount} Fragrances
-          </span>
+          <span className="results-meta">{resultsSummary}</span>
         </div>
       </div>
     </section>

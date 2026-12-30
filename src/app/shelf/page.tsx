@@ -36,7 +36,6 @@ export default async function ShelfPage({ searchParams }: ShelfPageProps) {
   return (
     <div className="shelf-directory-page">
       <section className="shelf-directory-hero">
-        <div className="placeholder-label">Collector Showcase · Public Shelves Live</div>
         <h1 className="placeholder-title">Your Shelf</h1>
         <p className="placeholder-body">
           Sign in or claim your unique @handle to build a personal Shelf across Wall, Tray, and

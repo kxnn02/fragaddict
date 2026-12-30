@@ -66,6 +66,7 @@ export function ReviewSheet({
   const [commentary, setCommentary] = useState<string>(existingReview?.commentary ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (prevSessionSig !== sessionSig) {
@@ -82,7 +83,10 @@ export function ReviewSheet({
       setCommentary(existingReview?.commentary ?? '');
       setSubmitting(false);
       setDeleting(false);
+      setConfirmingDelete(false);
       setError(null);
+    } else {
+      setConfirmingDelete(false);
     }
   }
 
@@ -105,6 +109,7 @@ export function ReviewSheet({
     }
 
     setError(null);
+    setConfirmingDelete(false);
     setSubmitting(true);
 
     try {
@@ -172,6 +177,7 @@ export function ReviewSheet({
         description: `Removed your Review for ${fragrance.name}.`,
       });
       onDeleted(existingReview.id);
+      setConfirmingDelete(false);
       onOpenChange(false);
     } catch {
       setError('Network error while deleting your Review.');
@@ -189,26 +195,61 @@ export function ReviewSheet({
       description="Share how this performs in Philippine heat, aircon, or evening wear. Your Ownership Badge syncs automatically from your Shelf."
       maxWidth="md"
       footer={
-        <div className="rsheet-foot-actions">
-          {isEditing ? (
+        isEditing && confirmingDelete ? (
+          <div
+            className="rsheet-foot-row is-confirming"
+            role="group"
+            aria-label="Confirm review deletion"
+            data-confirm-destructive="delete-review"
+          >
+            <span className="rsheet-confirm-copy">Confirm delete review?</span>
+            <div className="rsheet-confirm-actions">
+              <button
+                type="button"
+                className="btn-secondary rsheet-cancel-btn"
+                onClick={() => setConfirmingDelete(false)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="rsheet-confirm-danger-btn"
+                data-confirm-delete="true"
+                onClick={handleDelete}
+                disabled={isBusy}
+              >
+                {deleting ? 'Deleting…' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="rsheet-foot-row">
+            {isEditing ? (
+              <button
+                type="button"
+                className="rsheet-remove-btn"
+                onClick={() => {
+                  setError(null);
+                  setConfirmingDelete(true);
+                }}
+                disabled={isBusy}
+              >
+                Delete Review
+              </button>
+            ) : (
+              <span />
+            )}
             <button
-              type="button"
-              className="btn-secondary rsheet-danger-btn"
-              onClick={handleDelete}
+              type="submit"
+              form={formId}
+              className="btn-primary rsheet-submit-btn"
               disabled={isBusy}
             >
-              {deleting ? 'Deleting…' : 'Delete Review'}
+              {submitting ? 'Saving…' : isEditing ? 'Update Review' : 'Post Review'}
             </button>
-          ) : null}
-          <button
-            type="submit"
-            form={formId}
-            className="btn-primary rsheet-submit-btn"
-            disabled={isBusy}
-          >
-            {submitting ? 'Saving…' : isEditing ? 'Update Review' : 'Post Review'}
-          </button>
-        </div>
+          </div>
+        )
       }
     >
       <form id={formId} onSubmit={handleSubmit} className="rsheet-form" noValidate>

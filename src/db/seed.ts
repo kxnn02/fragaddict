@@ -141,7 +141,7 @@ function resolveBottleAsset(slug: string, repoRoot: string): {
   }
 
   const bottlesDir = path.join(repoRoot, 'public', 'bottles');
-  for (const ext of ['.jpg', '.png', '.webp']) {
+  for (const ext of ['.png', '.webp', '.jpg']) {
     const candidate = path.join(bottlesDir, `${slug}${ext}`);
     if (fs.existsSync(candidate) && fs.statSync(candidate).size > 0) {
       const imageFraming: ImageFraming = COVER_PHOTO_SLUGS.has(slug)

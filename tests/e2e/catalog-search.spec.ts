@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { eq, inArray } from 'drizzle-orm';
+import { createDb } from '@/db';
+import { fragrances, houses } from '@/db/schema';
 
 const BANNED_ECOMMERCE_TERMS = ['Add to Cart', 'Checkout', 'Buy Now', 'Shop Now'];
 
@@ -107,6 +110,8 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
     const baseRes = await page.goto('/catalog', { waitUntil: 'load' });
     expect(baseRes?.status()).toBe(200);
     await expect(page).toHaveTitle(/Catalog Search & Filters/i);
+    const topbarText = await page.locator('.detail-topbar').innerText();
+    expect(topbarText).not.toContain('/catalog');
     const metaDesc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(metaDesc && metaDesc.trim().length).toBeGreaterThan(20);
     await expect(page.locator('[data-specimen-slug]')).toHaveCount(20);
@@ -191,5 +196,123 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+  });
+
+  test('caps Discover at 24 cards and paginates /catalog server-side while preserving filters', async ({
+    page,
+  }) => {
+    const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+    if (!testDatabaseUrl) {
+      throw new Error('TEST_DATABASE_URL is required for pagination E2E test.');
+    }
+
+    const handle = createDb(testDatabaseUrl);
+    const tempSlugs: string[] = [];
+
+    try {
+      const [wrenHouse] = await handle.db
+        .select({ id: houses.id })
+        .from(houses)
+        .where(eq(houses.slug, 'wren-atelier'))
+        .limit(1);
+
+      if (!wrenHouse) {
+        throw new Error('Expected seeded wren-atelier house in TEST_DATABASE_URL.');
+      }
+
+      const baselinePublishedRows = await handle.db
+        .select({ id: fragrances.id })
+        .from(fragrances)
+        .where(eq(fragrances.status, 'published'));
+      const baselineCount = baselinePublishedRows.length;
+      const insertedCount = 26;
+      const expectedTotal = baselineCount + insertedCount;
+      const expectedPage2Count = expectedTotal - 24;
+
+      const tempRows = Array.from({ length: insertedCount }, (_, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        const slug = `zz-pagination-fixture-${num}`;
+        tempSlugs.push(slug);
+        return {
+          houseId: wrenHouse.id,
+          slug,
+          name: `Pagination Study ${num}`,
+          aliases: [`PagStudy ${num}`],
+          aliasesText: `PagStudy ${num}`,
+          concentration: 'EDP' as const,
+          priceTier: '₱₱' as const,
+          accords: ['Woody', 'Citrus'],
+          notes: { top: ['Calamansi'], heart: ['Cedar'], base: ['Vetiver'] },
+          description: 'Temporary pagination test fixture.',
+          imageFraming: 'typographic' as const,
+          status: 'published' as const,
+          featuredOrder: 500 + idx,
+        };
+      });
+
+      await handle.db.insert(fragrances).values(tempRows);
+
+      // Discover (/) caps at 24 curated cards and places catalog link directly above Shelf CTA
+      await page.goto('/', { waitUntil: 'load' });
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(24);
+      const exploreAllPattern = new RegExp(
+        `Explore all ${expectedTotal} Fragrances in Catalog`,
+        'i',
+      );
+      await expect(page.getByRole('link', { name: exploreAllPattern })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Build a shareable Philippine Shelf' }),
+      ).toBeVisible();
+
+      const discoverOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(discoverOverflow).toBe(false);
+
+      // /catalog paginates unfiltered Fragrances into 24 + remaining across 2 pages
+      await page.getByRole('link', { name: exploreAllPattern }).click();
+      await expect(page).toHaveURL('/catalog');
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(24);
+
+      const paginationNav = page.getByRole('navigation', { name: 'Catalog pagination' });
+      await expect(paginationNav).toBeVisible();
+      await expect(paginationNav).toContainText('Page 1 of 2');
+      await expect(paginationNav).toContainText(`Showing 1–24 of ${expectedTotal}`);
+
+      await paginationNav.getByRole('link', { name: 'Next' }).click();
+      await expect(page).toHaveURL('/catalog?page=2');
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(expectedPage2Count);
+      await expect(paginationNav).toContainText('Page 2 of 2');
+      await expect(paginationNav).toContainText(
+        `Showing 25–${expectedTotal} of ${expectedTotal}`,
+      );
+
+      // Filtered pagination preserves q + origin + price + concentration across pages
+      await page.goto(
+        '/catalog?q=Pagination&origin=Filipino+Artisan&price=%E2%82%B1%E2%82%B1&concentration=EDP',
+        { waitUntil: 'load' },
+      );
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(24);
+      await expect(paginationNav).toContainText('Page 1 of 2');
+      await expect(paginationNav).toContainText('Showing 1–24 of 26');
+
+      await paginationNav.getByRole('link', { name: 'Next' }).click();
+      await expect(page).toHaveURL(
+        /\/catalog\?q=Pagination&origin=Filipino\+Artisan&price=%E2%82%B1%E2%82%B1&concentration=EDP&page=2/,
+      );
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(2);
+      await expect(paginationNav).toContainText('Page 2 of 2');
+      await expect(paginationNav).toContainText('Showing 25–26 of 26');
+
+      // Out-of-range page clamps cleanly to last page
+      await page.goto('/catalog?q=Pagination&page=999', { waitUntil: 'load' });
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(2);
+      await expect(paginationNav).toContainText('Page 2 of 2');
+    } finally {
+      if (tempSlugs.length > 0) {
+        await handle.db.delete(fragrances).where(inArray(fragrances.slug, tempSlugs));
+      }
+      await handle.pool.end();
+    }
   });
 });
