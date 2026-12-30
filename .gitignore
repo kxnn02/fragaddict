@@ -30,3 +30,5 @@ tsconfig.tsbuildinfo
 .impeccable/questions/
 .impeccable/reference/
 .impeccable/review/
+.vercel
+.env*
