@@ -39,6 +39,9 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     await page.goto('/copilot', { waitUntil: 'load' });
     await expect(page.getByRole('heading', { name: 'Copilot', level: 1 })).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText('5 daily calls');
+    await expect(page.locator('[data-price-tier-legend="true"]')).toContainText(
+      '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
+    );
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

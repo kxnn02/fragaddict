@@ -98,8 +98,12 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
 
     await page.goto(TARGET_URL, { waitUntil: 'load' });
 
-    // Open Write Review ResponsiveSheet
-    await page.locator('[data-write-review-btn="true"]').first().click();
+    // 0-review state shows Estimated fit pills + inline Log the first PH wear report CTA (#52)
+    await expect(page.locator('[data-wear-telemetry="estimated"]')).toBeVisible();
+    await expect(page.locator('[data-wear-telemetry="live"]')).toHaveCount(0);
+
+    // Open Write Review ResponsiveSheet via the inline Log the first PH wear report CTA
+    await page.locator('[data-log-first-report-btn="true"]').click();
     const expectedSheetKind = isMobile ? 'drawer' : 'dialog';
     const sheetPopup = page.locator(`[data-responsive-sheet="${expectedSheetKind}"]`);
     await expect(sheetPopup).toBeVisible();
@@ -134,7 +138,9 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await sheetPopup.getByRole('button', { name: 'Post Review' }).click();
     await expect(sheetPopup).toBeHidden();
 
-    // Verify immediate aggregate updates
+    // Verify immediate aggregate updates (switches from Estimated fit pills to live consensus bars)
+    await expect(page.locator('[data-wear-telemetry="live"]')).toBeVisible();
+    await expect(page.locator('[data-wear-telemetry="estimated"]')).toHaveCount(0);
     await expect(page.locator('[data-community-rating="live"]')).toContainText('4.0 / 5 (1)');
     await expect(page.locator('[data-wear-bar="Commute / Heat"]')).toContainText('100%');
     await expect(page.locator('[data-wear-bar="Aircon / Office"]')).toContainText('100%');
@@ -174,6 +180,20 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await page.getByRole('button', { name: /Add to Shelf/i }).click();
     const shelfSheet = page.locator(`[data-responsive-sheet="${expectedSheetKind}"]`).last();
     await expect(shelfSheet).toBeVisible();
+
+    // Keyboard-accessible Bottle Format '?' help popover inside ShelfEntrySheet (#52)
+    const formatHelpTrigger = shelfSheet.locator('[data-help-trigger="bottle-format"]');
+    await formatHelpTrigger.focus();
+    await page.keyboard.press('Enter');
+    const formatHelpPopover = page.locator('[data-help-popover="bottle-format"]');
+    await expect(formatHelpPopover).toBeVisible();
+    await expect(formatHelpPopover).toContainText('Full Bottle');
+    await expect(formatHelpPopover).toContainText('Decant');
+    await expect(formatHelpPopover).toContainText('Sample');
+    await page.keyboard.press('Escape');
+    await expect(formatHelpPopover).toBeHidden();
+    await expect(shelfSheet).toBeVisible();
+
     await shelfSheet.getByRole('button', { name: 'Tried', exact: true }).click();
     await shelfSheet.getByRole('button', { name: 'Sample', exact: true }).click();
     await shelfSheet.locator('textarea').fill(secretNote);
