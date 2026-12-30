@@ -475,10 +475,34 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     expect(anonAfterEdit.status()).toBe(200);
     expect(await anonAfterEdit.text()).not.toContain(updatedSecretNote);
 
-    // 6) Owner removes entry and verifies live count + breakdown update
+    // 6) Owner two-step removal confirmation: Cancel preserves entry + privateNote; Confirm removes cleanly
     await page.locator('[data-shelf-mode="spotlight"]').getByRole('button', { name: 'Edit Entry' }).click();
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: 'Remove from Shelf' }).click();
+
+    // First click must NOT delete; inline confirmation must appear in sticky footer
+    const removeConfirm = sheet.locator('.rsheet-foot [data-confirm-destructive="remove-shelf"]');
+    await expect(removeConfirm).toBeVisible();
+    await expect(removeConfirm).toContainText(/Confirm remove\?/i);
+    await removeConfirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(removeConfirm).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Remove from Shelf' })).toBeVisible();
+
+    // Close and reload to prove entry + owner-only private note are untouched after Cancel
+    await sheet.getByRole('button', { name: isMobile ? 'Close sheet' : 'Close dialog' }).click();
+    await expect(sheet).toBeHidden();
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.locator('[data-owner-private-note="true"]')).toContainText(
+      updatedSecretNote,
+    );
+
+    // Re-open, click Remove from Shelf -> Confirm Remove -> deletes cleanly
+    await page.locator('[data-shelf-mode="spotlight"]').getByRole('button', { name: 'Edit Entry' }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByLabel(/Private Note/i)).toHaveValue(updatedSecretNote);
+    await sheet.getByRole('button', { name: 'Remove from Shelf' }).click();
+    await expect(removeConfirm).toBeVisible();
+    await removeConfirm.locator('[data-confirm-remove="true"]').click();
 
     await expect(sheet).toBeHidden();
     await expect(page.locator('.shelf-toast-root').last()).toContainText('Removed from your Shelf');

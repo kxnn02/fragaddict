@@ -64,6 +64,7 @@ export function ShelfEntrySheet({
   const [retryNonce, setRetryNonce] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (prevSessionSig !== sessionSig) {
@@ -77,7 +78,10 @@ export function ShelfEntrySheet({
       setNoteLoadFailed(false);
       setSubmitting(false);
       setRemoving(false);
+      setConfirmingRemove(false);
       setError(null);
+    } else {
+      setConfirmingRemove(false);
     }
   }
 
@@ -142,6 +146,7 @@ export function ShelfEntrySheet({
     event.preventDefault();
     if (saveBlocked) return;
     setError(null);
+    setConfirmingRemove(false);
     setSubmitting(true);
 
     try {
@@ -207,6 +212,7 @@ export function ShelfEntrySheet({
       }
 
       onRemoved(fragrance.id);
+      setConfirmingRemove(false);
       onOpenChange(false);
       toastManager.add({
         id: `shelf-remove-${fragrance.id}-${Date.now()}`,
@@ -220,34 +226,69 @@ export function ShelfEntrySheet({
     }
   }
 
-  const footer = (
-    <div className="rsheet-foot-row">
-      {isEditing ? (
-        <button
-          type="button"
-          className="rsheet-remove-btn"
-          onClick={handleRemove}
-          disabled={isBusy}
-        >
-          {removing ? 'Removing…' : 'Remove from Shelf'}
-        </button>
-      ) : (
-        <span />
-      )}
-      <button
-        type="submit"
-        form={formId}
-        className="btn-primary rsheet-submit-btn"
-        disabled={saveBlocked}
+  const footer =
+    isEditing && confirmingRemove ? (
+      <div
+        className="rsheet-foot-row is-confirming"
+        role="group"
+        aria-label="Confirm removal from Shelf"
+        data-confirm-destructive="remove-shelf"
       >
-        {submitting
-          ? 'Saving…'
-          : isEditing
-            ? 'Save Changes'
-            : 'Save to Shelf'}
-      </button>
-    </div>
-  );
+        <span className="rsheet-confirm-copy">
+          Confirm remove?
+          {privateNote.trim() ? ' Private note will be deleted.' : ''}
+        </span>
+        <div className="rsheet-confirm-actions">
+          <button
+            type="button"
+            className="btn-secondary rsheet-cancel-btn"
+            onClick={() => setConfirmingRemove(false)}
+            disabled={removing}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="rsheet-confirm-danger-btn"
+            data-confirm-remove="true"
+            onClick={handleRemove}
+            disabled={isBusy}
+          >
+            {removing ? 'Removing…' : 'Confirm Remove'}
+          </button>
+        </div>
+      </div>
+    ) : (
+      <div className="rsheet-foot-row">
+        {isEditing ? (
+          <button
+            type="button"
+            className="rsheet-remove-btn"
+            onClick={() => {
+              setError(null);
+              setConfirmingRemove(true);
+            }}
+            disabled={isBusy}
+          >
+            Remove from Shelf
+          </button>
+        ) : (
+          <span />
+        )}
+        <button
+          type="submit"
+          form={formId}
+          className="btn-primary rsheet-submit-btn"
+          disabled={saveBlocked}
+        >
+          {submitting
+            ? 'Saving…'
+            : isEditing
+              ? 'Save Changes'
+              : 'Save to Shelf'}
+        </button>
+      </div>
+    );
 
   return (
     <ResponsiveSheet

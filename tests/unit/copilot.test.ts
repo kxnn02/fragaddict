@@ -16,6 +16,11 @@ import {
   formatPgVectorLiteral,
   getManilaDateKey,
   isTestAiMockEnabled,
+  parseCopilotDraftFromSearchParams,
+  parseCopilotDraftFromStorage,
+  sanitizeCopilotVibeDraft,
+  serializeCopilotDraftForStorage,
+  serializeCopilotDraftToPath,
 } from '@/domain/copilot';
 import { computeOwnedShelfBreakdown, type PublicShelfEntry } from '@/domain/shelf';
 import {
@@ -479,5 +484,104 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     if (!rejectedWear.ok) {
       expect(rejectedWear.code).toBe('schema_validation_failed');
     }
+  });
+
+  it('serializes, parses, and sanitizes signed-out Copilot drafts across URL and sessionStorage (#51)', () => {
+    // Empty / default draft returns null and plain /copilot path
+    expect(
+      sanitizeCopilotVibeDraft({
+        mode: 'vibe',
+        prompt: '   ',
+        wearContext: null,
+        priceTier: null,
+      }),
+    ).toBeNull();
+    expect(
+      serializeCopilotDraftToPath({
+        mode: 'vibe',
+        prompt: '',
+        wearContext: null,
+        priceTier: null,
+      }),
+    ).toBe('/copilot');
+    expect(
+      serializeCopilotDraftForStorage({
+        mode: 'vibe',
+        prompt: '',
+        wearContext: null,
+        priceTier: null,
+      }),
+    ).toBeNull();
+
+    // Full draft round-trips cleanly through URL path & searchParams
+    const draft = {
+      mode: 'dupe' as const,
+      prompt: 'Affordable smoky pineapple dupe for Creed Aventus in Manila heat',
+      wearContext: 'Commute / Heat' as const,
+      priceTier: '₱₱' as const,
+    };
+    const path = serializeCopilotDraftToPath(draft);
+    expect(path.startsWith('/copilot?')).toBe(true);
+    expect(path.length).toBeLessThan(500);
+
+    const parsedFromUrl = parseCopilotDraftFromSearchParams(
+      new URLSearchParams(path.split('?')[1]),
+    );
+    expect(parsedFromUrl).toEqual(draft);
+
+    // Next.js record searchParams with array values also parses cleanly
+    const parsedFromRecord = parseCopilotDraftFromSearchParams({
+      mode: ['dupe', 'vibe'],
+      prompt: ['Clean BGC office scent'],
+      wearContext: 'Aircon / Office',
+      priceTier: '₱',
+    });
+    expect(parsedFromRecord).toEqual({
+      mode: 'dupe',
+      prompt: 'Clean BGC office scent',
+      wearContext: 'Aircon / Office',
+      priceTier: '₱',
+    });
+
+    // Invalid enum values and control characters are sanitized safely
+    const sanitized = sanitizeCopilotVibeDraft({
+      mode: 'invalid-mode',
+      prompt: 'Hello\u0000\u0007World',
+      wearContext: 'Antarctica',
+      priceTier: '$$$',
+    });
+    expect(sanitized).toEqual({
+      mode: 'vibe',
+      prompt: 'HelloWorld',
+      wearContext: null,
+      priceTier: null,
+    });
+
+    // Long 500-char prompt is preserved in storage and safely bounded in URL path (< 500 chars for onboarding `next`)
+    const longPrompt = 'a'.repeat(480);
+    const longPath = serializeCopilotDraftToPath({
+      mode: 'dupe',
+      prompt: longPrompt,
+      wearContext: 'Night Out / Date',
+      priceTier: '₱₱₱₱',
+    });
+    expect(longPath.length).toBeLessThan(480);
+
+    const storedJson = serializeCopilotDraftForStorage({
+      mode: 'dupe',
+      prompt: longPrompt,
+      wearContext: 'Night Out / Date',
+      priceTier: '₱₱₱₱',
+    });
+    expect(storedJson).toBeTruthy();
+    const restoredFromStorage = parseCopilotDraftFromStorage(storedJson);
+    expect(restoredFromStorage?.prompt).toHaveLength(480);
+    expect(restoredFromStorage?.mode).toBe('dupe');
+    expect(restoredFromStorage?.wearContext).toBe('Night Out / Date');
+    expect(restoredFromStorage?.priceTier).toBe('₱₱₱₱');
+
+    // Corrupt storage JSON fails closed to null
+    expect(parseCopilotDraftFromStorage('{not valid json')).toBeNull();
+    expect(parseCopilotDraftFromStorage(null)).toBeNull();
   });
 });
