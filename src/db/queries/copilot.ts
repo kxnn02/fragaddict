@@ -323,37 +323,49 @@ export async function syncPublishedFragranceEmbeddings(
   }
 
   if (pendingToIndex.length > 0) {
-    const embeddings = await embedCopilotTexts(
-      pendingToIndex.map((item) => item.searchDocument),
-    );
+    const isGoogleFreeTier = embeddingModelId.startsWith('google:');
+    const chunkSize = isGoogleFreeTier ? 50 : 100;
+    const chunkDelayMs = isGoogleFreeTier ? 31_000 : 0;
 
-    for (let i = 0; i < pendingToIndex.length; i += 1) {
-      const item = pendingToIndex[i];
-      const embedding = embeddings[i];
-      if (!embedding) continue;
+    for (let start = 0; start < pendingToIndex.length; start += chunkSize) {
+      if (start > 0 && chunkDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
+      }
 
-      await targetDb
-        .insert(fragranceEmbeddings)
-        .values({
-          fragranceId: item.fragranceId,
-          searchDocument: item.searchDocument,
-          contentHash: item.contentHash,
-          embedding,
-          reviewCount: item.reviewCount,
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: fragranceEmbeddings.fragranceId,
-          set: {
+      const chunk = pendingToIndex.slice(start, start + chunkSize);
+      const embeddings = await embedCopilotTexts(
+        chunk.map((item) => item.searchDocument),
+        { batchSize: chunkSize, batchDelayMs: 0 },
+      );
+
+      for (let i = 0; i < chunk.length; i += 1) {
+        const item = chunk[i];
+        const embedding = embeddings[i];
+        if (!embedding) continue;
+
+        await targetDb
+          .insert(fragranceEmbeddings)
+          .values({
+            fragranceId: item.fragranceId,
             searchDocument: item.searchDocument,
             contentHash: item.contentHash,
             embedding,
             reviewCount: item.reviewCount,
             updatedAt: new Date(),
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: fragranceEmbeddings.fragranceId,
+            set: {
+              searchDocument: item.searchDocument,
+              contentHash: item.contentHash,
+              embedding,
+              reviewCount: item.reviewCount,
+              updatedAt: new Date(),
+            },
+          });
 
-      indexed += 1;
+        indexed += 1;
+      }
     }
   }
 
