@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Books,
+  CaretDown,
   ChatCircleText,
   CheckCircle,
   MagnifyingGlass,
+  SlidersHorizontal,
   Sparkle,
   SunHorizon,
   WarningCircle,
@@ -165,8 +167,10 @@ export function CopilotClient({
   const [priceTier, setPriceTier] = useState<PriceTier | null>(
     initialDraft?.priceTier ?? null,
   );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [vibeLoading, setVibeLoading] = useState(false);
   const [vibeResult, setVibeResult] = useState<VibeDupeApiSuccess | null>(null);
+  const activeFilterCount = (wearContext ? 1 : 0) + (priceTier ? 1 : 0);
 
   // Shelf Audit state
   const [auditLoading, setAuditLoading] = useState(false);
@@ -464,9 +468,8 @@ export function CopilotClient({
           <div className="copilot-header-copy">
             <h1 className="copilot-title">Copilot</h1>
             <p className="copilot-subtitle">
-              Catalog-grounded Vibe &amp; Dupe Finder, Shelf Audit, and What to Wear
-              Today—backed by published Fragrances and your Owned Shelf, never
-              hallucinated bottles or private notes.
+              Catalog-grounded matches from published Fragrances and your Owned
+              Shelf—never invented bottles or private notes.
             </p>
           </div>
 
@@ -608,73 +611,107 @@ export function CopilotClient({
                   </div>
                 </div>
 
-                <div className="copilot-filters-stack">
-                  <div
-                    className="copilot-filter-row"
-                    role="group"
-                    aria-label="Optional Wear Context"
+                <div className="copilot-filters-disclosure">
+                  <button
+                    type="button"
+                    className="copilot-filters-toggle"
+                    data-copilot-filters-toggle="true"
+                    aria-expanded={filtersOpen}
+                    aria-controls="copilot-optional-filters"
+                    onClick={() => setFiltersOpen((prev) => !prev)}
                   >
-                    <span className="copilot-filter-label">Wear Context</span>
-                    <div className="chip-scroll copilot-chip-row">
-                      <button
-                        type="button"
-                        className={`filter-chip ${wearContext === null ? 'is-active' : ''}`.trim()}
-                        onClick={() => setWearContext(null)}
-                      >
-                        Any
-                      </button>
-                      {WEAR_CONTEXTS.map((ctx) => {
-                        const active = wearContext === ctx;
-                        return (
-                          <button
-                            key={ctx}
-                            type="button"
-                            className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
-                            data-copilot-wear={ctx}
-                            aria-pressed={active}
-                            onClick={() => setWearContext(active ? null : ctx)}
-                          >
-                            {ctx}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                    <span className="copilot-filters-toggle-label">
+                      <SlidersHorizontal size={14} weight="light" aria-hidden="true" />
+                      <span>Filters (optional)</span>
+                      {activeFilterCount > 0 ? (
+                        <span
+                          className="copilot-filter-count-badge tabular"
+                          data-copilot-filter-count={activeFilterCount}
+                        >
+                          {activeFilterCount}
+                        </span>
+                      ) : null}
+                    </span>
+                    <CaretDown
+                      size={14}
+                      weight="light"
+                      aria-hidden="true"
+                      className={`copilot-filters-caret ${filtersOpen ? 'is-open' : ''}`.trim()}
+                    />
+                  </button>
 
                   <div
-                    className="copilot-filter-row"
-                    role="group"
-                    aria-label="Optional Price Tier"
+                    id="copilot-optional-filters"
+                    className={`copilot-filters-stack ${filtersOpen ? 'is-open' : ''}`.trim()}
+                    data-copilot-filters-panel="true"
                   >
-                    <div className="filter-label-row">
-                      <span className="copilot-filter-label">Price Tier</span>
-                      <span className="price-tier-legend tabular" data-price-tier-legend="true">
-                        {PRICE_TIER_LEGEND_TEXT}
-                      </span>
+                    <div
+                      className="copilot-filter-row"
+                      role="group"
+                      aria-label="Optional Wear Context"
+                    >
+                      <span className="copilot-filter-label">Wear Context</span>
+                      <div className="chip-scroll copilot-chip-row">
+                        <button
+                          type="button"
+                          className={`filter-chip ${wearContext === null ? 'is-active' : ''}`.trim()}
+                          onClick={() => setWearContext(null)}
+                        >
+                          Any
+                        </button>
+                        {WEAR_CONTEXTS.map((ctx) => {
+                          const active = wearContext === ctx;
+                          return (
+                            <button
+                              key={ctx}
+                              type="button"
+                              className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
+                              data-copilot-wear={ctx}
+                              aria-pressed={active}
+                              onClick={() => setWearContext(active ? null : ctx)}
+                            >
+                              {ctx}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="chip-scroll copilot-chip-row">
-                      <button
-                        type="button"
-                        className={`filter-chip ${priceTier === null ? 'is-active' : ''}`.trim()}
-                        onClick={() => setPriceTier(null)}
-                      >
-                        Any
-                      </button>
-                      {PRICE_TIERS.map((tier) => {
-                        const active = priceTier === tier;
-                        return (
-                          <button
-                            key={tier}
-                            type="button"
-                            className={`filter-chip tabular ${active ? 'is-active' : ''}`.trim()}
-                            data-copilot-price={tier}
-                            aria-pressed={active}
-                            onClick={() => setPriceTier(active ? null : tier)}
-                          >
-                            {tier}
-                          </button>
-                        );
-                      })}
+
+                    <div
+                      className="copilot-filter-row"
+                      role="group"
+                      aria-label="Optional Price Tier"
+                    >
+                      <div className="filter-label-row">
+                        <span className="copilot-filter-label">Price Tier</span>
+                        <span className="price-tier-legend tabular" data-price-tier-legend="true">
+                          {PRICE_TIER_LEGEND_TEXT}
+                        </span>
+                      </div>
+                      <div className="chip-scroll copilot-chip-row">
+                        <button
+                          type="button"
+                          className={`filter-chip ${priceTier === null ? 'is-active' : ''}`.trim()}
+                          onClick={() => setPriceTier(null)}
+                        >
+                          Any
+                        </button>
+                        {PRICE_TIERS.map((tier) => {
+                          const active = priceTier === tier;
+                          return (
+                            <button
+                              key={tier}
+                              type="button"
+                              className={`filter-chip tabular ${active ? 'is-active' : ''}`.trim()}
+                              data-copilot-price={tier}
+                              aria-pressed={active}
+                              onClick={() => setPriceTier(active ? null : tier)}
+                            >
+                              {tier}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>

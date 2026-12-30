@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Select } from '@base-ui/react/select';
 import { Tabs } from '@base-ui/react/tabs';
 import { Toast } from '@base-ui/react/toast';
 import {
   ArrowLeft,
   ArrowRight,
+  CaretDown,
   Check,
   Clock,
   LockSimple,
@@ -208,6 +210,15 @@ export function CollectorShelfClient({
     }
     return map;
   }, [localEntries]);
+
+  const distinctFormats = useMemo(() => {
+    const set = new Set<BottleFormat>();
+    for (const entry of localEntries) {
+      set.add(entry.bottleFormat);
+    }
+    return set;
+  }, [localEntries]);
+  const showFormatFilter = distinctFormats.size > 1 || formatFilter !== 'All';
 
   function syncUrl(next: {
     mode?: ShelfViewMode;
@@ -1035,19 +1046,76 @@ export function CollectorShelfClient({
           </Tabs.List>
 
           <div className="shelf-controls-right">
-            <div className="format-filter-group" role="group" aria-label="Bottle Format filter">
-              {FORMAT_FILTERS.map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  className="format-filter-btn"
-                  aria-pressed={formatFilter === fmt}
-                  onClick={() => handleFormatChange(fmt)}
-                >
-                  {fmt}
-                </button>
-              ))}
-            </div>
+            {showFormatFilter ? (
+              <>
+                <div className="format-filter-group" role="group" aria-label="Bottle Format filter">
+                  {FORMAT_FILTERS.map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      className="format-filter-btn"
+                      aria-pressed={formatFilter === fmt}
+                      onClick={() => handleFormatChange(fmt)}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="format-filter-select-wrap">
+                  <Select.Root
+                    value={formatFilter}
+                    onValueChange={(nextValue) => {
+                      if (
+                        typeof nextValue === 'string' &&
+                        (FORMAT_FILTERS as readonly string[]).includes(nextValue)
+                      ) {
+                        handleFormatChange(nextValue as FormatFilter);
+                      }
+                    }}
+                  >
+                    <Select.Trigger
+                      className="facet-select-trigger shelf-format-select-trigger"
+                      aria-label="Bottle Format filter"
+                      data-shelf-format-select="true"
+                    >
+                      <Select.Value>
+                        {() => (formatFilter === 'All' ? 'All Formats' : formatFilter)}
+                      </Select.Value>
+                      <Select.Icon aria-hidden="true">
+                        <CaretDown size={12} weight="light" />
+                      </Select.Icon>
+                    </Select.Trigger>
+                    <Select.Portal>
+                      <Select.Positioner
+                        className="facet-select-positioner"
+                        sideOffset={4}
+                        align="start"
+                      >
+                        <Select.Popup className="facet-select-popup">
+                          <Select.List>
+                            {FORMAT_FILTERS.map((fmt) => (
+                              <Select.Item
+                                key={fmt}
+                                value={fmt}
+                                className="facet-select-item"
+                              >
+                                <Select.ItemText>
+                                  {fmt === 'All' ? 'All Formats' : fmt}
+                                </Select.ItemText>
+                                <Select.ItemIndicator>
+                                  <Check size={13} weight="light" />
+                                </Select.ItemIndicator>
+                              </Select.Item>
+                            ))}
+                          </Select.List>
+                        </Select.Popup>
+                      </Select.Positioner>
+                    </Select.Portal>
+                  </Select.Root>
+                </div>
+              </>
+            ) : null}
 
             <div className="mode-switch" role="group" aria-label="Shelf layout">
               {SHELF_MODE_OPTIONS.map((option) => (

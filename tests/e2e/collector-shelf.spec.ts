@@ -66,7 +66,7 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
 
   test('renders Wall (including Night vitrine), Tray, Spotlight, filters, Share toast, and breakdown cleanly', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -161,19 +161,30 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     await expect(wall).toHaveAttribute('data-mood', 'day');
 
     // Bottle Format filter narrows Wall entries cleanly
-    const formatGroup = page.getByRole('group', { name: 'Bottle Format filter' });
-    await formatGroup.getByRole('button', { name: 'Decant' }).click();
+    const selectFormat = async (label: 'Decant' | 'Sample' | 'Full Bottle' | 'All') => {
+      if (testInfo.project.name === 'mobile') {
+        await page.locator('[data-shelf-format-select="true"]').click();
+        await page
+          .getByRole('option', { name: label === 'All' ? 'All Formats' : label, exact: true })
+          .click();
+      } else {
+        const formatGroup = page.getByRole('group', { name: 'Bottle Format filter' });
+        await formatGroup.getByRole('button', { name: label }).click();
+      }
+    };
+
+    await selectFormat('Decant');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(1);
     await expect(wall.locator('[data-artifact-kind="decant"]')).toHaveCount(1);
 
-    await formatGroup.getByRole('button', { name: 'Sample' }).click();
+    await selectFormat('Sample');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(1);
     await expect(wall.locator('[data-artifact-kind="sample"]')).toHaveCount(1);
 
-    await formatGroup.getByRole('button', { name: 'Full Bottle' }).click();
+    await selectFormat('Full Bottle');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(4);
 
-    await formatGroup.getByRole('button', { name: 'All' }).click();
+    await selectFormat('All');
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(6);
 
     // Deterministic Owned Breakdown checks for @mikoscent
