@@ -309,4 +309,83 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
       `AGENTS.md Repository Map references paths that do not exist on disk. Update AGENTS.md: ${missingPaths.join(', ')}`,
     ).toEqual([]);
   });
+
+  it('enforces Peso (U+20B1) font fallback, 11px functional label floor, Copilot contrast/error tokens, reading measure, and skip link (#49)', () => {
+    const globalsCss = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'app', 'globals.css'),
+      'utf8',
+    );
+    const strippedCss = stripComments(globalsCss);
+
+    // F3: Dedicated U+20B1 @font-face rules for both UI sans and display serif stacks
+    expect(
+      strippedCss,
+      'globals.css must declare a U+20B1 @font-face for Peso Sans',
+    ).toMatch(/@font-face\s*\{[^}]*font-family:\s*['"]Peso Sans['"][^}]*unicode-range:\s*U\+20B1/i);
+    expect(
+      strippedCss,
+      'globals.css must declare a U+20B1 @font-face for Peso Serif',
+    ).toMatch(/@font-face\s*\{[^}]*font-family:\s*['"]Peso Serif['"][^}]*unicode-range:\s*U\+20B1/i);
+    expect(strippedCss).toMatch(/--font-ui:\s*['"]Peso Sans['"]/);
+    expect(strippedCss).toMatch(/--font-title:\s*['"]Peso Serif['"]/);
+    expect(strippedCss).toMatch(/--font-sans:\s*['"]Peso Sans['"]/);
+    expect(strippedCss).toMatch(/--font-serif:\s*['"]Peso Serif['"]/);
+
+    for (const fontFile of ['peso-sans.woff2', 'peso-serif.woff2', 'peso-serif-italic.woff2']) {
+      const resolvedFont = path.join(REPO_ROOT, 'public', 'fonts', fontFile);
+      expect(
+        fs.existsSync(resolvedFont),
+        `Missing self-hosted U+20B1 font asset: public/fonts/${fontFile}`,
+      ).toBe(true);
+    }
+
+    // F19: 11px (0.6875rem) floor on functional card labels (.typo-house, .origin-tag)
+    const getRuleBody = (selectorPattern: string): string => {
+      const match = strippedCss.match(new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`));
+      expect(match, `Expected CSS rule matching ${selectorPattern}`).not.toBeNull();
+      return match![1];
+    };
+
+    const parseFontSizePx = (ruleBody: string): number => {
+      const pxMatch = ruleBody.match(/font-size:\s*([0-9.]+)px/);
+      if (pxMatch) return Number.parseFloat(pxMatch[1]);
+      const remMatch = ruleBody.match(/font-size:\s*([0-9.]+)rem/);
+      if (remMatch) return Number.parseFloat(remMatch[1]) * 16;
+      return Number.NaN;
+    };
+
+    expect(parseFontSizePx(getRuleBody('\\.typo-house'))).toBeGreaterThanOrEqual(11);
+    expect(parseFontSizePx(getRuleBody('\\.origin-tag'))).toBeGreaterThanOrEqual(11);
+
+    // F20: Copilot textarea placeholder must use standard muted ink token (--ink-3)
+    const copilotPlaceholder = getRuleBody('\\.copilot-textarea::placeholder');
+    expect(copilotPlaceholder).toMatch(/color:\s*var\(--ink-3\)/);
+
+    // F22: Empty telemetry reading measure <= 64ch and performance scale caption >= 12px
+    const emptyTelemetry = getRuleBody('\\.empty-telemetry');
+    const measureMatch = emptyTelemetry.match(/max-width:\s*([0-9.]+)ch/);
+    expect(measureMatch, '.empty-telemetry must constrain max-width in ch').not.toBeNull();
+    expect(Number.parseFloat(measureMatch![1])).toBeLessThanOrEqual(64);
+    expect(parseFontSizePx(getRuleBody('\\.perf-box-scale'))).toBeGreaterThanOrEqual(12);
+
+    // F23: Tokenized Copilot error banner ink & text-wrap balancing/pretty
+    const copilotErrorBanner = getRuleBody('\\.copilot-banner\\.is-error');
+    expect(
+      copilotErrorBanner,
+      '.copilot-banner.is-error must use design tokens instead of hardcoded hex colors',
+    ).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(copilotErrorBanner).toMatch(/color:\s*var\(--error-ink\)/);
+    expect(getRuleBody('\\.rec-card-prompt')).toMatch(/text-wrap:\s*balance/);
+    expect(getRuleBody('\\.sniff-list\\s+li')).toMatch(/text-wrap:\s*pretty/);
+
+    // F12: Global shell renders skip-to-main-content link before <header>
+    const appShellSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'components', 'shell', 'AppShell.tsx'),
+      'utf8',
+    );
+    const skipIdx = appShellSource.indexOf('href="#app-main"');
+    const headerIdx = appShellSource.indexOf('<header');
+    expect(skipIdx, 'AppShell must render a skip link targeting #app-main').toBeGreaterThan(-1);
+    expect(skipIdx).toBeLessThan(headerIdx);
+  });
 });
