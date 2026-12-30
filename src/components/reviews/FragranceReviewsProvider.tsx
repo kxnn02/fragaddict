@@ -212,10 +212,10 @@ export function TropicalWearContextSection() {
     aggregates,
     selectedWearContext,
     toggleWearContextFilter,
+    openReviewSheet,
   } = useFragranceReviews();
 
   const hasLiveReviews = aggregates.reviewCount > 0;
-  const matchedInferred = new Set(inferredWearContexts);
   const statsByContext = new Map(aggregates.wearContexts.map((w) => [w.context, w]));
 
   return (
@@ -225,13 +225,13 @@ export function TropicalWearContextSection() {
         <span className="section-sub">
           {hasLiveReviews
             ? `${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'Review' : 'Reviews'} · Tap a bar to filter`
-            : '0 community Reviews yet · Profile-inferred fit'}
+            : '0 community Reviews yet · Estimated from catalog profile'}
         </span>
       </div>
 
-      <div className="wear-list">
-        {WEAR_CONTEXTS.map((context) => {
-          if (hasLiveReviews) {
+      {hasLiveReviews ? (
+        <div className="wear-list" data-wear-telemetry="live">
+          {WEAR_CONTEXTS.map((context) => {
             const stat = statsByContext.get(context);
             const pct = stat?.pct ?? 0;
             const isSelected = selectedWearContext === context;
@@ -257,33 +257,42 @@ export function TropicalWearContextSection() {
                 <span className="wear-pct tabular">{pct}%</span>
               </button>
             );
-          }
+          })}
+        </div>
+      ) : (
+        <div className="wear-estimated-block" data-wear-telemetry="estimated">
+          <div className="wear-estimated-row">
+            <span className="wear-estimated-label">Estimated fit</span>
+            <ul className="wear-estimated-pills" aria-label="Estimated Wear Context fit">
+              {inferredWearContexts.map((context) => (
+                <li
+                  key={context}
+                  className="wear-estimated-pill"
+                  data-estimated-fit-pill={context}
+                >
+                  {context}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          const isFit = matchedInferred.has(context);
-          return (
-            <div className="wear-row" key={context}>
-              <span className="wear-name">{context}</span>
-              <div className="wear-track" aria-hidden="true">
-                <div
-                  className={`wear-fill ${isFit ? 'is-inferred' : ''}`}
-                  style={{
-                    width: isFit ? '60%' : '0%',
-                    backgroundColor: isFit ? WEAR_CONTEXT_COLORS[context] : 'transparent',
-                  }}
-                />
-              </div>
-              <span className="wear-pct">{isFit ? 'Profile fit' : '—'}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      {!hasLiveReviews ? (
-        <p className="wear-footnote">
-          Live consensus percentages activate automatically once Collectors log tropical-climate
-          Reviews. Indicators above reflect accord and concentration profile fit only.
-        </p>
-      ) : null}
+          <div className="wear-estimated-cta-row">
+            <p className="wear-footnote">
+              Inferred from accords and concentration. Live consensus bars activate after the
+              first Philippine wear report.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary wear-first-report-btn"
+              data-log-first-report-btn="true"
+              onClick={openReviewSheet}
+            >
+              <PencilSimple size={14} weight="light" aria-hidden="true" />
+              <span>Log the first PH wear report</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="perf-strips">
         <div className="perf-box" data-perf-strip="longevity">

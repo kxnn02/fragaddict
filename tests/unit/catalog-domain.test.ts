@@ -3,8 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CONCENTRATIONS,
+  DOMAIN_HELP_COPY,
   HOUSE_ORIGIN_TIERS,
   PRICE_TIERS,
+  PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   canonicalizeUuidPair,
   extractReferenceLinks,
@@ -21,8 +23,17 @@ describe('catalog domain & starter seed contract', () => {
   it('locks canonical glossary enums', () => {
     expect(CONCENTRATIONS).toHaveLength(6);
     expect(PRICE_TIERS).toEqual(['₱', '₱₱', '₱₱₱', '₱₱₱₱']);
+    expect(PRICE_TIER_LEGEND_TEXT).toBe('₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+');
     expect(HOUSE_ORIGIN_TIERS).toHaveLength(6);
     expect(WEAR_CONTEXTS).toHaveLength(5);
+
+    expect(DOMAIN_HELP_COPY.concentration.title).toBe('Concentration');
+    expect(DOMAIN_HELP_COPY.concentration.body).toContain('EDP');
+    expect(DOMAIN_HELP_COPY.inspiredByVsSimilarity.body).toContain('Inspired-By Links');
+    expect(DOMAIN_HELP_COPY.inspiredByVsSimilarity.body).toContain('Similarity Votes');
+    expect(DOMAIN_HELP_COPY.bottleFormat.body).toContain('Full Bottle');
+    expect(DOMAIN_HELP_COPY.bottleFormat.body).toContain('Decant');
+    expect(DOMAIN_HELP_COPY.bottleFormat.body).toContain('Sample');
   });
 
   it('covers 20 houses, 20 fragrances, all 6 concentrations, and all 4 price tiers', () => {
