@@ -167,7 +167,9 @@ export function CopilotClient({
   const [priceTier, setPriceTier] = useState<PriceTier | null>(
     initialDraft?.priceTier ?? null,
   );
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(
+    Boolean(initialDraft?.wearContext || initialDraft?.priceTier),
+  );
   const [vibeLoading, setVibeLoading] = useState(false);
   const [vibeResult, setVibeResult] = useState<VibeDupeApiSuccess | null>(null);
   const activeFilterCount = (wearContext ? 1 : 0) + (priceTier ? 1 : 0);
@@ -223,6 +225,9 @@ export function CopilotClient({
         setPrompt(draftToApply.prompt);
         setWearContext(draftToApply.wearContext);
         setPriceTier(draftToApply.priceTier);
+        if (draftToApply.wearContext || draftToApply.priceTier) {
+          setFiltersOpen(true);
+        }
       } else if (
         draftToApply.prompt.length > initialDraft.prompt.length &&
         draftToApply.prompt.trim().startsWith(initialDraft.prompt.trim())

@@ -10,7 +10,7 @@ const SAMPLE_BOTTLE_JPG = path.resolve(
   process.cwd(),
   'public',
   'bottles',
-  'lattafa-khamrah.jpg',
+  'scent-therapy-woody-sage.jpg',
 );
 
 test.describe('Catalog Submission (Instant Pending on Submitter Shelf) + R2 Stub (#23)', () => {

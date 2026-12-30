@@ -854,10 +854,10 @@ export function CollectorShelfClient({
             </div>
 
             {/* Public catalog editorial description & notes only (never privateNote). */}
-            <blockquote className="c-quote-note">
+            <div className="c-catalog-desc">
               <p>{activeEntry.fragrance.description}</p>
-              {topNotes ? <span className="c-quote-notes-line">Notes: {topNotes}</span> : null}
-            </blockquote>
+              {topNotes ? <span className="c-catalog-notes-line">Notes: {topNotes}</span> : null}
+            </div>
 
             {activePrivateNote ? (
               <div className="c-private-note" data-owner-private-note="true">

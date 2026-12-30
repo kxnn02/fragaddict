@@ -53,7 +53,7 @@ const SAMPLE_CANDIDATE_1: CopilotRetrievedCandidate = {
       heart: ['Birch', 'Jasmine'],
       base: ['Musk', 'Ambergris'],
     },
-    imageUrl: '/bottles/armaf-club-de-nuit-intense-man-edt.jpg',
+    imageUrl: '/bottles/armaf-club-de-nuit-intense-man-edt.png',
     imageFraming: 'cutout',
     imageWidePad: false,
     imageSoftBg: false,

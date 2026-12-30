@@ -156,6 +156,25 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
       .evaluate((el) => window.getComputedStyle(el).backgroundColor);
     expect(nightBg).toBe('rgb(29, 28, 26)');
 
+    // F2: Night vitrine bottles must render as transparent cutouts with zero opaque white sticker box
+    const nightBottleBgs = await wall
+      .locator('.wall-bottle-img')
+      .evaluateAll((imgs) =>
+        imgs.map((img) => ({
+          src: img.getAttribute('src'),
+          bg: window.getComputedStyle(img).backgroundColor,
+        })),
+      );
+    expect(nightBottleBgs.length).toBeGreaterThan(0);
+    for (const item of nightBottleBgs) {
+      expect(item.bg).toBe('rgba(0, 0, 0, 0)');
+    }
+    const artifactsDir = path.resolve(process.cwd(), '.verification-artifacts', 'latest');
+    fs.mkdirSync(artifactsDir, { recursive: true });
+    await wall.screenshot({
+      path: path.join(artifactsDir, `collector-shelf-night-${testInfo.project.name}.png`),
+    });
+
     // Reset climate to All
     await climateGroup.getByRole('button', { name: 'All', exact: true }).click();
     await expect(wall).toHaveAttribute('data-mood', 'day');
@@ -233,6 +252,13 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     await expect(spotlight.locator('[data-rail-entry]')).toHaveCount(6);
     await expect(spotlight.locator('.c-rail-num').first()).toHaveText('01.');
     await expect(spotlight.getByRole('link', { name: 'Full Detail →' })).toBeVisible();
+
+    // F17: Spotlight public catalog description renders in regular UI sans (no italic blockquote)
+    await expect(spotlight.locator('blockquote')).toHaveCount(0);
+    const descStyle = await spotlight
+      .locator('.c-catalog-desc')
+      .evaluate((el) => window.getComputedStyle(el).fontStyle);
+    expect(descStyle).toBe('normal');
 
     // Step rail forward to Armaf CDNIM and verify paired dupe jump strip
     await spotlight.getByRole('button', { name: 'Next fragrance on Shelf' }).click();
