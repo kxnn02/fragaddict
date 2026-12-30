@@ -118,6 +118,78 @@ export function CollectorShelfClient({
     };
   }, []);
 
+  const activeSpotlightEntries = useMemo(() => {
+    const tabEntries = localEntries.filter((entry) => entry.status === activeTab);
+    return formatFilter === 'All'
+      ? tabEntries
+      : tabEntries.filter((entry) => entry.bottleFormat === formatFilter);
+  }, [localEntries, activeTab, formatFilter]);
+
+  useEffect(() => {
+    if (activeMode !== 'spotlight' || editSheetOpen || submitSheetOpen) return;
+    if (activeSpotlightEntries.length <= 1) return;
+
+    function isEditableTarget(target: EventTarget | null): boolean {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (target.isContentEditable) return true;
+      return Boolean(target.closest('[contenteditable="true"]'));
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (isEditableTarget(event.target) || isEditableTarget(document.activeElement)) {
+        return;
+      }
+
+      const currentIndex = Math.max(
+        0,
+        activeSpotlightEntries.findIndex((entry) => entry.fragrance.slug === selectedSlug),
+      );
+      const nextIndex =
+        event.key === 'ArrowLeft' ? currentIndex - 1 : currentIndex + 1;
+      const nextItem = activeSpotlightEntries[nextIndex];
+      if (!nextItem) return;
+
+      event.preventDefault();
+      const nextSlug = nextItem.fragrance.slug;
+      setSelectedSlug(nextSlug);
+      if (typeof window !== 'undefined') {
+        const href = buildPublicShelfHref(collector.handle, {
+          mode: 'spotlight',
+          tab: activeTab,
+          format: formatFilter,
+          climate: climateFilter,
+          entry: nextSlug,
+        });
+        window.history.replaceState(null, '', href);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    activeMode,
+    activeSpotlightEntries,
+    activeTab,
+    climateFilter,
+    collector.handle,
+    editSheetOpen,
+    formatFilter,
+    selectedSlug,
+    submitSheetOpen,
+  ]);
+
   const displayHandle = formatCollectorHandle(collector.handle);
 
   const liveCounts = useMemo(
