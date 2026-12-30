@@ -484,6 +484,12 @@ export function SubmitFragranceSheet({
       );
       return;
     }
+    if (photoState.status === 'error') {
+      setError(
+        'Bottle photo upload failed. Try uploading again, or clear the photo to submit without one.',
+      );
+      return;
+    }
 
     setSubmitting(true);
 

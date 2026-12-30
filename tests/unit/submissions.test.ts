@@ -206,7 +206,7 @@ describe('Catalog Submission domain contracts (#23)', () => {
     expect(parsed.searchParams.get('X-Amz-Date')).toBe('20260501T120000Z');
     expect(parsed.searchParams.get('X-Amz-Expires')).toBe('300');
     expect(parsed.searchParams.get('X-Amz-SignedHeaders')).toBe(
-      'content-length;content-type;host',
+      'content-type;host',
     );
     expect(parsed.searchParams.get('X-Amz-Signature')).toMatch(/^[a-f0-9]{64}$/);
   });
