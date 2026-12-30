@@ -4788,6 +4788,7 @@ select:focus-visible {
   border-radius: 14px 14px 0 0;
   box-shadow: 0 -18px 40px -16px rgba(20, 20, 19, 0.28);
   padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
   transform: translateY(
     calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px))
   );
@@ -4940,6 +4941,57 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.rsheet-foot-row.is-confirming {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.rsheet-confirm-copy {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.rsheet-confirm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.rsheet-cancel-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.rsheet-confirm-danger-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--heat-fill);
+  border-radius: 6px;
+  background: var(--heat-fill);
+  color: var(--accent-ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.rsheet-confirm-danger-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.rsheet-confirm-danger-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .rsheet-submit-btn {

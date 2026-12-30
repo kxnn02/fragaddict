@@ -34,6 +34,141 @@ export type CopilotUsageStatus = (typeof COPILOT_USAGE_STATUSES)[number];
 export const COPILOT_FINDER_MODES = ['vibe', 'dupe'] as const;
 export type CopilotFinderMode = (typeof COPILOT_FINDER_MODES)[number];
 
+export const COPILOT_DRAFT_STORAGE_KEY = 'halimuyak:copilot-vibe-draft:v1';
+export const COPILOT_DRAFT_PROMPT_MAX_LENGTH = 500;
+export const COPILOT_DRAFT_URL_PROMPT_MAX_LENGTH = 220;
+
+export type CopilotVibeDraft = {
+  mode: CopilotFinderMode;
+  prompt: string;
+  wearContext: WearContext | null;
+  priceTier: PriceTier | null;
+};
+
+function sanitizeCopilotDraftPrompt(raw: unknown, maxLength = COPILOT_DRAFT_PROMPT_MAX_LENGTH): string {
+  if (typeof raw !== 'string') return '';
+  // Strip non-printable ASCII control chars except newline and tab
+  const cleaned = raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+  return cleaned.slice(0, maxLength);
+}
+
+/**
+ * Normalizes and validates an untrusted Vibe / Dupe Finder draft from URL params or sessionStorage.
+ * Returns null when the draft carries no user-entered prompt, non-default mode, or filter selection.
+ */
+export function sanitizeCopilotVibeDraft(raw: unknown): CopilotVibeDraft | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+
+  const record = raw as Record<string, unknown>;
+  const mode: CopilotFinderMode =
+    typeof record.mode === 'string' &&
+    (COPILOT_FINDER_MODES as readonly string[]).includes(record.mode)
+      ? (record.mode as CopilotFinderMode)
+      : 'vibe';
+
+  const prompt = sanitizeCopilotDraftPrompt(record.prompt);
+  const wearContext: WearContext | null =
+    typeof record.wearContext === 'string' &&
+    (WEAR_CONTEXTS as readonly string[]).includes(record.wearContext)
+      ? (record.wearContext as WearContext)
+      : null;
+
+  const priceTier: PriceTier | null =
+    typeof record.priceTier === 'string' &&
+    (PRICE_TIERS as readonly string[]).includes(record.priceTier)
+      ? (record.priceTier as PriceTier)
+      : null;
+
+  if (mode === 'vibe' && prompt.trim() === '' && wearContext === null && priceTier === null) {
+    return null;
+  }
+
+  return {
+    mode,
+    prompt,
+    wearContext,
+    priceTier,
+  };
+}
+
+/**
+ * Serializes a Vibe / Dupe Finder draft into a `/copilot` return path safe for
+ * `/login?next=...` and `/onboarding?next=...` (staying safely under Onboarding's 500-char `next` cap).
+ */
+export function serializeCopilotDraftToPath(draft: Partial<CopilotVibeDraft>): string {
+  const sanitized = sanitizeCopilotVibeDraft(draft);
+  if (!sanitized) {
+    return '/copilot';
+  }
+
+  const params = new URLSearchParams();
+  if (sanitized.mode !== 'vibe') {
+    params.set('mode', sanitized.mode);
+  }
+  const trimmedPrompt = sanitized.prompt.trim();
+  if (trimmedPrompt) {
+    params.set('prompt', trimmedPrompt.slice(0, COPILOT_DRAFT_URL_PROMPT_MAX_LENGTH));
+  }
+  if (sanitized.wearContext) {
+    params.set('wearContext', sanitized.wearContext);
+  }
+  if (sanitized.priceTier) {
+    params.set('priceTier', sanitized.priceTier);
+  }
+
+  const qs = params.toString();
+  return qs ? `/copilot?${qs}` : '/copilot';
+}
+
+function firstQueryParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Parses and sanitizes a Vibe / Dupe Finder draft from Next.js `searchParams` or `URLSearchParams`.
+ */
+export function parseCopilotDraftFromSearchParams(
+  params: Record<string, string | string[] | undefined> | URLSearchParams,
+): CopilotVibeDraft | null {
+  if (params instanceof URLSearchParams) {
+    return sanitizeCopilotVibeDraft({
+      mode: params.get('mode') ?? undefined,
+      prompt: params.get('prompt') ?? undefined,
+      wearContext: params.get('wearContext') ?? undefined,
+      priceTier: params.get('priceTier') ?? undefined,
+    });
+  }
+
+  return sanitizeCopilotVibeDraft({
+    mode: firstQueryParam(params.mode),
+    prompt: firstQueryParam(params.prompt),
+    wearContext: firstQueryParam(params.wearContext),
+    priceTier: firstQueryParam(params.priceTier),
+  });
+}
+
+export function serializeCopilotDraftForStorage(
+  draft: Partial<CopilotVibeDraft>,
+): string | null {
+  const sanitized = sanitizeCopilotVibeDraft(draft);
+  if (!sanitized) {
+    return null;
+  }
+  return JSON.stringify(sanitized);
+}
+
+export function parseCopilotDraftFromStorage(raw: string | null | undefined): CopilotVibeDraft | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return sanitizeCopilotVibeDraft(parsed);
+  } catch {
+    return null;
+  }
+}
+
 export const COPILOT_STARTER_PROMPTS: ReadonlyArray<{
   label: string;
   mode: CopilotFinderMode;

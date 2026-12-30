@@ -8,7 +8,10 @@ import {
   getCollectorOwnedShelfForCopilot,
 } from '@/db/queries/copilot';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
-import { buildQuotaSnapshot } from '@/domain/copilot';
+import {
+  buildQuotaSnapshot,
+  parseCopilotDraftFromSearchParams,
+} from '@/domain/copilot';
 import {
   computeOwnedShelfBreakdown,
   toViewerShelfAuthState,
@@ -40,6 +43,7 @@ function parseInitialTab(
 export default async function CopilotPage({ searchParams }: CopilotPageProps) {
   const rawParams = await searchParams;
   const initialTab = parseInitialTab(rawParams.tool);
+  const initialDraft = parseCopilotDraftFromSearchParams(rawParams);
 
   const viewer = await getViewerContext();
   const viewerAuth = toViewerShelfAuthState(viewer);
@@ -61,6 +65,7 @@ export default async function CopilotPage({ searchParams }: CopilotPageProps) {
       initialShelfEntries={initialShelfEntries}
       initialOwnedBreakdown={initialOwnedBreakdown}
       initialTab={initialTab}
+      initialDraft={initialDraft}
     />
   );
 }
