@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AdminCollectorSearchQuerySchema,
   AdminReportActionSchema,
+  AdminRoleUpdateSchema,
   AdminSubmissionApproveSchema,
   AdminSubmissionMergeSchema,
+  MODERATION_ACTIONS,
+  MODERATION_ACTION_LABELS,
+  MODERATION_TARGET_TYPES,
+  assertDatabaseConfirmation,
   buildAliasesText,
   buildCanonicalFragranceSlug,
   buildCanonicalHouseSlug,
   isAdminCollector,
+  isLocalDatabaseHost,
   mergeShelfEntryFields,
   normalizeAliasesList,
+  parseAdminRoleCliArgs,
   resolveReviewMergePlan,
 } from '@/domain/admin';
 
@@ -127,5 +135,138 @@ describe('admin moderation domain helpers (#24)', () => {
         note: 'Spam link removed',
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('admin role management domain & CLI helpers (#58)', () => {
+  it('registers grant/revoke admin role audit actions and collector target type', () => {
+    expect(MODERATION_ACTIONS).toContain('grant_admin_role');
+    expect(MODERATION_ACTIONS).toContain('revoke_admin_role');
+    expect(MODERATION_TARGET_TYPES).toContain('collector');
+    expect(MODERATION_ACTION_LABELS.grant_admin_role).toBe('Granted admin role');
+    expect(MODERATION_ACTION_LABELS.revoke_admin_role).toBe('Revoked admin role');
+  });
+
+  it('validates AdminRoleUpdateSchema and AdminCollectorSearchQuerySchema', () => {
+    expect(
+      AdminRoleUpdateSchema.safeParse({
+        role: 'admin',
+        reason: 'Initial moderator onboarding',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      AdminRoleUpdateSchema.safeParse({
+        role: 'collector',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      AdminRoleUpdateSchema.safeParse({
+        role: 'superadmin',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      AdminRoleUpdateSchema.safeParse({
+        role: 'admin',
+        reason: 'x'.repeat(501),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      AdminRoleUpdateSchema.safeParse({
+        role: 'admin',
+        extraField: true,
+      }).success,
+    ).toBe(false);
+
+    expect(AdminCollectorSearchQuerySchema.safeParse('  @miko  ').success).toBe(true);
+    expect(AdminCollectorSearchQuerySchema.safeParse('a'.repeat(81)).success).toBe(false);
+  });
+
+  it('parses CLI arguments for grant and revoke with normalized handle, reason, and --yes', () => {
+    const granted = parseAdminRoleCliArgs(
+      ['--handle', '@Founder.PH', '--reason', 'Day-0 bootstrap', '--yes'],
+      'grant',
+    );
+    expect(granted).toEqual({
+      ok: true,
+      handle: 'founder.ph',
+      reason: 'Day-0 bootstrap',
+      yes: true,
+      nextRole: 'admin',
+    });
+
+    const revoked = parseAdminRoleCliArgs(
+      ['--handle=mod_user', '--reason=Offboarding'],
+      'revoke',
+    );
+    expect(revoked).toEqual({
+      ok: true,
+      handle: 'mod_user',
+      reason: 'Offboarding',
+      yes: false,
+      nextRole: 'collector',
+    });
+  });
+
+  it('rejects missing handle, invalid handle, empty flag values, and unknown CLI flags', () => {
+    expect(parseAdminRoleCliArgs([], 'grant').ok).toBe(false);
+    expect(parseAdminRoleCliArgs(['--handle'], 'grant').ok).toBe(false);
+    expect(parseAdminRoleCliArgs(['--handle', 'x'], 'grant').ok).toBe(false);
+    expect(parseAdminRoleCliArgs(['--handle', 'founder', '--reason'], 'grant').ok).toBe(false);
+    expect(
+      parseAdminRoleCliArgs(['--handle', 'founder', '--unknown'], 'grant').ok,
+    ).toBe(false);
+    expect(
+      parseAdminRoleCliArgs(['--handle', 'founder', '--reason', 'x'.repeat(501)], 'grant').ok,
+    ).toBe(false);
+  });
+
+  it('detects localhost vs remote database hosts and enforces --yes on non-local targets', () => {
+    expect(isLocalDatabaseHost('postgresql://user:pass@localhost:5432/fragaddict')).toBe(true);
+    expect(isLocalDatabaseHost('postgresql://user:pass@127.0.0.1:5432/fragaddict')).toBe(true);
+    expect(isLocalDatabaseHost('postgresql://user:pass@[::1]:5432/fragaddict')).toBe(true);
+    expect(
+      isLocalDatabaseHost(
+        'postgresql://neondb_owner:secret@ep-cool-host-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+      ),
+    ).toBe(false);
+
+    const localAllowed = assertDatabaseConfirmation(
+      'postgresql://postgres:secret@localhost:5432/fragaddict',
+      false,
+    );
+    expect(localAllowed.ok).toBe(true);
+    if (localAllowed.ok) {
+      expect(localAllowed.isLocal).toBe(true);
+      expect(localAllowed.targetLabel).toBe('localhost:5432/fragaddict');
+      expect(localAllowed.targetLabel).not.toContain('secret');
+    }
+
+    const remoteBlocked = assertDatabaseConfirmation(
+      'postgresql://neondb_owner:topsecret@ep-staging.aws.neon.tech/neondb?sslmode=require',
+      false,
+    );
+    expect(remoteBlocked.ok).toBe(false);
+    if (!remoteBlocked.ok) {
+      expect(remoteBlocked.error).toContain('--yes');
+      expect(remoteBlocked.error).not.toContain('topsecret');
+      expect(remoteBlocked.targetLabel).toBe('ep-staging.aws.neon.tech/neondb');
+    }
+
+    const remoteConfirmed = assertDatabaseConfirmation(
+      'postgresql://neondb_owner:topsecret@ep-staging.aws.neon.tech/neondb?sslmode=require',
+      true,
+    );
+    expect(remoteConfirmed.ok).toBe(true);
+    if (remoteConfirmed.ok) {
+      expect(remoteConfirmed.isLocal).toBe(false);
+      expect(remoteConfirmed.targetLabel).toBe('ep-staging.aws.neon.tech/neondb');
+    }
+
+    expect(assertDatabaseConfirmation('', true).ok).toBe(false);
+    expect(assertDatabaseConfirmation('not-a-url', true).ok).toBe(false);
   });
 });

@@ -9,7 +9,14 @@ import {
   type ImageFraming,
   type PriceTier,
 } from '@/domain/catalog';
-import type { BottleFormat, CollectorRole, ShelfStatus } from '@/domain/shelf';
+import {
+  COLLECTOR_ROLES,
+  isValidCollectorHandle,
+  normalizeCollectorHandle,
+  type BottleFormat,
+  type CollectorRole,
+  type ShelfStatus,
+} from '@/domain/shelf';
 import {
   SUBMISSION_DESCRIPTION_MAX_LENGTH,
   SUBMISSION_FRAGRANCE_NAME_MAX_LENGTH,
@@ -29,6 +36,8 @@ export const MODERATION_ACTIONS = [
   'dismiss_rec_request_report',
   'hide_rec_reply',
   'dismiss_rec_reply_report',
+  'grant_admin_role',
+  'revoke_admin_role',
 ] as const;
 export type ModerationAction = (typeof MODERATION_ACTIONS)[number];
 
@@ -40,6 +49,7 @@ export const MODERATION_TARGET_TYPES = [
   'review_report',
   'rec_request_report',
   'rec_reply_report',
+  'collector',
 ] as const;
 export type ModerationTargetType = (typeof MODERATION_TARGET_TYPES)[number];
 
@@ -400,4 +410,218 @@ export const MODERATION_ACTION_LABELS: Record<ModerationAction, string> = {
   dismiss_rec_request_report: 'Dismissed Rec Request report',
   hide_rec_reply: 'Hid flagged Rec Reply',
   dismiss_rec_reply_report: 'Dismissed Rec Reply report',
+  grant_admin_role: 'Granted admin role',
+  revoke_admin_role: 'Revoked admin role',
 };
+
+export const ADMIN_ROLE_SOURCES = ['cli', 'admin_ui'] as const;
+export type AdminRoleSource = (typeof ADMIN_ROLE_SOURCES)[number];
+
+export const ADMIN_ROLE_REASON_MAX_LENGTH = 500;
+export const ADMIN_COLLECTOR_SEARCH_MAX_RESULTS = 20;
+
+export type AdminCollectorSummary = {
+  id: string;
+  handle: string;
+  displayName: string;
+  role: CollectorRole;
+  hasAuthAccount: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminRoleAuditMetadata = {
+  source: AdminRoleSource;
+  targetHandle: string;
+  previousRole: CollectorRole;
+  nextRole: CollectorRole;
+  reason: string | null;
+};
+
+export const AdminRoleUpdateSchema = z
+  .object({
+    role: z.enum(COLLECTOR_ROLES),
+    reason: z.string().trim().max(ADMIN_ROLE_REASON_MAX_LENGTH).optional(),
+  })
+  .strict();
+
+export type AdminRoleUpdateInput = z.infer<typeof AdminRoleUpdateSchema>;
+
+export const AdminCollectorSearchQuerySchema = z
+  .string()
+  .trim()
+  .max(80, 'Search query must be 80 characters or fewer.');
+
+export type AdminRoleCliAction = 'grant' | 'revoke';
+
+export type ParseAdminRoleCliArgsResult =
+  | {
+      ok: true;
+      handle: string;
+      reason: string | null;
+      yes: boolean;
+      nextRole: CollectorRole;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+export function parseAdminRoleCliArgs(
+  argv: readonly string[],
+  action: AdminRoleCliAction,
+): ParseAdminRoleCliArgsResult {
+  let rawHandle: string | null = null;
+  let rawReason: string | null = null;
+  let yes = false;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === '--') continue;
+
+    if (token === '--yes') {
+      yes = true;
+      continue;
+    }
+
+    if (token === '--handle') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('--')) {
+        return { ok: false, error: 'Missing value for --handle.' };
+      }
+      rawHandle = next;
+      i += 1;
+      continue;
+    }
+
+    if (token.startsWith('--handle=')) {
+      rawHandle = token.slice('--handle='.length);
+      continue;
+    }
+
+    if (token === '--reason') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('--')) {
+        return { ok: false, error: 'Missing value for --reason.' };
+      }
+      rawReason = next;
+      i += 1;
+      continue;
+    }
+
+    if (token.startsWith('--reason=')) {
+      rawReason = token.slice('--reason='.length);
+      continue;
+    }
+
+    return { ok: false, error: `Unknown argument: ${token}` };
+  }
+
+  if (!rawHandle || !rawHandle.trim()) {
+    return { ok: false, error: 'Required flag --handle <handle> was not provided.' };
+  }
+
+  const normalizedHandle = normalizeCollectorHandle(rawHandle);
+  if (!isValidCollectorHandle(normalizedHandle)) {
+    return {
+      ok: false,
+      error: `Invalid Collector handle "${rawHandle}". Provide a valid handle without spaces.`,
+    };
+  }
+
+  const trimmedReason = rawReason?.trim() || null;
+  if (trimmedReason && trimmedReason.length > ADMIN_ROLE_REASON_MAX_LENGTH) {
+    return {
+      ok: false,
+      error: `Reason must be ${ADMIN_ROLE_REASON_MAX_LENGTH} characters or fewer.`,
+    };
+  }
+
+  return {
+    ok: true,
+    handle: normalizedHandle,
+    reason: trimmedReason,
+    yes,
+    nextRole: action === 'grant' ? 'admin' : 'collector',
+  };
+}
+
+const LOCAL_DATABASE_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+export function isLocalDatabaseHost(connectionString: string): boolean {
+  try {
+    const parsed = new URL(connectionString);
+    return LOCAL_DATABASE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+export type DatabaseConfirmationResult =
+  | {
+      ok: true;
+      isLocal: boolean;
+      targetLabel: string;
+    }
+  | {
+      ok: false;
+      isLocal: boolean;
+      targetLabel: string | null;
+      error: string;
+    };
+
+export function assertDatabaseConfirmation(
+  connectionString: string | undefined,
+  yes: boolean,
+): DatabaseConfirmationResult {
+  const trimmed = connectionString?.trim() ?? '';
+  if (!trimmed) {
+    return {
+      ok: false,
+      isLocal: false,
+      targetLabel: null,
+      error: 'DATABASE_URL is not configured.',
+    };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return {
+      ok: false,
+      isLocal: false,
+      targetLabel: null,
+      error: 'DATABASE_URL is not a valid connection URL.',
+    };
+  }
+
+  if (!parsed.hostname) {
+    return {
+      ok: false,
+      isLocal: false,
+      targetLabel: null,
+      error: 'DATABASE_URL is missing a database host.',
+    };
+  }
+
+  const dbName = parsed.pathname.replace(/^\/+/, '') || '(default)';
+  const hostPort = parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+  const targetLabel = `${hostPort}/${dbName}`;
+  const isLocal = LOCAL_DATABASE_HOSTS.has(parsed.hostname.toLowerCase());
+
+  if (!isLocal && !yes) {
+    return {
+      ok: false,
+      isLocal: false,
+      targetLabel,
+      error: `Refusing to modify non-local database "${targetLabel}" without --yes confirmation.`,
+    };
+  }
+
+  return {
+    ok: true,
+    isLocal,
+    targetLabel,
+  };
+}
