@@ -143,7 +143,7 @@ async function captureScreenshots(selectedJourneys, outDir, testDatabaseUrl) {
     [nextBin, 'start', '-p', String(SCREENSHOT_PORT), '-H', '127.0.0.1'],
     {
       cwd: REPO_ROOT,
-      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+      env: { ...process.env, APP_ENV: process.env.APP_ENV || 'test', DATABASE_URL: testDatabaseUrl },
       stdio: 'pipe',
     },
   );

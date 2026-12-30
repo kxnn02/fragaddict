@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Baskervville, Hanken_Grotesk } from 'next/font/google';
 import { AppShell } from '@/components/shell/AppShell';
 import { BRAND } from '@/config/brand';
+import { buildRootRobotsMetadata, resolveSiteUrl } from '@/domain/env';
 import './globals.css';
 
 const baskervville = Baskervville({
@@ -19,21 +20,26 @@ const hankenGrotesk = Hanken_Grotesk({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: `${BRAND.name} — ${BRAND.tagline}`,
-    template: `%s · ${BRAND.name}`,
-  },
-  description: BRAND.description,
-  manifest: '/manifest.webmanifest',
-  icons: {
-    icon: [
-      { url: '/icons/icon.svg', type: 'image/svg+xml' },
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-    ],
-    apple: '/icons/icon-192.png',
-  },
-};
+export function generateMetadata(): Metadata {
+  const robots = buildRootRobotsMetadata();
+  return {
+    metadataBase: resolveSiteUrl(),
+    title: {
+      default: `${BRAND.name} — ${BRAND.tagline}`,
+      template: `%s · ${BRAND.name}`,
+    },
+    description: BRAND.description,
+    manifest: '/manifest.webmanifest',
+    icons: {
+      icon: [
+        { url: '/icons/icon.svg', type: 'image/svg+xml' },
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      apple: '/icons/icon-192.png',
+    },
+    ...(robots ? { robots } : {}),
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#F7F6F3',

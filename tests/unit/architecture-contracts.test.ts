@@ -451,4 +451,29 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
       ).not.toMatch(/border-left:/);
     }
   });
+
+  it('forbids direct VERCEL_ENV checks outside src/domain/env.ts (#56)', () => {
+    const srcFiles = walkFiles(path.join(REPO_ROOT, 'src'), TS_EXTS);
+    const violations: string[] = [];
+
+    for (const file of srcFiles) {
+      const relativePath = rel(file);
+      if (relativePath === 'src/domain/env.ts') {
+        continue;
+      }
+
+      const content = stripComments(fs.readFileSync(file, 'utf8'));
+      const lines = content.split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        if (/\bVERCEL_ENV\b/.test(line)) {
+          violations.push(`${relativePath}:${idx + 1}`);
+        }
+      });
+    }
+
+    expect(
+      violations,
+      `#56: Runtime security guards must route through src/domain/env.ts (resolveAppEnv / isDeployedAppEnv) instead of checking VERCEL_ENV directly. Violations: ${violations.join(', ')}`,
+    ).toEqual([]);
+  });
 });

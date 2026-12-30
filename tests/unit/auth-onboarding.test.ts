@@ -238,7 +238,7 @@ describe('Callback URL sanitization, OAuth errors & auth guards', () => {
     expect(mapped).not.toContain(untrusted);
   });
 
-  it('fails closed for the test auth seam when disabled, in production, or missing secret', () => {
+  it('fails closed for the test auth seam when disabled, in staging/production, or missing secret', () => {
     expect(isTestAuthSeamEnabled({})).toBe(false);
     expect(isTestAuthSeamEnabled({ FRAGADDICT_TEST_AUTH_ENABLED: '0' })).toBe(false);
     expect(isTestAuthSeamEnabled({ FRAGADDICT_TEST_AUTH_ENABLED: 'true' })).toBe(false);
@@ -268,6 +268,35 @@ describe('Callback URL sanitization, OAuth errors & auth guards', () => {
         FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
         VERCEL_ENV: 'preview',
       }),
+    ).toBe(false);
+    expect(
+      isTestAuthSeamEnabled({
+        FRAGADDICT_TEST_AUTH_ENABLED: '1',
+        FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
+        APP_ENV: 'staging',
+      }),
+    ).toBe(false);
+    expect(
+      isTestAuthSeamEnabled({
+        FRAGADDICT_TEST_AUTH_ENABLED: '1',
+        FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
+        APP_ENV: 'production',
+      }),
+    ).toBe(false);
+    expect(
+      isTestAuthSeamEnabled({
+        FRAGADDICT_TEST_AUTH_ENABLED: '1',
+        FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
+        NODE_ENV: 'production',
+      }),
+    ).toBe(false);
+    expect(
+      isTestAuthSeamEnabled({
+        FRAGADDICT_TEST_AUTH_ENABLED: '1',
+        FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
+        APP_ENV: 'test',
+        NODE_ENV: 'production',
+      }),
     ).toBe(true);
     expect(
       isTestAuthSeamEnabled({
@@ -277,18 +306,41 @@ describe('Callback URL sanitization, OAuth errors & auth guards', () => {
     ).toBe(true);
   });
 
-  it('requires a >= 32 char BETTER_AUTH_SECRET in production unless local test seam is active', () => {
+  it('requires a >= 32 char BETTER_AUTH_SECRET in staging and production regardless of test flags', () => {
     const validSecret = 'a'.repeat(32);
 
     expect(() => resolveAuthSecret({ NODE_ENV: 'production' })).toThrow(
+      /BETTER_AUTH_SECRET must be set/,
+    );
+    expect(() => resolveAuthSecret({ APP_ENV: 'staging' })).toThrow(
+      /BETTER_AUTH_SECRET must be set/,
+    );
+    expect(() => resolveAuthSecret({ VERCEL_ENV: 'preview' })).toThrow(
       /BETTER_AUTH_SECRET must be set/,
     );
     expect(() =>
       resolveAuthSecret({ NODE_ENV: 'production', BETTER_AUTH_SECRET: 'too-short' }),
     ).toThrow(/at least 32 characters/);
     expect(() =>
+      resolveAuthSecret({ APP_ENV: 'staging', BETTER_AUTH_SECRET: 'too-short' }),
+    ).toThrow(/at least 32 characters/);
+    expect(() =>
       resolveAuthSecret({
         VERCEL_ENV: 'production',
+        FRAGADDICT_TEST_AUTH_ENABLED: '1',
+        FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET must be set/);
+    expect(() =>
+      resolveAuthSecret({
+        APP_ENV: 'staging',
+        FRAGADDICT_TEST_AUTH_ENABLED: '1',
+        FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET must be set/);
+    expect(() =>
+      resolveAuthSecret({
+        NODE_ENV: 'production',
         FRAGADDICT_TEST_AUTH_ENABLED: '1',
         FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',
       }),
@@ -298,7 +350,11 @@ describe('Callback URL sanitization, OAuth errors & auth guards', () => {
       resolveAuthSecret({ NODE_ENV: 'production', BETTER_AUTH_SECRET: validSecret }),
     ).toBe(validSecret);
     expect(
+      resolveAuthSecret({ APP_ENV: 'staging', BETTER_AUTH_SECRET: validSecret }),
+    ).toBe(validSecret);
+    expect(
       resolveAuthSecret({
+        APP_ENV: 'test',
         NODE_ENV: 'production',
         FRAGADDICT_TEST_AUTH_ENABLED: '1',
         FRAGADDICT_TEST_AUTH_SECRET: 'local-seam-secret',

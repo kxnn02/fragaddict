@@ -19,6 +19,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 ## Repository Map
 
 - `src/config/brand.ts` — Centralized brand name/tagline (`BRAND`), single edit point for renaming (`#29`).
+- `src/domain/env.ts` — Canonical `APP_ENV` resolver (`development | test | staging | production`), deployed-env fail-closed predicates, `metadataBase` URL resolver, and Staging SEO policy helpers (`#56`).
 - `src/domain/catalog.ts` — Canonical catalog enums, accord colors, `DISCOVER_FEATURED_ORDER`, and `inferWearContextsFromProfile()`.
 - `src/domain/catalog-search.ts` — Typo-tolerant search normalization, alias matching, and filter parsers.
 - `src/domain/auth.ts` — Handle validation, reserved slugs, callback URL sanitization, onboarding redirect builders, and `isTestAuthSeamEnabled()`.
@@ -33,6 +34,8 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 - `src/lib/shelf-api.ts` — Shared Shelf API route helpers (`PRIVATE_SHELF_HEADERS`, `FragranceIdSchema`, auth/param guards, path revalidation).
 - `src/lib/admin-api.ts` — Admin API route guard (`requireAdminCollector`) returning HTTP 403 for non-admin/signed-out callers and moderation cache revalidation (`#24`).
 - `src/lib/copilot-api.ts` — Shared Copilot API route helpers (`copilotQuotaExceededResponse`, `parseCopilotRequestBody`, `handleCopilotGenerationFailure`).
+- `src/lib/health.ts` — Lightweight database readiness probe (`SELECT 1`) powering `GET /api/health` (`#56`).
+- `src/proxy.ts` — Next.js 16 request proxy emitting `X-Robots-Tag: noindex, nofollow` whenever `APP_ENV !== "production"` (`#56`).
 - `src/lib/og/shelf-og-card.tsx` — Dynamic `1200x630` Shelf Open Graph share card renderer (`next/og`).
 - `src/lib/storage/r2.ts` — Cloudflare R2 AWS SigV4 presigned PUT adapter and edge-only local storage test stub (`#23`).
 - `src/lib/ai/copilot-model.ts` — Model-agnostic Vercel AI SDK wrapper (Claude Haiku / GPT-4.1-mini + OpenAI 768-dim embeddings) with edge-only mock LM + deterministic embedder test seam (`#26`).
