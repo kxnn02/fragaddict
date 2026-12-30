@@ -447,6 +447,46 @@ export const AdminRoleUpdateSchema = z
 
 export type AdminRoleUpdateInput = z.infer<typeof AdminRoleUpdateSchema>;
 
+export const AdminRoleMutationSchema = z
+  .object({
+    collectorId: z.string().uuid('Select a valid Collector.').optional(),
+    handle: z
+      .string()
+      .trim()
+      .min(1, 'Enter a Collector handle.')
+      .max(64)
+      .transform((value) => normalizeCollectorHandle(value))
+      .refine((value) => isValidCollectorHandle(value), {
+        message: 'Provide a valid Collector handle.',
+      })
+      .optional(),
+    role: z.enum(COLLECTOR_ROLES),
+    reason: z.string().trim().max(ADMIN_ROLE_REASON_MAX_LENGTH).optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const hasCollectorId = data.collectorId !== undefined;
+    const hasHandle = data.handle !== undefined;
+    if (hasCollectorId === hasHandle) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Provide either collectorId or handle (not both).',
+      });
+    }
+  });
+
+export type AdminRoleMutationInput = z.infer<typeof AdminRoleMutationSchema>;
+
+export type AdminRoleErrorCode =
+  | 'collector_not_found'
+  | 'collector_unlinked'
+  | 'self_demotion_forbidden'
+  | 'last_admin_forbidden';
+
+export function getAdminRoleErrorHttpStatus(code: AdminRoleErrorCode): 404 | 409 {
+  return code === 'collector_not_found' ? 404 : 409;
+}
+
 export const AdminCollectorSearchQuerySchema = z
   .string()
   .trim()

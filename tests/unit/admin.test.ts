@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AdminCollectorSearchQuerySchema,
   AdminReportActionSchema,
+  AdminRoleMutationSchema,
   AdminRoleUpdateSchema,
   AdminSubmissionApproveSchema,
   AdminSubmissionMergeSchema,
@@ -12,6 +13,7 @@ import {
   buildAliasesText,
   buildCanonicalFragranceSlug,
   buildCanonicalHouseSlug,
+  getAdminRoleErrorHttpStatus,
   isAdminCollector,
   isLocalDatabaseHost,
   mergeShelfEntryFields,
@@ -268,5 +270,73 @@ describe('admin role management domain & CLI helpers (#58)', () => {
 
     expect(assertDatabaseConfirmation('', true).ok).toBe(false);
     expect(assertDatabaseConfirmation('not-a-url', true).ok).toBe(false);
+  });
+});
+
+describe('in-app /admin Roles API schemas & status mapping (#59)', () => {
+  it('validates AdminRoleMutationSchema with collectorId or handle target', () => {
+    const byId = AdminRoleMutationSchema.safeParse({
+      collectorId: '00000000-0000-4000-8000-000000000001',
+      role: 'admin',
+      reason: 'Trusted community moderator',
+    });
+    expect(byId.success).toBe(true);
+
+    const byHandle = AdminRoleMutationSchema.safeParse({
+      handle: '@miko.santos',
+      role: 'collector',
+    });
+    expect(byHandle.success).toBe(true);
+    if (byHandle.success) {
+      expect(byHandle.data.handle).toBe('miko.santos');
+    }
+
+    // Missing both collectorId and handle
+    expect(
+      AdminRoleMutationSchema.safeParse({
+        role: 'admin',
+      }).success,
+    ).toBe(false);
+
+    // Providing both collectorId and handle is ambiguous and rejected
+    expect(
+      AdminRoleMutationSchema.safeParse({
+        collectorId: '00000000-0000-4000-8000-000000000001',
+        handle: 'miko.santos',
+        role: 'admin',
+      }).success,
+    ).toBe(false);
+
+    // Invalid UUID
+    expect(
+      AdminRoleMutationSchema.safeParse({
+        collectorId: 'not-a-uuid',
+        role: 'admin',
+      }).success,
+    ).toBe(false);
+
+    // Invalid handle
+    expect(
+      AdminRoleMutationSchema.safeParse({
+        handle: 'a',
+        role: 'admin',
+      }).success,
+    ).toBe(false);
+
+    // Unknown extra field rejected (.strict())
+    expect(
+      AdminRoleMutationSchema.safeParse({
+        collectorId: '00000000-0000-4000-8000-000000000001',
+        role: 'admin',
+        source: 'cli',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('maps admin role transition error codes to semantic HTTP statuses', () => {
+    expect(getAdminRoleErrorHttpStatus('collector_not_found')).toBe(404);
+    expect(getAdminRoleErrorHttpStatus('collector_unlinked')).toBe(409);
+    expect(getAdminRoleErrorHttpStatus('self_demotion_forbidden')).toBe(409);
+    expect(getAdminRoleErrorHttpStatus('last_admin_forbidden')).toBe(409);
   });
 });

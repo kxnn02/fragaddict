@@ -13,12 +13,15 @@ import {
   MagnifyingGlass,
   PencilSimple,
   ShieldCheck,
+  UsersThree,
   X,
 } from '@phosphor-icons/react';
+import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import {
   MODERATION_ACTION_LABELS,
+  type AdminCollectorSummary,
   type AdminFlaggedReportItem,
   type AdminPendingSubmissionItem,
   type AdminQueueSnapshot,
@@ -35,13 +38,15 @@ import { normalizeSearchQuery } from '@/domain/catalog-search';
 import type { PublishedHouseOption } from '@/domain/submissions';
 
 export type AdminQueueClientProps = {
+  adminCollectorId: string;
   adminHandle: string;
   initialQueue: AdminQueueSnapshot;
+  initialAdmins: AdminCollectorSummary[];
   publishedHouses: PublishedHouseOption[];
   defaultCanonicalOptions: CatalogAutocompleteItem[];
 };
 
-type AdminTab = 'submissions' | 'reports' | 'audit';
+type AdminTab = 'submissions' | 'reports' | 'roles' | 'audit';
 
 const REPORT_TYPE_LABELS: Record<AdminReportType, string> = {
   review: 'Review',
@@ -63,8 +68,10 @@ function formatShortTimestamp(iso: string): string {
 }
 
 export function AdminQueueClient({
+  adminCollectorId,
   adminHandle,
   initialQueue,
+  initialAdmins,
   publishedHouses,
   defaultCanonicalOptions,
 }: AdminQueueClientProps) {
@@ -84,6 +91,13 @@ export function AdminQueueClient({
   if (initialQueue !== prevInitialQueue) {
     setPrevInitialQueue(initialQueue);
     setQueue(initialQueue);
+  }
+  const [admins, setAdmins] = useState<AdminCollectorSummary[]>(initialAdmins);
+  const [prevInitialAdmins, setPrevInitialAdmins] =
+    useState<AdminCollectorSummary[]>(initialAdmins);
+  if (initialAdmins !== prevInitialAdmins) {
+    setPrevInitialAdmins(initialAdmins);
+    setAdmins(initialAdmins);
   }
   const [activeTab, setActiveTab] = useState<AdminTab>('submissions');
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -500,6 +514,20 @@ export function AdminQueueClient({
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === 'roles'}
+          className={`admin-tab-pill ${activeTab === 'roles' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('roles')}
+        >
+          <UsersThree size={14} weight="light" aria-hidden="true" />
+          <span>Admin Roles</span>
+          <span className="admin-tab-count" data-testid="admin-count-roles">
+            {admins.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === 'audit'}
           className={`admin-tab-pill ${activeTab === 'audit' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('audit')}
@@ -768,6 +796,16 @@ export function AdminQueueClient({
         </div>
       ) : null}
 
+      {activeTab === 'roles' ? (
+        <AdminRolesPanel
+          currentAdminCollectorId={adminCollectorId}
+          admins={admins}
+          onAdminsChange={setAdmins}
+          onRefreshAudit={refreshQueue}
+          onToast={showToast}
+        />
+      ) : null}
+
       {activeTab === 'audit' ? (
         <div className="admin-panel" role="tabpanel" aria-label="Audit Log">
           {queue.recentAuditLogs.length === 0 ? (
@@ -786,6 +824,11 @@ export function AdminQueueClient({
                   className="admin-audit-row"
                   data-testid="admin-audit-row"
                   data-audit-action={entry.action}
+                  data-audit-source={
+                    typeof entry.metadata.source === 'string'
+                      ? entry.metadata.source
+                      : undefined
+                  }
                 >
                   <div className="admin-audit-main">
                     <span className="admin-audit-action">
@@ -796,9 +839,20 @@ export function AdminQueueClient({
                       {entry.targetType} · {formatShortTimestamp(entry.createdAt)}
                     </span>
                   </div>
-                  {typeof entry.metadata.fragranceName === 'string' ||
-                  typeof entry.metadata.targetName === 'string' ||
-                  typeof entry.metadata.reason === 'string' ? (
+                  {typeof entry.metadata.targetHandle === 'string' ? (
+                    <p className="admin-audit-detail">
+                      @{entry.metadata.targetHandle}
+                      {typeof entry.metadata.source === 'string'
+                        ? ` · ${entry.metadata.source === 'admin_ui' ? 'Admin UI' : entry.metadata.source}`
+                        : ''}
+                      {typeof entry.metadata.reason === 'string' &&
+                      entry.metadata.reason.trim()
+                        ? ` · Reason: ${entry.metadata.reason}`
+                        : ''}
+                    </p>
+                  ) : typeof entry.metadata.fragranceName === 'string' ||
+                    typeof entry.metadata.targetName === 'string' ||
+                    typeof entry.metadata.reason === 'string' ? (
                     <p className="admin-audit-detail">
                       {typeof entry.metadata.sourceName === 'string' &&
                       typeof entry.metadata.targetName === 'string'
