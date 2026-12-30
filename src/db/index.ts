@@ -1,3 +1,4 @@
+import { attachDatabasePool } from '@vercel/functions';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema';
@@ -24,6 +25,7 @@ export function createDb(connectionString?: string): DbHandle {
     connectionString: url,
     ssl: isLocal ? undefined : { rejectUnauthorized: true },
     max: 10,
+    idleTimeoutMillis: 5_000,
   });
 
   const db = drizzle(pool, { schema });
@@ -32,7 +34,9 @@ export function createDb(connectionString?: string): DbHandle {
 
 export function getDb(): AppDatabase {
   if (!globalForDb.__fragaddictDbHandle) {
-    globalForDb.__fragaddictDbHandle = createDb();
+    const handle = createDb();
+    attachDatabasePool(handle.pool);
+    globalForDb.__fragaddictDbHandle = handle;
   }
   return globalForDb.__fragaddictDbHandle.db;
 }
