@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus } from '@phosphor-icons/react';
+import { Select } from '@base-ui/react/select';
+import { CaretDown, Check, Plus } from '@phosphor-icons/react';
 import { LazyPostRecRequestSheet } from '@/components/recs/LazyPostRecRequestSheet';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
 import {
@@ -94,6 +95,124 @@ export function RecsFeedClient({
           <Plus size={15} weight="light" aria-hidden="true" />
           <span>Post Rec Request</span>
         </button>
+      </div>
+
+      <div className="recs-mobile-filters" aria-label="Filter Rec Requests">
+        <Select.Root
+          value={filters.wearContext ?? 'All'}
+          onValueChange={(nextValue) => {
+            if (typeof nextValue !== 'string') return;
+            const nextWear =
+              nextValue === 'All' ? null : (nextValue as WearContext);
+            router.push(
+              buildRecListHref({
+                wearContext: nextWear,
+                priceTier: filters.priceTier,
+              }),
+            );
+          }}
+        >
+          <Select.Trigger
+            className="facet-select-trigger recs-mobile-select-trigger"
+            aria-label="Filter by Wear Context"
+            data-rec-wear-select="true"
+          >
+            <Select.Value>
+              {() => filters.wearContext ?? 'All Contexts'}
+            </Select.Value>
+            <Select.Icon aria-hidden="true">
+              <CaretDown size={12} weight="light" />
+            </Select.Icon>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner
+              className="facet-select-positioner"
+              sideOffset={4}
+              align="start"
+            >
+              <Select.Popup className="facet-select-popup">
+                <Select.List>
+                  <Select.Item value="All" className="facet-select-item">
+                    <Select.ItemText>All Contexts</Select.ItemText>
+                    <Select.ItemIndicator>
+                      <Check size={13} weight="light" />
+                    </Select.ItemIndicator>
+                  </Select.Item>
+                  {WEAR_CONTEXTS.map((ctx: WearContext) => (
+                    <Select.Item
+                      key={ctx}
+                      value={ctx}
+                      className="facet-select-item"
+                    >
+                      <Select.ItemText>{ctx}</Select.ItemText>
+                      <Select.ItemIndicator>
+                        <Check size={13} weight="light" />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.List>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+
+        <Select.Root
+          value={filters.priceTier ?? 'All'}
+          onValueChange={(nextValue) => {
+            if (typeof nextValue !== 'string') return;
+            const nextPrice =
+              nextValue === 'All' ? null : (nextValue as PriceTier);
+            router.push(
+              buildRecListHref({
+                wearContext: filters.wearContext,
+                priceTier: nextPrice,
+              }),
+            );
+          }}
+        >
+          <Select.Trigger
+            className="facet-select-trigger recs-mobile-select-trigger"
+            aria-label="Filter by PHP Price Tier"
+            data-rec-price-select="true"
+          >
+            <Select.Value>
+              {() => filters.priceTier ?? 'All Budgets'}
+            </Select.Value>
+            <Select.Icon aria-hidden="true">
+              <CaretDown size={12} weight="light" />
+            </Select.Icon>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner
+              className="facet-select-positioner"
+              sideOffset={4}
+              align="start"
+            >
+              <Select.Popup className="facet-select-popup">
+                <Select.List>
+                  <Select.Item value="All" className="facet-select-item">
+                    <Select.ItemText>All Budgets</Select.ItemText>
+                    <Select.ItemIndicator>
+                      <Check size={13} weight="light" />
+                    </Select.ItemIndicator>
+                  </Select.Item>
+                  {PRICE_TIERS.map((tier: PriceTier) => (
+                    <Select.Item
+                      key={tier}
+                      value={tier}
+                      className="facet-select-item tabular"
+                    >
+                      <Select.ItemText>{tier}</Select.ItemText>
+                      <Select.ItemIndicator>
+                        <Check size={13} weight="light" />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.List>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
       </div>
 
       <div className="recs-filter-stack">

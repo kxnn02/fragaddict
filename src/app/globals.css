@@ -8365,3 +8365,379 @@ select:focus-visible {
     padding: 24px 26px;
   }
 }
+
+/* ==========================================================================
+   Issue #50 — Mobile Ergonomics (F7, F10, F16, F18)
+   ========================================================================== */
+
+/* F7: 40-44px touch targets on touch / mobile viewports */
+@media (max-width: 767px), (pointer: coarse) {
+  .search-input {
+    height: 44px;
+    padding-right: 44px;
+    font-size: 16px;
+  }
+
+  .search-clear {
+    right: 2px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .filter-chip {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+  }
+
+  .facet-select-trigger,
+  .facet-toggle {
+    min-height: 40px;
+    height: auto;
+    padding: 8px 12px;
+  }
+
+  .clear-filters-btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px;
+  }
+
+  .active-filter-chip {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .rsheet-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .quick-shelf-btn {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .quick-shelf-btn::before {
+    content: '';
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+    pointer-events: none;
+  }
+
+  .quick-shelf-btn > svg {
+    position: relative;
+  }
+
+  .quick-shelf-btn:hover {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .quick-shelf-btn:hover::before {
+    border-color: var(--accent);
+    background: var(--bg);
+  }
+
+  .quick-shelf-btn.is-saved {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .quick-shelf-btn.is-saved::before {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  [data-specimen-kind='typographic'] .quick-shelf-btn {
+    top: 14px;
+    right: 14px;
+  }
+}
+
+/* F10: Copilot optional filters disclosure & mobile above-the-fold layout */
+.copilot-filters-disclosure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.copilot-filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.copilot-filters-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.copilot-filters-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.copilot-filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.copilot-filters-caret {
+  transition: transform 160ms ease;
+}
+
+.copilot-filters-caret.is-open {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 819px) {
+  .copilot-page {
+    padding: 12px 16px 36px;
+    gap: 12px;
+  }
+
+  .copilot-header {
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  .copilot-title {
+    font-size: 24px;
+  }
+
+  .copilot-subtitle {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .copilot-tool-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .copilot-tool-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .copilot-tool-tabs .pill-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  .copilot-composer-card {
+    padding: 12px;
+  }
+
+  .copilot-form {
+    gap: 10px;
+  }
+
+  .copilot-textarea {
+    min-height: 70px;
+  }
+
+  .copilot-starter-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .copilot-starter-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .copilot-starter-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 34px;
+  }
+
+  .copilot-filters-stack:not(.is-open) {
+    display: none;
+  }
+
+  .copilot-submit-row {
+    flex-direction: column-reverse;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .copilot-submit-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 820px) {
+  .copilot-filters-toggle {
+    display: none;
+  }
+
+  .copilot-filters-stack {
+    display: flex;
+  }
+}
+
+/* F16: Compact mobile Shelf header (2-3 rows + inline Bottle Format select) */
+.format-filter-select-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.shelf-format-select-trigger {
+  min-width: 118px;
+  justify-content: space-between;
+}
+
+@media (max-width: 819px) {
+  .shelf-abc-header {
+    padding: 10px 16px 8px;
+    gap: 6px;
+  }
+
+  .shelf-abc-navrow {
+    gap: 6px;
+  }
+
+  .shelf-abc-header .pill-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shelf-abc-header .pill-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shelf-abc-header .pill-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 34px;
+    padding: 5px 11px;
+  }
+
+  .format-filter-group {
+    display: none;
+  }
+
+  .shelf-controls-right {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .mode-switch {
+    flex-shrink: 0;
+  }
+
+  .mode-btn {
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+
+  .wall-canvas {
+    padding: 12px 0 24px;
+  }
+}
+
+@media (min-width: 820px) {
+  .format-filter-select-wrap {
+    display: none;
+  }
+}
+
+/* F18: Compact mobile Rec Requests notice & mobile filter selectors */
+.recs-mobile-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.recs-mobile-select-trigger {
+  width: 100%;
+  justify-content: space-between;
+}
+
+@media (max-width: 767px) {
+  .recs-header {
+    padding: 12px 16px 10px;
+    gap: 8px;
+  }
+
+  .recs-title {
+    font-size: 24px;
+  }
+
+  .recs-subtitle {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .recs-human-boundary {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    padding: 6px 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .recs-human-copy-full {
+    display: none;
+  }
+
+  .recs-controls {
+    padding: 10px 16px 12px;
+    gap: 10px;
+  }
+
+  .recs-filter-stack {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .recs-mobile-filters {
+    display: none;
+  }
+}

@@ -29,7 +29,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
 
   test('loads /recs and /recs/[id] publicly without login, filters by Wear Context & Price Tier, and redirects signed-out mutations', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -55,18 +55,34 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     }
 
     // Filter by Wear Context + positive matching Price Tier (₱₱)
-    await page.locator('[data-rec-wear-filter="Commute / Heat"]').click();
+    const isMobile = testInfo.project.name === 'mobile';
+    if (isMobile) {
+      await page.locator('[data-rec-wear-select="true"]').click();
+      await page.getByRole('option', { name: 'Commute / Heat', exact: true }).click();
+    } else {
+      await page.locator('[data-rec-wear-filter="Commute / Heat"]').click();
+    }
     await expect(page).toHaveURL(/wearContext=Commute/);
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(1);
     await expect(page.locator(`[data-rec-card-id="${SEEDED_REC_ID}"]`)).toBeVisible();
 
-    await page.locator('[data-rec-price-filter="₱₱"]').click();
+    if (isMobile) {
+      await page.locator('[data-rec-price-select="true"]').click();
+      await page.getByRole('option', { name: '₱₱', exact: true }).click();
+    } else {
+      await page.locator('[data-rec-price-filter="₱₱"]').click();
+    }
     await expect(page).toHaveURL(/priceTier=/);
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(1);
     await expect(page.locator(`[data-rec-card-id="${SEEDED_REC_ID}"]`)).toBeVisible();
 
     // Compose with Price Tier filter that yields empty state, then clear
-    await page.locator('[data-rec-price-filter="₱₱₱₱"]').click();
+    if (isMobile) {
+      await page.locator('[data-rec-price-select="true"]').click();
+      await page.getByRole('option', { name: '₱₱₱₱', exact: true }).click();
+    } else {
+      await page.locator('[data-rec-price-filter="₱₱₱₱"]').click();
+    }
     await expect(page.locator('[data-recs-empty="true"]')).toBeVisible();
     await page.getByRole('link', { name: 'Clear all filters' }).click();
     await expect(page).toHaveURL(/\/recs$/);
