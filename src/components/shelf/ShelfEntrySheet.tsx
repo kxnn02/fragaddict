@@ -3,7 +3,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Toast } from '@base-ui/react/toast';
 import { LockSimple, Star } from '@phosphor-icons/react';
+import { HelpPopover } from '@/components/ui/HelpPopover';
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet';
+import { DOMAIN_HELP_COPY } from '@/domain/catalog';
 import {
   BOTTLE_FORMATS,
   PRIVATE_NOTE_MAX_LENGTH,
@@ -340,7 +342,15 @@ export function ShelfEntrySheet({
         </div>
 
         <div className="rsheet-group">
-          <span className="rsheet-label">2. Bottle Format</span>
+          <div className="rsheet-label-inline">
+            <span className="rsheet-label">2. Bottle Format</span>
+            <HelpPopover
+              topic="bottle-format"
+              label="Explain Bottle Format"
+              title={DOMAIN_HELP_COPY.bottleFormat.title}
+              body={DOMAIN_HELP_COPY.bottleFormat.body}
+            />
+          </div>
           <div className="rsheet-seg-row" role="group" aria-label="Bottle Format">
             {BOTTLE_FORMATS.map((option) => (
               <button

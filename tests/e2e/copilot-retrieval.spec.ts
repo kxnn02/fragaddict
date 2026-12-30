@@ -65,6 +65,9 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     await expect(page.locator('[data-copilot-submit="true"]')).toContainText(
       'Sign in to Find Matches',
     );
+    await expect(page.locator('[data-price-tier-legend="true"]')).toContainText(
+      '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
+    );
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

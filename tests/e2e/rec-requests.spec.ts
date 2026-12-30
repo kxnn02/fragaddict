@@ -42,6 +42,9 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     await expect(page.locator('[data-human-only-notice="true"]')).toContainText(
       '100% Human Replies',
     );
+    await expect(page.locator('[data-price-tier-legend="true"]')).toContainText(
+      '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
+    );
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(3);
 
     // Zero horizontal overflow & non-ecommerce boundary

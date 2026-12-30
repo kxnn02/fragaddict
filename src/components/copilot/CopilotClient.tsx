@@ -20,6 +20,7 @@ import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntryShee
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import {
   PRICE_TIERS,
+  PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   type LongevityBand,
   type PriceTier,
@@ -645,7 +646,12 @@ export function CopilotClient({
                     role="group"
                     aria-label="Optional Price Tier"
                   >
-                    <span className="copilot-filter-label">Price Tier</span>
+                    <div className="filter-label-row">
+                      <span className="copilot-filter-label">Price Tier</span>
+                      <span className="price-tier-legend tabular" data-price-tier-legend="true">
+                        {PRICE_TIER_LEGEND_TEXT}
+                      </span>
+                    </div>
                     <div className="chip-scroll copilot-chip-row">
                       <button
                         type="button"

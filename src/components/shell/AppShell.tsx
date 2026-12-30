@@ -15,6 +15,9 @@ export async function AppShell({ children }: AppShellProps) {
   return (
     <AppToastProvider>
       <div className="app-frame">
+        <a href="#app-main" className="skip-link">
+          Skip to main content
+        </a>
         <header className="site-header">
           <div className="header-inner">
             <Link href="/" className="brand-link" aria-label={`${BRAND.name} Discover home`}>
