@@ -11,9 +11,12 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "db:seed:full": "tsx src/db/seed.ts --full",
+    "admin:grant": "tsx scripts/admin-role.ts grant",
+    "admin:revoke": "tsx scripts/admin-role.ts revoke",
     "catalog:build": "tsx scripts/catalog/build-catalog.ts",
     "catalog:audit": "tsx scripts/catalog/audit-catalog.ts",
     "test:unit": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "verify": "node .agents/skills/verify-fragaddict/scripts/verify.mjs",
     "prepare": "husky"
