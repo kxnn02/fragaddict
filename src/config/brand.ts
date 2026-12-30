@@ -1,10 +1,10 @@
 /**
- * Centralized brand configuration (working codename: FragAddict).
+ * Centralized brand configuration (working name: Halimuyak).
  * Issue #29 swaps the final production PWA name, domain, and copy voice here.
  */
 export const BRAND = {
-  name: 'FragAddict',
-  shortName: 'FragAddict',
+  name: 'Halimuyak',
+  shortName: 'Halimuyak',
   regionLabel: 'PH',
   tagline: 'Philippines-first fragrance catalog & Collector Shelf',
   description:

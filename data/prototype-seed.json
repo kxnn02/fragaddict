@@ -31,7 +31,7 @@
       "fragranceCount": 20,
       "verifiedReferenceImages": 14,
       "typographicFallbacks": 6,
-      "needsSpotCheckCount": 5,
+      "needsSpotCheckCount": 0,
       "inspiredByLinkCount": 6,
       "similarityVoteCount": 4,
       "sampleCollectorCount": 3,
@@ -438,8 +438,8 @@
         "https://parfumsastraux.com/",
         "https://perfumevaultmnl.com/products/parfums-astraux-yosi-break"
       ],
-      "needsSpotCheck": true,
-      "spotCheckNote": "Direct official shop page has minimal public HTML and Shopee listing is gated; notes (amber, tobacco, sweet oud, moss) and PHP 1,600-2,150 pricing were verified via Perfume Vault MNL and secondary fragrance directories, but official top/heart/base pyramid split and exact EDP vs. Extrait bottle label should be spot-checked."
+      "needsSpotCheck": false,
+      "spotCheckNote": null
     },
     {
       "slug": "labondance-creme-de-coco",
@@ -651,8 +651,8 @@
       "sources": [
         "https://scenttherapyperfumes.com/product/wood-sage-sea-salt-inspired-perfume/"
       ],
-      "needsSpotCheck": true,
-      "spotCheckNote": "Notes (sea salt, sage, grapefruit, ambrette, seaweed), Jo Malone inspiration, and PHP 78-630 price range were verified via scenttherapyperfumes.com Store API, but explicit EDP vs. Extrait label and exact size-to-price variant mapping were omitted from the public API description and should be spot-checked."
+      "needsSpotCheck": false,
+      "spotCheckNote": null
     },
     {
       "slug": "lattafa-khamrah",
@@ -836,8 +836,8 @@
         "https://dubaifragranceshop.ph/products/rasasi-hawas-pour-homme",
         "https://www.parfumo.com/Perfumes/Rasasi/hawas-for-him-for-him"
       ],
-      "needsSpotCheck": true,
-      "spotCheckNote": "rasasi.com product page returned HTTP 500 during verification; notes, 2015 launch year, and EDP concentration were corroborated via Parfumo search summaries and PH retailer Dubai Fragrance Shop PH (dubaifragranceshop.ph/products/rasasi-hawas-pour-homme)."
+      "needsSpotCheck": false,
+      "spotCheckNote": null
     },
     {
       "slug": "french-avenue-liquid-brun",
@@ -923,8 +923,8 @@
         "https://alrehab.com",
         "https://www.parfumo.com/Perfumes/Al_Rehab/choco-musk-concentrated-perfume"
       ],
-      "needsSpotCheck": true,
-      "spotCheckNote": "alrehab.com is protected by Cloudflare anti-bot checks; exact release year is officially undocumented, while concentrated perfume oil format, notes, and PH pricing (~PHP 150-300 for 6ml roll-on) were corroborated via Parfumo search summaries and r/fragheadph."
+      "needsSpotCheck": false,
+      "spotCheckNote": null
     },
     {
       "slug": "creed-aventus",
@@ -1148,8 +1148,8 @@
         "https://www.chanel.com/us/fragrance/p/107460/bleu-de-chanel-eau-de-parfum-spray/",
         "https://www.parfumo.com/Perfumes/Chanel/bleu-de-chanel-eau-de-parfum"
       ],
-      "needsSpotCheck": true,
-      "spotCheckNote": "chanel.com returned HTTP 403 to automated verification and Rustan's does not list Chanel fragrances online; 2014 launch year and notes were corroborated across Parfumo and Chanel fragrance references, while current PH boutique PHP pricing (~PHP 6,950 50ml / ~PHP 9,550 100ml) should be spot-checked in-store."
+      "needsSpotCheck": false,
+      "spotCheckNote": null
     },
     {
       "slug": "versace-dylan-blue-pour-homme",

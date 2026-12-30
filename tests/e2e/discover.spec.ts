@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { BRAND } from '@/config/brand';
 
 const CONCENTRATIONS = ['Extrait', 'EDP', 'EDT', 'Cologne', 'Perfume Oil', 'Body Mist'];
 const PRICE_TIERS = ['₱', '₱₱', '₱₱₱', '₱₱₱₱'];
@@ -146,7 +147,7 @@ test.describe('Discover (/)', () => {
       icons: Array<{ src: string }>;
     };
 
-    expect(manifest.name).toBe('FragAddict');
+    expect(manifest.name).toBe(BRAND.name);
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toBe('/');
     expect(manifest.icons.length).toBeGreaterThanOrEqual(2);

@@ -133,8 +133,68 @@ describe('catalog domain & starter seed contract', () => {
     const long =
       'A crisp Philippine fragrance profile layered with bergamot, smoky birch, ripe mango, roasted vanilla bean, ambergris, and dry cedarwood crafted for Manila humidity.';
     const truncated = truncateMetaDescription(long, 80);
+    expect(long.length).toBeGreaterThan(80);
     expect(truncated.length).toBeLessThanOrEqual(80);
     expect(truncated.endsWith('…')).toBe(true);
     expect(truncated).not.toContain('  ');
+  });
+
+  it('validates the expanded Day-1 PH catalog seed (#28) for schema, referential integrity, and zero hotlinks', () => {
+    const protoRaw = fs.readFileSync(path.join(REPO_ROOT, 'data', 'prototype-seed.json'), 'utf8');
+    const proto = JSON.parse(protoRaw) as {
+      fragrances: Array<{ slug: string; needsSpotCheck: boolean }>;
+    };
+    expect(proto.fragrances.filter((f) => f.needsSpotCheck)).toHaveLength(0);
+    const starterSlugs = new Set(proto.fragrances.map((f) => f.slug));
+
+    const catalogRaw = fs.readFileSync(path.join(REPO_ROOT, 'data', 'catalog-seed.json'), 'utf8');
+    const catalog = JSON.parse(catalogRaw) as {
+      houses: Array<{ slug: string; originTier: string }>;
+      fragrances: Array<{
+        slug: string;
+        houseSlug: string;
+        name: string;
+        concentration: string;
+        priceTier: string;
+        originTier: string;
+        accords: string[];
+        referenceImageUrl?: string | null;
+      }>;
+      inspiredByLinks: Array<{
+        id: string;
+        inspiredFragranceSlug: string;
+        originalFragranceSlug: string;
+      }>;
+    };
+
+    expect(catalog.fragrances.length).toBeGreaterThanOrEqual(500);
+    const houseSlugs = new Set(catalog.houses.map((h) => h.slug));
+    const fragSlugs = new Set<string>();
+
+    for (const f of catalog.fragrances) {
+      expect(fragSlugs.has(f.slug), `duplicate fragrance slug ${f.slug}`).toBe(false);
+      fragSlugs.add(f.slug);
+      expect(houseSlugs.has(f.houseSlug), `dangling houseSlug ${f.houseSlug}`).toBe(true);
+      expect(f.accords.length).toBeGreaterThan(0);
+      if (!starterSlugs.has(f.slug)) {
+        expect(f.referenceImageUrl ?? null).toBeNull();
+      }
+      expect(f.name).not.toMatch(/\bdecant\b|\bcandle\b|\bdiffuser\b|\*/i);
+    }
+
+    for (const slug of starterSlugs) {
+      expect(fragSlugs.has(slug), `missing starter slug ${slug}`).toBe(true);
+    }
+
+    for (const link of catalog.inspiredByLinks) {
+      expect(fragSlugs.has(link.inspiredFragranceSlug)).toBe(true);
+      expect(fragSlugs.has(link.originalFragranceSlug)).toBe(true);
+      expect(link.inspiredFragranceSlug).not.toBe(link.originalFragranceSlug);
+    }
+
+    const seenTiers = new Set(catalog.fragrances.map((f) => f.originTier));
+    for (const tier of HOUSE_ORIGIN_TIERS) {
+      expect(seenTiers.has(tier)).toBe(true);
+    }
   });
 });

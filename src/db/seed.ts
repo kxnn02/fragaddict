@@ -256,9 +256,20 @@ const STARTER_REC_REQUESTS: readonly StarterRecRequestSeed[] = [
   },
 ];
 
-export async function seedCatalog(targetDb: AppDatabase): Promise<SeedCounts> {
+export type SeedCatalogOptions = {
+  /** Relative or absolute path to seed JSON file. Defaults to data/prototype-seed.json. */
+  seedFile?: string;
+};
+
+export async function seedCatalog(
+  targetDb: AppDatabase,
+  options?: SeedCatalogOptions,
+): Promise<SeedCounts> {
   const repoRoot = process.cwd();
-  const seedPath = path.join(repoRoot, 'data', 'prototype-seed.json');
+  const configuredSeed = options?.seedFile || process.env.CATALOG_SEED_FILE;
+  const seedPath = configuredSeed
+    ? path.resolve(repoRoot, configuredSeed)
+    : path.join(repoRoot, 'data', 'prototype-seed.json');
   const rawSeed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
   const seed = PrototypeSeedSchema.parse(rawSeed);
 
@@ -622,9 +633,13 @@ async function main() {
     dotenv.config({ path: '.env.local' });
   }
 
+  const useFullCatalog = process.argv.includes('--full');
   const handle = createDb(process.env.DATABASE_URL);
   try {
-    const counts = await seedCatalog(handle.db);
+    const counts = await seedCatalog(
+      handle.db,
+      useFullCatalog ? { seedFile: path.join('data', 'catalog-seed.json') } : undefined,
+    );
     console.log(
       `Seeded catalog: ${counts.houses} houses, ${counts.fragrances} fragrances, ${counts.inspiredByLinks} inspired-by links, ${counts.similarityVotes} similarity pairs, ${counts.collectors} collectors, ${counts.shelfEntries} shelf entries, ${counts.recRequests} rec requests, ${counts.recReplies} rec replies`,
     );
