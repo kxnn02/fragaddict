@@ -205,9 +205,6 @@ export function CopilotClient({
     try {
       const storedRaw = window.sessionStorage.getItem(COPILOT_DRAFT_STORAGE_KEY);
       storedDraft = parseCopilotDraftFromStorage(storedRaw);
-      if (storedDraft && viewerAuth.kind === 'collector') {
-        window.sessionStorage.removeItem(COPILOT_DRAFT_STORAGE_KEY);
-      }
     } catch {
       // Ignore storage access errors (e.g. restricted private browsing)
       return;
@@ -220,6 +217,13 @@ export function CopilotClient({
     const draftToApply = storedDraft;
     queueMicrotask(() => {
       if (cancelled) return;
+      if (viewerAuth.kind === 'collector') {
+        try {
+          window.sessionStorage.removeItem(COPILOT_DRAFT_STORAGE_KEY);
+        } catch {
+          // Ignore storage access errors
+        }
+      }
       if (!initialDraft) {
         setMode(draftToApply.mode);
         setPrompt(draftToApply.prompt);

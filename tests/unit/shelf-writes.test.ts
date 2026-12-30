@@ -202,7 +202,7 @@ describe('Shelf Entry write validation & helpers (#21)', () => {
         notes: { top: ['Cinnamon'], heart: ['Dates'], base: ['Vanilla'] },
         description: 'Warm gourmand spice.',
         imageUrl: '/bottles/lattafa-khamrah.png',
-        imageFraming: 'cutout',
+        imageFraming: 'png',
         imageWidePad: false,
         imageSoftBg: false,
         inferredWearContexts: ['Night Out / Date', 'Rainy / Cool'],

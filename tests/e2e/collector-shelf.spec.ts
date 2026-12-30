@@ -169,10 +169,8 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     for (const item of nightBottleBgs) {
       expect(item.bg).toBe('rgba(0, 0, 0, 0)');
     }
-    const artifactsDir = path.resolve(process.cwd(), '.verification-artifacts', 'latest');
-    fs.mkdirSync(artifactsDir, { recursive: true });
     await wall.screenshot({
-      path: path.join(artifactsDir, `collector-shelf-night-${testInfo.project.name}.png`),
+      path: testInfo.outputPath(`collector-shelf-night-${testInfo.project.name}.png`),
     });
 
     // Reset climate to All

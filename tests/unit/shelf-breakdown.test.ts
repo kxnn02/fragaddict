@@ -390,7 +390,7 @@ describe('Shelf Open Graph card helpers', () => {
         bottleFormat: 'Full Bottle',
         isSignatureTray: true,
         imageUrl: '/bottles/armaf-club-de-nuit-intense-man-edt.png',
-        imageFraming: 'cutout',
+        imageFraming: 'png',
       }),
       makeEntry({
         ...baseMeta,
@@ -452,7 +452,7 @@ describe('Shelf Open Graph card helpers', () => {
         bottleFormat: 'Full Bottle',
         isSignatureTray: true,
         imageUrl: '/bottles/lattafa-khamrah.png',
-        imageFraming: 'cutout',
+        imageFraming: 'png',
       }),
       makeEntry({
         ...baseMeta,
@@ -463,7 +463,7 @@ describe('Shelf Open Graph card helpers', () => {
         bottleFormat: 'Full Bottle',
         isSignatureTray: true,
         imageUrl: '/bottles/french-avenue-liquid-brun.png',
-        imageFraming: 'cutout',
+        imageFraming: 'png',
       }),
       makeEntry({
         ...baseMeta,
@@ -474,7 +474,7 @@ describe('Shelf Open Graph card helpers', () => {
         bottleFormat: 'Full Bottle',
         isSignatureTray: true,
         imageUrl: '/bottles/afnan-supremacy-not-only-intense.png',
-        imageFraming: 'cutout',
+        imageFraming: 'png',
       }),
       makeEntry({
         ...baseMeta,

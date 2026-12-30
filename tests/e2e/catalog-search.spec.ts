@@ -220,7 +220,16 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
         throw new Error('Expected seeded wren-atelier house in TEST_DATABASE_URL.');
       }
 
-      const tempRows = Array.from({ length: 26 }, (_, idx) => {
+      const baselinePublishedRows = await handle.db
+        .select({ id: fragrances.id })
+        .from(fragrances)
+        .where(eq(fragrances.status, 'published'));
+      const baselineCount = baselinePublishedRows.length;
+      const insertedCount = 26;
+      const expectedTotal = baselineCount + insertedCount;
+      const expectedPage2Count = expectedTotal - 24;
+
+      const tempRows = Array.from({ length: insertedCount }, (_, idx) => {
         const num = String(idx + 1).padStart(2, '0');
         const slug = `zz-pagination-fixture-${num}`;
         tempSlugs.push(slug);
@@ -246,9 +255,11 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
       // Discover (/) caps at 24 curated cards and places catalog link directly above Shelf CTA
       await page.goto('/', { waitUntil: 'load' });
       await expect(page.locator('[data-specimen-slug]')).toHaveCount(24);
-      await expect(
-        page.getByRole('link', { name: /Explore all 46 Fragrances in Catalog/i }),
-      ).toBeVisible();
+      const exploreAllPattern = new RegExp(
+        `Explore all ${expectedTotal} Fragrances in Catalog`,
+        'i',
+      );
+      await expect(page.getByRole('link', { name: exploreAllPattern })).toBeVisible();
       await expect(
         page.getByRole('heading', { name: 'Build a shareable Philippine Shelf' }),
       ).toBeVisible();
@@ -258,21 +269,23 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
       );
       expect(discoverOverflow).toBe(false);
 
-      // /catalog paginates unfiltered 46 Fragrances into 24 + 22 across 2 pages
-      await page.getByRole('link', { name: /Explore all 46 Fragrances in Catalog/i }).click();
+      // /catalog paginates unfiltered Fragrances into 24 + remaining across 2 pages
+      await page.getByRole('link', { name: exploreAllPattern }).click();
       await expect(page).toHaveURL('/catalog');
       await expect(page.locator('[data-specimen-slug]')).toHaveCount(24);
 
       const paginationNav = page.getByRole('navigation', { name: 'Catalog pagination' });
       await expect(paginationNav).toBeVisible();
       await expect(paginationNav).toContainText('Page 1 of 2');
-      await expect(paginationNav).toContainText('Showing 1–24 of 46');
+      await expect(paginationNav).toContainText(`Showing 1–24 of ${expectedTotal}`);
 
       await paginationNav.getByRole('link', { name: 'Next' }).click();
       await expect(page).toHaveURL('/catalog?page=2');
-      await expect(page.locator('[data-specimen-slug]')).toHaveCount(22);
+      await expect(page.locator('[data-specimen-slug]')).toHaveCount(expectedPage2Count);
       await expect(paginationNav).toContainText('Page 2 of 2');
-      await expect(paginationNav).toContainText('Showing 25–46 of 46');
+      await expect(paginationNav).toContainText(
+        `Showing 25–${expectedTotal} of ${expectedTotal}`,
+      );
 
       // Filtered pagination preserves q + origin + price + concentration across pages
       await page.goto(

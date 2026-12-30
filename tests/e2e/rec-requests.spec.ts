@@ -42,7 +42,14 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     await expect(page.locator('[data-human-only-notice="true"]')).toContainText(
       '100% Human Replies',
     );
-    await expect(page.locator('[data-price-tier-legend="true"]')).toContainText(
+    const isMobile = testInfo.project.name === 'mobile';
+    const priceTierLegend = page.locator(
+      isMobile
+        ? '[data-price-tier-legend="true"][data-price-tier-legend-viewport="mobile"]'
+        : '[data-price-tier-legend="true"][data-price-tier-legend-viewport="desktop"]',
+    );
+    await expect(priceTierLegend).toBeVisible();
+    await expect(priceTierLegend).toContainText(
       '₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+',
     );
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(3);
@@ -58,7 +65,6 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     }
 
     // Filter by Wear Context + positive matching Price Tier (₱₱)
-    const isMobile = testInfo.project.name === 'mobile';
     if (isMobile) {
       await page.locator('[data-rec-wear-select="true"]').click();
       await page.getByRole('option', { name: 'Commute / Heat', exact: true }).click();
@@ -71,7 +77,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
 
     if (isMobile) {
       await page.locator('[data-rec-price-select="true"]').click();
-      await page.getByRole('option', { name: '₱₱', exact: true }).click();
+      await page.getByRole('option', { name: '₱₱ (₱1k–₱3k)', exact: true }).click();
     } else {
       await page.locator('[data-rec-price-filter="₱₱"]').click();
     }
@@ -82,7 +88,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     // Compose with Price Tier filter that yields empty state, then clear
     if (isMobile) {
       await page.locator('[data-rec-price-select="true"]').click();
-      await page.getByRole('option', { name: '₱₱₱₱', exact: true }).click();
+      await page.getByRole('option', { name: '₱₱₱₱ (₱8k+)', exact: true }).click();
     } else {
       await page.locator('[data-rec-price-filter="₱₱₱₱"]').click();
     }

@@ -37,6 +37,7 @@ export type CopilotFinderMode = (typeof COPILOT_FINDER_MODES)[number];
 export const COPILOT_DRAFT_STORAGE_KEY = 'halimuyak:copilot-vibe-draft:v1';
 export const COPILOT_DRAFT_PROMPT_MAX_LENGTH = 500;
 export const COPILOT_DRAFT_URL_PROMPT_MAX_LENGTH = 220;
+export const COPILOT_DRAFT_URL_PATH_MAX_LENGTH = 480;
 
 export type CopilotVibeDraft = {
   mode: CopilotFinderMode;
@@ -95,7 +96,8 @@ export function sanitizeCopilotVibeDraft(raw: unknown): CopilotVibeDraft | null 
 
 /**
  * Serializes a Vibe / Dupe Finder draft into a `/copilot` return path safe for
- * `/login?next=...` and `/onboarding?next=...` (staying safely under Onboarding's 500-char `next` cap).
+ * `/login?next=...` and `/onboarding?next=...` (enforcing a hard <= 480-char
+ * final URL path cap, safely under Onboarding's 500-char `next` limit).
  */
 export function serializeCopilotDraftToPath(draft: Partial<CopilotVibeDraft>): string {
   const sanitized = sanitizeCopilotVibeDraft(draft);
@@ -103,23 +105,55 @@ export function serializeCopilotDraftToPath(draft: Partial<CopilotVibeDraft>): s
     return '/copilot';
   }
 
-  const params = new URLSearchParams();
-  if (sanitized.mode !== 'vibe') {
-    params.set('mode', sanitized.mode);
-  }
+  const buildPath = (promptValue: string): string => {
+    const params = new URLSearchParams();
+    if (sanitized.mode !== 'vibe') {
+      params.set('mode', sanitized.mode);
+    }
+    if (promptValue) {
+      params.set('prompt', promptValue);
+    }
+    if (sanitized.wearContext) {
+      params.set('wearContext', sanitized.wearContext);
+    }
+    if (sanitized.priceTier) {
+      params.set('priceTier', sanitized.priceTier);
+    }
+    const qs = params.toString();
+    return qs ? `/copilot?${qs}` : '/copilot';
+  };
+
   const trimmedPrompt = sanitized.prompt.trim();
-  if (trimmedPrompt) {
-    params.set('prompt', trimmedPrompt.slice(0, COPILOT_DRAFT_URL_PROMPT_MAX_LENGTH));
-  }
-  if (sanitized.wearContext) {
-    params.set('wearContext', sanitized.wearContext);
-  }
-  if (sanitized.priceTier) {
-    params.set('priceTier', sanitized.priceTier);
+  if (!trimmedPrompt) {
+    return buildPath('');
   }
 
-  const qs = params.toString();
-  return qs ? `/copilot?${qs}` : '/copilot';
+  // Split by Unicode code points so trimming never splits UTF-16 surrogate pairs.
+  const codePoints = Array.from(trimmedPrompt).slice(0, COPILOT_DRAFT_URL_PROMPT_MAX_LENGTH);
+  const initialCandidate = codePoints.join('').trimEnd();
+  const initialPath = buildPath(initialCandidate);
+  if (initialPath.length <= COPILOT_DRAFT_URL_PATH_MAX_LENGTH) {
+    return initialPath;
+  }
+
+  // Binary search for the longest code-point prefix whose encoded URL stays <= 480 chars.
+  let low = 0;
+  let high = codePoints.length;
+  let bestPath = buildPath('');
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const candidatePrompt = codePoints.slice(0, mid).join('').trimEnd();
+    const candidatePath = buildPath(candidatePrompt);
+    if (candidatePath.length <= COPILOT_DRAFT_URL_PATH_MAX_LENGTH) {
+      bestPath = candidatePath;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return bestPath;
 }
 
 function firstQueryParam(value: string | string[] | undefined): string | undefined {

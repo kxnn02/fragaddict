@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   COPILOT_DAILY_QUOTA_LIMIT,
+  COPILOT_DRAFT_URL_PATH_MAX_LENGTH,
   COPILOT_EMBEDDING_DIMENSIONS,
   COPILOT_TEST_HALLUCINATE_SENTINEL,
   buildCanonicalOwnedShelfKey,
@@ -54,7 +55,7 @@ const SAMPLE_CANDIDATE_1: CopilotRetrievedCandidate = {
       base: ['Musk', 'Ambergris'],
     },
     imageUrl: '/bottles/armaf-club-de-nuit-intense-man-edt.png',
-    imageFraming: 'cutout',
+    imageFraming: 'png',
     imageWidePad: false,
     imageSoftBg: false,
     needsSpotCheck: false,
@@ -557,7 +558,7 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
       priceTier: null,
     });
 
-    // Long 500-char prompt is preserved in storage and safely bounded in URL path (< 500 chars for onboarding `next`)
+    // Long 500-char prompt is preserved in storage and safely bounded in URL path (<= 480 chars for onboarding `next`)
     const longPrompt = 'a'.repeat(480);
     const longPath = serializeCopilotDraftToPath({
       mode: 'dupe',
@@ -565,7 +566,36 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
       wearContext: 'Night Out / Date',
       priceTier: '₱₱₱₱',
     });
-    expect(longPath.length).toBeLessThan(480);
+    expect(longPath.length).toBeLessThanOrEqual(COPILOT_DRAFT_URL_PATH_MAX_LENGTH);
+
+    // ₱-heavy, punctuation-heavy, and emoji/UTF-8 prompts stay strictly <= 480 chars and round-trip cleanly without broken surrogates
+    const trickyPrompts = [
+      '₱'.repeat(200),
+      '!@#$%^&*()[]{}|;:,./<>?~'.repeat(20),
+      '🍋🌲🔥✨🇵🇭'.repeat(40),
+      `Budget under ₱₱₱₱?! Need 🍋🔥 scent for humid BGC commute! ${'₱✨!'.repeat(80)}`,
+    ];
+    for (const trickyPrompt of trickyPrompts) {
+      const serialized = serializeCopilotDraftToPath({
+        mode: 'dupe',
+        prompt: trickyPrompt,
+        wearContext: 'Night Out / Date',
+        priceTier: '₱₱₱₱',
+      });
+      expect(serialized.length).toBeLessThanOrEqual(COPILOT_DRAFT_URL_PATH_MAX_LENGTH);
+      expect(serialized.startsWith('/copilot?')).toBe(true);
+
+      const roundTripped = parseCopilotDraftFromSearchParams(
+        new URLSearchParams(serialized.split('?')[1]),
+      );
+      expect(roundTripped).not.toBeNull();
+      expect(roundTripped?.mode).toBe('dupe');
+      expect(roundTripped?.wearContext).toBe('Night Out / Date');
+      expect(roundTripped?.priceTier).toBe('₱₱₱₱');
+      // Verify no unpaired UTF-16 surrogates were produced during trimming
+      expect(roundTripped!.prompt).toBe(roundTripped!.prompt.toWellFormed());
+      expect(trickyPrompt.startsWith(roundTripped!.prompt)).toBe(true);
+    }
 
     const storedJson = serializeCopilotDraftForStorage({
       mode: 'dupe',

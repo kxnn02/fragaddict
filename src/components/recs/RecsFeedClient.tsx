@@ -9,6 +9,7 @@ import { LazyPostRecRequestSheet } from '@/components/recs/LazyPostRecRequestShe
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
 import {
   PRICE_TIERS,
+  PRICE_TIER_COMPACT_BANDS,
   PRICE_TIER_LEGEND_TEXT,
   WEAR_CONTEXTS,
   type PriceTier,
@@ -177,7 +178,11 @@ export function RecsFeedClient({
             data-rec-price-select="true"
           >
             <Select.Value>
-              {() => filters.priceTier ?? 'All Budgets'}
+              {() =>
+                filters.priceTier
+                  ? `${filters.priceTier} (${PRICE_TIER_COMPACT_BANDS[filters.priceTier]})`
+                  : 'All Budgets'
+              }
             </Select.Value>
             <Select.Icon aria-hidden="true">
               <CaretDown size={12} weight="light" />
@@ -203,7 +208,9 @@ export function RecsFeedClient({
                       value={tier}
                       className="facet-select-item tabular"
                     >
-                      <Select.ItemText>{tier}</Select.ItemText>
+                      <Select.ItemText>
+                        {tier} ({PRICE_TIER_COMPACT_BANDS[tier]})
+                      </Select.ItemText>
                       <Select.ItemIndicator>
                         <Check size={13} weight="light" />
                       </Select.ItemIndicator>
@@ -215,6 +222,14 @@ export function RecsFeedClient({
           </Select.Portal>
         </Select.Root>
       </div>
+
+      <p
+        className="price-tier-legend recs-mobile-price-legend tabular"
+        data-price-tier-legend="true"
+        data-price-tier-legend-viewport="mobile"
+      >
+        {PRICE_TIER_LEGEND_TEXT}
+      </p>
 
       <div className="recs-filter-stack">
         <div className="recs-filter-row" role="group" aria-label="Filter by Wear Context">
@@ -251,7 +266,11 @@ export function RecsFeedClient({
         <div className="recs-filter-row" role="group" aria-label="Filter by PHP Price Tier">
           <div className="filter-label-row">
             <span className="recs-filter-label">Price Tier</span>
-            <span className="price-tier-legend tabular" data-price-tier-legend="true">
+            <span
+              className="price-tier-legend tabular"
+              data-price-tier-legend="true"
+              data-price-tier-legend-viewport="desktop"
+            >
               {PRICE_TIER_LEGEND_TEXT}
             </span>
           </div>

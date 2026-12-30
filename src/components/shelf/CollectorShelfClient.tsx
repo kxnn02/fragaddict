@@ -136,7 +136,14 @@ export function CollectorShelfClient({
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
       if (target.isContentEditable) return true;
-      return Boolean(target.closest('[contenteditable="true"]'));
+      if (
+        target.closest(
+          '[contenteditable="true"], [role="listbox"], [role="menu"], [role="dialog"], [role="combobox"], [role="tablist"]',
+        )
+      ) {
+        return true;
+      }
+      return false;
     }
 
     function handleKeyDown(event: KeyboardEvent) {

@@ -67,7 +67,8 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
     : [];
 
   const hasActiveFilters = Boolean(q || wear || origin || price || dupe);
-  const catalogBridgeHref = hasActiveFilters
+  const hasMoreFilteredMatches = hasActiveFilters && totalMatched > items.length;
+  const catalogBridgeHref = hasMoreFilteredMatches
     ? buildCatalogHref({
         q: q || undefined,
         wear: isValidWearContext(wear) ? wear : undefined,
@@ -77,10 +78,17 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
       })
     : '/catalog';
 
-  const catalogBridgeLabel =
-    hasActiveFilters && totalMatched > items.length
-      ? `Explore all ${totalMatched.toLocaleString('en-US')} matching Fragrances in Catalog`
-      : `Explore all ${totalPublished.toLocaleString('en-US')} Fragrances in Catalog`;
+  const catalogBridgeLabel = hasMoreFilteredMatches
+    ? `Explore all ${totalMatched.toLocaleString('en-US')} matching Fragrances in Catalog`
+    : `Explore all ${totalPublished.toLocaleString('en-US')} Fragrances in Catalog`;
+
+  const catalogBridgeSummary = !hasActiveFilters
+    ? `Curated Philippine entry slice — showing ${items.length.toLocaleString('en-US')} of ${totalPublished.toLocaleString('en-US')} published Fragrances.`
+    : totalMatched === 0
+      ? `No matching Fragrances in this filtered view — browse all ${totalPublished.toLocaleString('en-US')} published Fragrances in Catalog.`
+      : hasMoreFilteredMatches
+        ? `Showing ${items.length.toLocaleString('en-US')} of ${totalMatched.toLocaleString('en-US')} matching Fragrances (${totalPublished.toLocaleString('en-US')} published total).`
+        : `Showing all ${totalMatched.toLocaleString('en-US')} matching ${totalMatched === 1 ? 'Fragrance' : 'Fragrances'} (${totalPublished.toLocaleString('en-US')} published total).`;
 
   return (
     <>
@@ -122,10 +130,7 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
       </CatalogShelfQuickAddProvider>
 
       <section className="discover-catalog-cta" aria-label="Browse full catalog">
-        <p className="discover-catalog-cta-meta">
-          Curated Philippine entry slice — showing {items.length.toLocaleString('en-US')} of{' '}
-          {totalPublished.toLocaleString('en-US')} published Fragrances.
-        </p>
+        <p className="discover-catalog-cta-meta">{catalogBridgeSummary}</p>
         <Link href={catalogBridgeHref} className="btn-secondary discover-catalog-cta-link">
           <span>{catalogBridgeLabel}</span>
           <ArrowRight size={14} weight="light" aria-hidden="true" />

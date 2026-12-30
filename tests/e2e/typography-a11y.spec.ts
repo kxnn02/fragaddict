@@ -110,6 +110,11 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
     await page.keyboard.press('ArrowRight');
     await expect(titleLocator).toHaveText(firstTitle);
 
+    // Ensure ArrowRight inside a tablist (e.g., Owned/Wishlist/Tried tabs) does not hijack Spotlight navigation
+    await page.getByRole('tab', { name: /Owned/i }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(titleLocator).toHaveText(firstTitle);
+
     // Clean up and verify ArrowRight works again once focus leaves the input
     await page.evaluate(() => {
       document.getElementById('e2e-spotlight-guard-input')?.remove();
@@ -162,12 +167,10 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
 
     expect(detailAudit.perfScalePx).not.toBeNull();
     expect(detailAudit.perfScalePx!).toBeGreaterThanOrEqual(12);
-    if (detailAudit.emptyTelemetryMaxWidth !== null) {
-      expect(detailAudit.emptyTelemetryMaxWidth).not.toBe('none');
-    }
-    if (detailAudit.sniffTextWrap !== null) {
-      expect(detailAudit.sniffTextWrap).toBe('pretty');
-    }
+    expect(detailAudit.emptyTelemetryMaxWidth).not.toBeNull();
+    expect(detailAudit.emptyTelemetryMaxWidth).not.toBe('none');
+    expect(detailAudit.sniffTextWrap).not.toBeNull();
+    expect(detailAudit.sniffTextWrap).toBe('pretty');
 
     const recsRes = await page.goto('/recs', { waitUntil: 'load' });
     expect(recsRes?.status()).toBe(200);
@@ -175,8 +178,7 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
       const prompt = document.querySelector('.rec-card-prompt');
       return prompt ? window.getComputedStyle(prompt).textWrap : null;
     });
-    if (recWrap !== null) {
-      expect(recWrap).toBe('balance');
-    }
+    expect(recWrap).not.toBeNull();
+    expect(recWrap).toBe('balance');
   });
 });

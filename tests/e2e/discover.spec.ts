@@ -142,6 +142,14 @@ test.describe('Discover (/)', () => {
     expect(filteredCount).toBeGreaterThan(0);
     expect(filteredCount).toBeLessThan(20);
 
+    // Filtered view where all matches fit on Discover points the catalog bridge to unfiltered /catalog
+    // and updates the summary meta to reflect matching Fragrances rather than the unfiltered slice.
+    const filteredBridge = page.locator('.discover-catalog-cta-link');
+    await expect(filteredBridge).toHaveAttribute('href', '/catalog');
+    await expect(page.locator('.discover-catalog-cta-meta')).toContainText(
+      `Showing all ${filteredCount} matching`,
+    );
+
     const search = page.getByRole('combobox', { name: 'Search catalog' });
     await search.fill('Aventus');
     await search.press('Enter');

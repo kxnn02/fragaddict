@@ -692,7 +692,7 @@ select:focus-visible {
 }
 
 .autocomplete-item-house {
-  font-size: 10px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3031,7 +3031,7 @@ select:focus-visible {
 }
 
 .archive-house {
-  font-size: 10px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3527,7 +3527,7 @@ select:focus-visible {
   border-radius: 4px;
   background: var(--warn-bg);
   color: var(--warn-ink);
-  font-size: 10.5px;
+  font-size: 0.6875rem;
   font-weight: 600;
 }
 
@@ -5036,9 +5036,9 @@ select:focus-visible {
 .rsheet-confirm-danger-btn {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--heat-fill);
+  border: 1px solid var(--error-ink);
   border-radius: 6px;
-  background: var(--heat-fill);
+  background: var(--error-ink);
   color: var(--accent-ink);
   font-family: var(--font-ui);
   font-size: 13px;
@@ -5703,10 +5703,6 @@ select:focus-visible {
   outline: none;
   border-color: var(--accent);
   background: var(--surface);
-}
-
-.rsheet-danger-btn {
-  color: var(--ink-2);
 }
 
 
@@ -6377,7 +6373,7 @@ select:focus-visible {
 }
 
 .rec-tier-band {
-  font-size: 10.5px;
+  font-size: 0.6875rem;
   font-weight: 500;
   opacity: 0.85;
 }
@@ -6548,7 +6544,7 @@ select:focus-visible {
 }
 
 .rec-snapshot-house {
-  font-size: 10.5px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6743,7 +6739,7 @@ select:focus-visible {
 }
 
 .rec-tagged-house {
-  font-size: 10.5px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -8818,6 +8814,11 @@ select:focus-visible {
   justify-content: space-between;
 }
 
+.recs-mobile-price-legend {
+  margin: -2px 0 0;
+  line-height: 1.3;
+}
+
 @media (max-width: 767px) {
   .recs-header {
     padding: 12px 16px 10px;
@@ -8856,7 +8857,8 @@ select:focus-visible {
 }
 
 @media (min-width: 768px) {
-  .recs-mobile-filters {
+  .recs-mobile-filters,
+  .recs-mobile-price-legend {
     display: none;
   }
 }

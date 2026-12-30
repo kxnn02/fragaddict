@@ -235,8 +235,11 @@ export function ShelfEntrySheet({
         data-confirm-destructive="remove-shelf"
       >
         <span className="rsheet-confirm-copy">
-          Confirm remove?
-          {privateNote.trim() ? ' Private note will be deleted.' : ''}
+          {noteLoadFailed
+            ? 'Remove from Shelf? Any saved private note will also be deleted.'
+            : privateNote.trim()
+              ? 'Confirm remove? Private note will be deleted.'
+              : 'Confirm remove?'}
         </span>
         <div className="rsheet-confirm-actions">
           <button
