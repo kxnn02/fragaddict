@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { ShieldWarning } from '@phosphor-icons/react/dist/ssr';
 import { LazyAdminQueueClient } from '@/components/admin/LazyAdminQueueClient';
 import { BRAND } from '@/config/brand';
-import { getAdminQueueSnapshot } from '@/db/queries/admin';
+import { getAdminQueueSnapshot, listAdminCollectors } from '@/db/queries/admin';
 import { searchCatalogAutocomplete } from '@/db/queries/catalog';
 import { listPublishedHouses } from '@/db/queries/submissions';
 import { isAdminCollector } from '@/domain/admin';
@@ -57,16 +57,20 @@ export default async function AdminModerationPage() {
     );
   }
 
-  const [initialQueue, publishedHouses, defaultCanonicalOptions] = await Promise.all([
-    getAdminQueueSnapshot(),
-    listPublishedHouses(),
-    searchCatalogAutocomplete('', 8),
-  ]);
+  const [initialQueue, initialAdmins, publishedHouses, defaultCanonicalOptions] =
+    await Promise.all([
+      getAdminQueueSnapshot(),
+      listAdminCollectors(),
+      listPublishedHouses(),
+      searchCatalogAutocomplete('', 8),
+    ]);
 
   return (
     <LazyAdminQueueClient
+      adminCollectorId={collector.id}
       adminHandle={collector.handle}
       initialQueue={initialQueue}
+      initialAdmins={initialAdmins}
       publishedHouses={publishedHouses}
       defaultCanonicalOptions={defaultCanonicalOptions}
     />

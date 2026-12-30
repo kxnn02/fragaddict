@@ -6,6 +6,7 @@ import {
   PRICE_TIERS,
   type HouseOriginTier,
 } from '@/domain/catalog';
+import { isDeployedAppEnv } from '@/domain/env';
 import { BOTTLE_FORMATS, SHELF_STATUSES } from '@/domain/shelf';
 
 /**
@@ -164,15 +165,15 @@ export function validateImageMagicBytes(
 
 /**
  * Cross-ticket contract #5:
- * Strictly test-only R2 storage stub guard. Fails closed unless explicitly
- * enabled and outside Vercel production.
+ * Strictly test-only R2 storage stub guard. Fails closed in staging and production
+ * (`isDeployedAppEnv`) regardless of test flags.
  */
 export function isR2StorageStubEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   return (
     env.FRAGADDICT_TEST_STORAGE_STUB === '1' &&
-    env.VERCEL_ENV !== 'production'
+    !isDeployedAppEnv(env)
   );
 }
 

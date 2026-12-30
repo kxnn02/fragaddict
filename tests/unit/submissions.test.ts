@@ -144,14 +144,39 @@ describe('Catalog Submission domain contracts (#23)', () => {
     expect(isSafeSubmissionObjectKey(`submissions/${collectorId}/evil.svg`)).toBe(false);
   });
 
-  it('fails closed for R2 storage stub in Vercel production or when disabled', () => {
+  it('fails closed for R2 storage stub in staging/production or when disabled', () => {
     expect(isR2StorageStubEnabled({})).toBe(false);
     expect(isR2StorageStubEnabled({ FRAGADDICT_TEST_STORAGE_STUB: '0' })).toBe(false);
     expect(isR2StorageStubEnabled({ FRAGADDICT_TEST_STORAGE_STUB: '1' })).toBe(true);
     expect(
       isR2StorageStubEnabled({
         FRAGADDICT_TEST_STORAGE_STUB: '1',
+        APP_ENV: 'test',
+        NODE_ENV: 'production',
+      }),
+    ).toBe(true);
+    expect(
+      isR2StorageStubEnabled({
+        FRAGADDICT_TEST_STORAGE_STUB: '1',
         VERCEL_ENV: 'production',
+      }),
+    ).toBe(false);
+    expect(
+      isR2StorageStubEnabled({
+        FRAGADDICT_TEST_STORAGE_STUB: '1',
+        VERCEL_ENV: 'preview',
+      }),
+    ).toBe(false);
+    expect(
+      isR2StorageStubEnabled({
+        FRAGADDICT_TEST_STORAGE_STUB: '1',
+        APP_ENV: 'staging',
+      }),
+    ).toBe(false);
+    expect(
+      isR2StorageStubEnabled({
+        FRAGADDICT_TEST_STORAGE_STUB: '1',
+        APP_ENV: 'production',
       }),
     ).toBe(false);
   });

@@ -10,6 +10,7 @@ import {
   type ProjectionBand,
   type WearContext,
 } from '@/domain/catalog';
+import { isDeployedAppEnv } from '@/domain/env';
 
 export const COPILOT_EMBEDDING_DIMENSIONS = 768;
 export const COPILOT_DAILY_QUOTA_LIMIT = 5;
@@ -247,12 +248,12 @@ export type CopilotQuotaSnapshot = {
 
 /**
  * Edge-only AI mock seam guard (AGENTS.md Cross-ticket contract #5).
- * Always fails closed in Vercel production regardless of env flags.
+ * Always fails closed in staging and production (`isDeployedAppEnv`) regardless of env flags.
  */
 export function isTestAiMockEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  if (env.VERCEL_ENV === 'production') {
+  if (isDeployedAppEnv(env)) {
     return false;
   }
   return env.FRAGADDICT_TEST_AI_MOCK === '1';

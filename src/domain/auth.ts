@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BRAND } from '@/config/brand';
+import { isDeployedAppEnv } from '@/domain/env';
 import { formatCollectorHandle, normalizeCollectorHandle } from '@/domain/shelf';
 
 /**
@@ -266,15 +267,15 @@ export function mapAuthErrorMessage(rawError?: string | null): string | null {
 
 /**
  * Cross-ticket contract #5:
- * Strictly test-only auth seam guard. Fails closed unless explicitly enabled,
- * outside Vercel production, and backed by a non-empty shared secret.
+ * Strictly test-only auth seam guard. Fails closed in staging and production
+ * (`isDeployedAppEnv`), unless explicitly enabled and backed by a non-empty secret.
  */
 export function isTestAuthSeamEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   return (
     env.FRAGADDICT_TEST_AUTH_ENABLED === '1' &&
-    env.VERCEL_ENV !== 'production' &&
+    !isDeployedAppEnv(env) &&
     hasNonEmptyEnv(env.FRAGADDICT_TEST_AUTH_SECRET)
   );
 }
