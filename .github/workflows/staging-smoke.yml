@@ -1,0 +1,31 @@
+name: Staging Smoke Check
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: Verify Live Staging Health & SEO Isolation
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.ref == 'staging')
+    steps:
+      - name: Check /api/health, /robots.txt, and X-Robots-Tag
+        run: |
+          STAGING_URL="https://fragaddict-git-staging-kxnn02s-projects.vercel.app"
+
+          HEALTH_BODY=$(curl -fsS -D /tmp/health_headers.txt "$STAGING_URL/api/health")
+          echo "Health: $HEALTH_BODY"
+          echo "$HEALTH_BODY" | grep -q '"ok":true'
+          echo "$HEALTH_BODY" | grep -q '"env":"staging"'
+          echo "$HEALTH_BODY" | grep -q '"database":"ok"'
+          grep -iq 'cache-control:.*no-store' /tmp/health_headers.txt
+          grep -iq 'x-robots-tag:.*noindex, nofollow' /tmp/health_headers.txt
+
+          ROBOTS_BODY=$(curl -fsS "$STAGING_URL/robots.txt")
+          echo "Robots:"
+          echo "$ROBOTS_BODY"
+          echo "$ROBOTS_BODY" | grep -q 'Disallow: /'

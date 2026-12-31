@@ -10,6 +10,8 @@ build/
 # Environment & local secrets
 .env
 .env*.local
+.env*
+!.env.example
 
 # Logs & OS artifacts
 *.log
@@ -23,6 +25,12 @@ playwright-report/
 test-results/
 .verification-artifacts/
 tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Local AI agent tool directories (repo-local skills stay tracked under .agents/)
+.codex/
+.gemini/
+skills-lock.json
 
 # Impeccable local/scratch runtime state (keep config.json, design.json, surfaces/ tracked)
 .impeccable/config.local.json
@@ -30,5 +38,3 @@ tsconfig.tsbuildinfo
 .impeccable/questions/
 .impeccable/reference/
 .impeccable/review/
-.vercel
-.env*

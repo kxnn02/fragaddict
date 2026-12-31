@@ -5,6 +5,10 @@ on:
     branches: [staging, master, main]
   push:
     branches: [staging, master, main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.github/pull_request_template.md'
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -35,6 +39,9 @@ jobs:
           restore-keys: |
             next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
             next-cache-${{ runner.os }}-
+
+      - name: Drizzle schema & migration integrity check
+        run: npx drizzle-kit check
 
       - name: Typecheck
         run: npm run typecheck
