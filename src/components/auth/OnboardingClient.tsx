@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
-import { SpecimenPlinth } from '@/components/discover/SpecimenPlinth';
+import { BeliPlinth } from '@/components/ui/BeliPlinth';
+import { ChipRow, FilterPill } from '@/components/ui/ChipRow';
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import { validateCollectorHandle } from '@/domain/auth';
 import { getFlatTopNotes, type HouseOriginTier } from '@/domain/catalog';
@@ -278,7 +279,7 @@ export function OnboardingClient({
         <section className="onboard-section" aria-labelledby="onboard-identity-heading">
           <div className="onboard-section-head">
             <h2 id="onboard-identity-heading" className="onboard-section-title">
-              1. Collector Identity
+              Collector Identity
             </h2>
             <span className="onboard-section-meta">
               Public link: <strong>/@{normalizedPreview || 'yourhandle'}</strong>
@@ -392,7 +393,7 @@ export function OnboardingClient({
           <div className="onboard-section-head">
             <div>
               <h2 id="onboard-picker-heading" className="onboard-section-title">
-                2. Pick Starter Fragrances (Optional)
+                Pick 3 bottles you own
               </h2>
               <p className="onboard-picker-note">
                 Selected entries start on your Shelf as <strong>Owned · Full Bottle</strong>.
@@ -431,19 +432,16 @@ export function OnboardingClient({
               ) : null}
             </div>
 
-            <div className="chip-scroll onboard-origin-chips" role="group" aria-label="Origin filter">
+            <ChipRow ariaLabel="Origin filter" className="onboard-origin-chips">
               {ORIGIN_PILLS.map((pill) => (
-                <button
+                <FilterPill
                   key={pill.value}
-                  type="button"
-                  className="filter-chip"
-                  aria-pressed={originFilter === pill.value}
+                  label={pill.label}
+                  active={originFilter === pill.value}
                   onClick={() => setOriginFilter(pill.value)}
-                >
-                  {pill.label}
-                </button>
+                />
               ))}
-            </div>
+            </ChipRow>
           </div>
 
           <div className="onboard-grid" role="group" aria-label="Published starter Fragrances">
@@ -460,13 +458,23 @@ export function OnboardingClient({
                     data-starter-slug={item.slug}
                     onClick={() => toggleFragrance(item.id)}
                   >
-                    <SpecimenPlinth item={item} />
+                    <BeliPlinth
+                      name={item.name}
+                      houseName={item.house.name}
+                      imageUrl={item.imageUrl}
+                      imageFraming={item.imageFraming}
+                      imageWidePad={item.imageWidePad}
+                      imageSoftBg={item.imageSoftBg}
+                      accords={item.accords}
+                      topNotes={getFlatTopNotes(item.notes, 3)}
+                      size="card"
+                    />
 
                     <span className="onboard-pick-indicator" aria-hidden="true">
                       {isSelected ? (
-                        <Check size={12} weight="light" />
+                        <Check size={14} weight="light" />
                       ) : (
-                        <Plus size={12} weight="light" />
+                        <Plus size={14} weight="light" />
                       )}
                     </span>
 
@@ -507,7 +515,7 @@ export function OnboardingClient({
 
         <div className="onboard-submit-bar">
           <div className="onboard-submit-meta">
-            <span className="tabular">
+            <span className="onboard-submit-count tabular">
               {selectedIds.length} starter bottle{selectedIds.length === 1 ? '' : 's'} selected
             </span>
             <span>
