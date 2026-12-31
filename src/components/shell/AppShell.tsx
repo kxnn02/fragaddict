@@ -21,6 +21,7 @@ export async function AppShell({ children }: AppShellProps) {
         <header className="site-header">
           <div className="header-inner">
             <Link href="/" className="brand-link" aria-label={`${BRAND.name} Discover home`}>
+              <span className="brand-mark" aria-hidden="true" />
               <span className="brand-wordmark">{BRAND.name}</span>
               <span className="brand-tag">{BRAND.regionLabel}</span>
             </Link>

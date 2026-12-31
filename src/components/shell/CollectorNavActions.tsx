@@ -23,7 +23,7 @@ export function CollectorNavActions({
 
   if (!signedIn) {
     return (
-      <Link href="/login" className="header-shelf-link">
+      <Link href="/login" className="header-shelf-link is-primary">
         Sign in
       </Link>
     );

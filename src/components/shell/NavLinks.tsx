@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Books,
   ChatsTeardrop,
+  Compass,
   MagnifyingGlass,
   Sparkle,
 } from '@phosphor-icons/react';
@@ -12,11 +13,12 @@ import {
 type NavItem = {
   href: string;
   label: string;
-  icon: 'discover' | 'recs' | 'copilot' | 'shelf';
+  icon: 'discover' | 'catalog' | 'recs' | 'copilot' | 'shelf';
 };
 
 const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'Discover', icon: 'discover' },
+  { href: '/catalog', label: 'Catalog', icon: 'catalog' },
   { href: '/recs', label: 'Recs', icon: 'recs' },
   { href: '/copilot', label: 'Copilot', icon: 'copilot' },
   { href: '/shelf', label: 'Shelf', icon: 'shelf' },
@@ -24,7 +26,15 @@ const NAV_ITEMS: readonly NavItem[] = [
 
 function isRouteActive(pathname: string, href: string): boolean {
   if (href === '/') {
-    return pathname === '/' || pathname.startsWith('/catalog') || pathname.startsWith('/fragrances') || pathname.startsWith('/houses');
+    return pathname === '/';
+  }
+  if (href === '/catalog') {
+    return (
+      pathname === '/catalog' ||
+      pathname.startsWith('/catalog/') ||
+      pathname.startsWith('/fragrances') ||
+      pathname.startsWith('/houses')
+    );
   }
   if (href === '/shelf') {
     return (
@@ -44,6 +54,8 @@ function NavIcon({ icon, active }: { icon: NavItem['icon']; active: boolean }) {
 
   switch (icon) {
     case 'discover':
+      return <Compass size={size} weight={weight} aria-hidden="true" />;
+    case 'catalog':
       return <MagnifyingGlass size={size} weight={weight} aria-hidden="true" />;
     case 'recs':
       return <ChatsTeardrop size={size} weight={weight} aria-hidden="true" />;
@@ -90,7 +102,9 @@ export function MobileNavLinks() {
             className="mnav-link"
             aria-current={active ? 'page' : undefined}
           >
-            <NavIcon icon={item.icon} active={active} />
+            <span className="mnav-icon-wrap" aria-hidden="true">
+              <NavIcon icon={item.icon} active={active} />
+            </span>
             <span>{item.label}</span>
           </Link>
         );
