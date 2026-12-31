@@ -55,13 +55,10 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
     const hasPesoSans = typographyAudit.pesoFaces.some(
       (f) => f.family === 'Peso Sans' && f.unicodeRange.includes('U+20B1'),
     );
-    const hasPesoSerif = typographyAudit.pesoFaces.some(
-      (f) => f.family === 'Peso Serif' && f.unicodeRange.includes('U+20B1'),
-    );
     expect(hasPesoSans).toBe(true);
-    expect(hasPesoSerif).toBe(true);
     expect(typographyAudit.uiFontFamily).toContain('Peso Sans');
-    expect(typographyAudit.titleFontFamily).toContain('Peso Serif');
+    expect(typographyAudit.titleFontFamily).toContain('Peso Sans');
+    expect(typographyAudit.titleFontFamily).toContain('Plus Jakarta Sans');
     expect(typographyAudit.typoHousePx).not.toBeNull();
     expect(typographyAudit.typoHousePx!).toBeGreaterThanOrEqual(11);
     expect(typographyAudit.originTagPx).not.toBeNull();
@@ -141,8 +138,8 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
       };
     });
 
-    // --ink-3 (#6c6962) on --bg (#f7f6f3) = 5.05:1 (>= 4.8:1 WCAG AA)
-    expect(placeholderStyle.color).toBe('rgb(108, 105, 98)');
+    // Beli OS --beli-ink-3 (#68767c) on --beli-bg (#ffffff) = 4.69:1 (>= 4.5:1 WCAG AA)
+    expect(placeholderStyle.color).toBe('rgb(104, 118, 124)');
     expect(placeholderStyle.opacity).toBe(1);
   });
 
