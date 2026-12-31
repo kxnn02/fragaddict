@@ -1,0 +1,1091 @@
+/* ==========================================================================
+   Issue #65 — Beli OS Redesign: Discover (/) & Catalog (/catalog)
+   Dedicated route stylesheet (imported by src/app/page.tsx & src/app/catalog/page.tsx).
+   Preserves Contract #6 (zero transform/opacity<1/z-index on wrappers around
+   mix-blend-mode: multiply bottle <img>), 11px label floor, >=16px mobile inputs,
+   >=40-44px touch targets, pointer-gated hover, and prefers-reduced-motion.
+   ========================================================================== */
+
+/* ---------- Shared Beli OS Controls Shell ---------- */
+
+.beli-controls {
+  padding: 16px 16px 14px;
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.beli-controls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.beli-discover-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--beli-ink);
+}
+
+.beli-controls .search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.beli-controls .search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--beli-ink-3);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.beli-controls .search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 40px;
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-md);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  color: var(--beli-ink);
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.beli-controls .search-input::placeholder {
+  color: var(--beli-ink-3);
+  opacity: 1;
+}
+
+.beli-controls .search-input:focus {
+  background: var(--beli-bg);
+  border-color: var(--beli-teal);
+  outline: 2px solid var(--beli-teal-soft);
+  outline-offset: 0;
+}
+
+.beli-controls .search-clear {
+  position: absolute;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--beli-ink-3);
+  border-radius: var(--r-pill);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition:
+    color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-controls .search-clear:hover {
+    color: var(--beli-ink);
+    background: var(--beli-surface-2);
+  }
+}
+
+/* Wrapping Wear Context Pill Row (never clips on 390px mobile) */
+.beli-controls .chip-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+  overflow-x: visible;
+  padding-bottom: 0;
+}
+
+.beli-controls .filter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-pill);
+  background: var(--beli-bg);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--beli-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-controls .filter-chip:hover:not([aria-pressed='true']) {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+}
+
+.beli-controls .filter-chip:active {
+  transform: scale(0.97);
+}
+
+.beli-controls .filter-chip[aria-pressed='true'] {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+/* Sub-facets & Facet Select Pills */
+.beli-controls .sub-facets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--beli-border);
+}
+
+.beli-controls .facet-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.beli-controls .facet-select-trigger {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-pill);
+  color: var(--beli-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-controls .facet-select-trigger:hover {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+  }
+}
+
+.beli-controls .results-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.beli-controls .results-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.beli-controls .clear-filters-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-teal-border);
+  background: var(--beli-teal-soft);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--beli-teal);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-controls .clear-filters-btn:hover {
+    background: var(--beli-teal);
+    border-color: var(--beli-teal);
+    color: #ffffff;
+  }
+}
+
+.beli-controls .clear-filters-btn:active {
+  transform: scale(0.97);
+}
+
+.beli-controls .catalog-jump-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--beli-teal);
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-controls .catalog-jump-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.beli-controls .active-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.beli-controls .active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--beli-teal-border);
+  border-radius: var(--r-pill);
+  background: var(--beli-teal-soft);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--beli-teal);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-controls .active-filter-chip:hover {
+    background: var(--beli-teal);
+    border-color: var(--beli-teal);
+    color: #ffffff;
+  }
+}
+
+/* ---------- Beli OS Autocomplete Popup Polish ---------- */
+
+.autocomplete-popup {
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  box-shadow: 0 12px 28px -12px rgba(17, 24, 28, 0.16);
+}
+
+.autocomplete-item {
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+}
+
+.autocomplete-item[data-highlighted] {
+  background: var(--beli-teal-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .autocomplete-item:hover {
+    background: var(--beli-surface);
+  }
+}
+
+.autocomplete-thumb {
+  border-radius: var(--r-sm);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+}
+
+.autocomplete-footer-btn {
+  color: var(--beli-teal);
+  border-radius: var(--r-sm);
+}
+
+/* ---------- Board Toolbar (List / Grid SegmentedControl) ---------- */
+
+.beli-board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.beli-board-toolbar-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+/* ---------- Beli OS Ranked Leaderboard (List View — V1) ---------- */
+
+.beli-rank-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.beli-rank-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  transition: background-color 150ms var(--ease-out);
+}
+
+.beli-rank-row:last-child {
+  border-bottom: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-rank-row:hover {
+    background: var(--beli-surface);
+  }
+}
+
+.beli-rank-link {
+  display: grid;
+  grid-template-columns: 26px 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.beli-rank-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.beli-rank-row[data-rank='1'] .beli-rank-num,
+.beli-rank-row[data-rank='2'] .beli-rank-num,
+.beli-rank-row[data-rank='3'] .beli-rank-num {
+  color: var(--beli-teal);
+  font-weight: 600;
+}
+
+/* Contract #6: zero transform, opacity < 1, or z-index on plinth wrapper */
+.beli-rank-row .specimen-plinth {
+  width: 64px;
+  height: 78px;
+  aspect-ratio: auto;
+  padding: 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-surface);
+}
+
+.beli-rank-row .specimen-plinth.is-cover {
+  padding: 0;
+}
+
+.beli-rank-row .specimen-plinth.is-typographic {
+  padding: 4px;
+  background: var(--beli-surface);
+}
+
+.beli-rank-row .typo-frame {
+  padding: 5px 5px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--beli-border);
+}
+
+.beli-rank-row .typo-house {
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.beli-rank-row .typo-center {
+  padding: 2px 0;
+}
+
+.beli-rank-row .typo-name {
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 700;
+  -webkit-line-clamp: 2;
+}
+
+.beli-rank-row .typo-notes {
+  display: none;
+}
+
+.beli-rank-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.beli-rank-house-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.beli-rank-row .frag-house {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--beli-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.beli-rank-row .origin-tag {
+  position: static;
+  max-width: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  color: var(--beli-ink-2);
+}
+
+.beli-rank-row .frag-name {
+  font-family: var(--font-title);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--beli-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.beli-rank-row .frag-dupe-line {
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--beli-teal);
+  background: var(--beli-teal-soft);
+  border: 1px solid var(--beli-teal-border);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+}
+
+.beli-rank-row .frag-meta-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--beli-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.beli-rank-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.beli-rank-actions .quick-shelf-btn {
+  position: static;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-rank-actions .quick-shelf-btn.is-saved {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-rank-actions .quick-shelf-btn:hover {
+    border-color: var(--beli-teal);
+    background: var(--beli-teal-soft);
+    color: var(--beli-teal);
+  }
+
+  .beli-rank-actions .quick-shelf-btn.is-saved:hover {
+    background: var(--beli-teal-hover);
+    border-color: var(--beli-teal-hover);
+    color: #ffffff;
+  }
+}
+
+.beli-rank-actions .quick-shelf-btn:active {
+  transform: scale(0.94);
+}
+
+/* ---------- Beli OS Specimen Grid View (V2) ---------- */
+
+.beli-specimen-grid.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px 20px;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+}
+
+.beli-specimen-grid .frag-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-lg);
+  background: var(--beli-bg);
+  overflow: hidden;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.beli-specimen-grid .frag-cell:nth-child(2n) {
+  border-right: 1px solid var(--beli-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-specimen-grid .frag-cell:hover {
+    background: var(--beli-bg);
+    border-color: var(--beli-teal-border);
+  }
+}
+
+/* Contract #6: zero transform/opacity<1/z-index on plinth wrapper */
+.beli-specimen-grid .specimen-plinth {
+  background: var(--beli-surface);
+  border-bottom: 1px solid var(--beli-border);
+  padding: 16px 12px;
+}
+
+.beli-specimen-grid .specimen-plinth.is-cover {
+  padding: 0;
+}
+
+.beli-specimen-grid .specimen-plinth.is-typographic {
+  background: var(--beli-surface);
+  padding: 12px;
+}
+
+.beli-specimen-grid .typo-frame {
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-sm);
+  background: var(--beli-bg);
+}
+
+.beli-specimen-grid .typo-house {
+  font-size: 0.6875rem;
+}
+
+.beli-specimen-grid .typo-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.beli-specimen-grid .origin-tag {
+  border-radius: var(--r-pill);
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border);
+  color: var(--beli-ink-2);
+  font-size: 0.6875rem;
+  padding: 2px 8px;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 62px);
+}
+
+.beli-specimen-grid .frag-meta {
+  padding: 12px 12px 14px;
+  gap: 4px;
+}
+
+.beli-specimen-grid .frag-house {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--beli-ink-3);
+}
+
+.beli-specimen-grid .frag-name {
+  font-family: var(--font-title);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--beli-ink);
+}
+
+.beli-specimen-grid .frag-dupe-line {
+  font-size: 11.5px;
+  color: var(--beli-teal);
+  background: var(--beli-teal-soft);
+  border: 1px solid var(--beli-teal-border);
+  border-radius: var(--r-pill);
+  padding: 2px 8px;
+}
+
+.beli-specimen-grid .frag-meta-bottom {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--beli-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.beli-specimen-grid .quick-shelf-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-specimen-grid .quick-shelf-btn.is-saved {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-specimen-grid .quick-shelf-btn:hover {
+    border-color: var(--beli-teal);
+    background: var(--beli-teal-soft);
+    color: var(--beli-teal);
+  }
+
+  .beli-specimen-grid .quick-shelf-btn.is-saved:hover {
+    background: var(--beli-teal-hover);
+    border-color: var(--beli-teal-hover);
+    color: #ffffff;
+  }
+}
+
+.beli-specimen-grid .quick-shelf-btn:active {
+  transform: scale(0.94);
+}
+
+/* ---------- Catalog Header & Desktop Faceted Sidebar Layout (V2) ---------- */
+
+.beli-catalog-header.catalog-header {
+  padding: 18px 16px 12px;
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.beli-catalog-header .catalog-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--beli-ink);
+}
+
+.beli-catalog-header .catalog-subtitle {
+  font-size: 13.5px;
+  color: var(--beli-ink-2);
+}
+
+.beli-catalog-shell {
+  display: block;
+}
+
+.beli-catalog-sidebar {
+  display: none;
+}
+
+.beli-catalog-main {
+  min-width: 0;
+}
+
+/* Zero-Dead-End Recovery State (V5) */
+.beli-empty-recovery.catalog-empty {
+  margin: 16px;
+  padding: 28px 20px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-lg);
+  background: var(--beli-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.beli-empty-recovery-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--beli-ink);
+}
+
+.beli-empty-recovery-copy {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--beli-ink-2);
+  max-width: 58ch;
+}
+
+.beli-empty-recovery-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.beli-empty-quick-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  text-decoration: none;
+  transition:
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-empty-quick-link:hover {
+    border-color: var(--beli-teal);
+    color: var(--beli-teal);
+  }
+}
+
+/* Discover Bottom Bridge & Shelf Nudge Beli OS Polish */
+.discover-catalog-cta {
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.shelf-nudge {
+  background: var(--beli-surface);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.shelf-nudge h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Desktop Breakpoint (>= 820px) ---------- */
+
+@media (min-width: 820px) {
+  .beli-controls {
+    padding: 20px 24px 16px;
+  }
+
+  .beli-board-toolbar {
+    padding: 12px 24px;
+  }
+
+  .beli-rank-row {
+    padding: 14px 24px;
+    gap: 16px;
+  }
+
+  .beli-rank-link {
+    grid-template-columns: 32px 72px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .beli-rank-row .specimen-plinth {
+    width: 72px;
+    height: 86px;
+  }
+
+  .beli-rank-row .frag-name {
+    font-size: 16.5px;
+  }
+
+  .beli-rank-actions {
+    gap: 12px;
+  }
+
+  .beli-rank-actions .quick-shelf-btn,
+  .beli-specimen-grid .quick-shelf-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .beli-specimen-grid.catalog-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px 24px 24px;
+  }
+
+  .beli-catalog-header.catalog-header {
+    padding: 22px 24px 16px;
+  }
+
+  /* 2-column Catalog desktop faceted sidebar layout (V2) */
+  .beli-catalog-shell {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    padding: 20px 24px 24px;
+  }
+
+  .beli-catalog-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    position: sticky;
+    top: 74px;
+    padding: 16px;
+    border: 1px solid var(--beli-border);
+    border-radius: var(--r-lg);
+    background: var(--beli-bg);
+  }
+
+  .beli-sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--beli-border);
+  }
+
+  .beli-sidebar-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--beli-ink);
+  }
+
+  .beli-sidebar-reset {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--beli-teal);
+    background: none;
+    border: none;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+
+  .beli-sidebar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .beli-sidebar-group-label {
+    margin: 0 0 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--beli-ink-2);
+  }
+
+  .beli-sidebar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .beli-sidebar-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    background: transparent;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--beli-ink-2);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .beli-sidebar-option:hover:not(.is-active) {
+      background: var(--beli-surface);
+      color: var(--beli-ink);
+    }
+  }
+
+  .beli-sidebar-option.is-active {
+    background: var(--beli-teal-soft);
+    border-color: var(--beli-teal-border);
+    color: var(--beli-teal);
+    font-weight: 600;
+  }
+
+  .beli-sidebar-count {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--beli-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .beli-sidebar-option.is-active .beli-sidebar-count {
+    color: var(--beli-teal);
+  }
+
+  .beli-catalog-main .beli-specimen-grid.catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 14px 0 20px;
+    border-bottom: none;
+  }
+
+  .beli-catalog-main .beli-board-toolbar {
+    padding: 0 0 12px;
+  }
+
+  .beli-catalog-main .beli-rank-list {
+    border: 1px solid var(--beli-border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+
+  .beli-catalog-main .beli-rank-row {
+    padding: 14px 16px;
+  }
+
+  .beli-catalog-main .beli-empty-recovery.catalog-empty {
+    margin: 16px 0;
+  }
+}
+
+/* ---------- Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .beli-controls .search-input,
+  .beli-controls .search-clear,
+  .beli-controls .filter-chip,
+  .beli-controls .facet-select-trigger,
+  .beli-controls .clear-filters-btn,
+  .beli-controls .active-filter-chip,
+  .beli-rank-row,
+  .beli-rank-actions .quick-shelf-btn,
+  .beli-specimen-grid .frag-cell,
+  .beli-specimen-grid .quick-shelf-btn,
+  .beli-sidebar-option,
+  .beli-empty-quick-link,
+  .specimen-photo {
+    transition: none !important;
+  }
+
+  .beli-controls .filter-chip:active,
+  .beli-controls .clear-filters-btn:active,
+  .beli-rank-actions .quick-shelf-btn:active,
+  .beli-specimen-grid .quick-shelf-btn:active,
+  .frag-cell:hover .specimen-photo,
+  .frag-cell:hover .specimen-photo.is-wide-pad {
+    transform: none !important;
+  }
+}

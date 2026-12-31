@@ -126,7 +126,10 @@ export function CatalogControls({
       : `${pagination.totalItems.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} Fragrances`;
 
   return (
-    <section className="discover-controls" aria-label="Search and filter catalog">
+    <section
+      className="discover-controls beli-controls"
+      aria-label="Search and filter catalog"
+    >
       <CatalogSearchAutocomplete
         initialQuery={filters.q ?? ''}
         onSubmitQuery={(submitted) => navigateWith({ q: submitted })}

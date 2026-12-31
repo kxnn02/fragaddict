@@ -112,7 +112,10 @@ export function DiscoverControls({
       : `${resultCount.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} Fragrances`;
 
   return (
-    <section className="discover-controls" aria-label="Search and filter catalog">
+    <section
+      className="discover-controls beli-controls"
+      aria-label="Search and filter catalog"
+    >
       <CatalogSearchAutocomplete
         initialQuery={initialQuery}
         onSubmitQuery={handleAutocompleteSubmit}
