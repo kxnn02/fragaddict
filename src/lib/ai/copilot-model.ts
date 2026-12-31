@@ -1,6 +1,7 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
-import { embed, generateText } from 'ai';
+import { embedMany, generateText } from 'ai';
 import { MockEmbeddingModelV3, MockLanguageModelV3 } from 'ai/test';
 import { BRAND } from '@/config/brand';
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
@@ -88,22 +89,115 @@ export type CopilotGenerationResult =
       rejectedIds?: string[];
     };
 
+export const COPILOT_GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+export const COPILOT_GEMINI_DEFAULT_EMBEDDING_MODEL = 'gemini-embedding-2';
+export const COPILOT_MAX_OUTPUT_TOKENS = 900;
+export const COPILOT_EMBEDDING_BATCH_SIZE = 50;
+const COPILOT_EMBEDDING_BATCH_DELAY_MS = 1_200;
+
+export const COPILOT_GEMINI_FREE_TIER_MODELS: ReadonlySet<string> = new Set([
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite',
+]);
+
+export const COPILOT_GEMINI_FREE_EMBEDDING_MODELS: ReadonlySet<string> = new Set([
+  'gemini-embedding-2',
+  'gemini-embedding-001',
+]);
+
+export type CopilotEmbeddingProvider = 'google' | 'openai';
+
+export function resolveEmbeddingProvider(
+  env: Record<string, string | undefined> = process.env,
+): CopilotEmbeddingProvider | null {
+  const explicit = (env.COPILOT_EMBEDDING_PROVIDER || '').trim().toLowerCase();
+  if (explicit === 'google') {
+    return env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ? 'google' : null;
+  }
+  if (explicit === 'openai') {
+    return env.OPENAI_API_KEY?.trim() ? 'openai' : null;
+  }
+
+  const aiProvider = (env.COPILOT_AI_PROVIDER || '').trim().toLowerCase();
+  if (aiProvider === 'google' && env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
+    return 'google';
+  }
+  if (env.OPENAI_API_KEY?.trim()) {
+    return 'openai';
+  }
+  if (env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
+    return 'google';
+  }
+  return null;
+}
+
 export function shouldUseDeterministicEmbedder(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   if (isTestAiMockEnabled(env)) {
     return true;
   }
-  return !env.OPENAI_API_KEY && !isDeployedAppEnv(env);
+  return resolveEmbeddingProvider(env) === null && !isDeployedAppEnv(env);
+}
+
+export function getActiveEmbeddingModelId(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  if (shouldUseDeterministicEmbedder(env)) {
+    return 'deterministic-768';
+  }
+  const provider = resolveEmbeddingProvider(env);
+  if (provider === 'google') {
+    const modelId =
+      (env.COPILOT_GEMINI_EMBEDDING_MODEL || '').trim() ||
+      COPILOT_GEMINI_DEFAULT_EMBEDDING_MODEL;
+    return `google:${modelId}:${COPILOT_EMBEDDING_DIMENSIONS}`;
+  }
+  return `openai:text-embedding-3-small:${COPILOT_EMBEDDING_DIMENSIONS}`;
+}
+
+function resolveValidatedGeminiEmbeddingModel(
+  env: Record<string, string | undefined>,
+): string {
+  const modelId =
+    (env.COPILOT_GEMINI_EMBEDDING_MODEL || '').trim() ||
+    COPILOT_GEMINI_DEFAULT_EMBEDDING_MODEL;
+  const allowPaid = (env.COPILOT_ALLOW_PAID_GEMINI_MODELS || '').trim() === '1';
+  if (!allowPaid && !COPILOT_GEMINI_FREE_EMBEDDING_MODELS.has(modelId)) {
+    throw new Error(
+      `Gemini embedding model "${modelId}" is blocked by the free-tier safety guard. Use one of: ${Array.from(COPILOT_GEMINI_FREE_EMBEDDING_MODELS).join(', ')}.`,
+    );
+  }
+  return modelId;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
- * Generates a 768-dim embedding vector via Vercel AI SDK.
+ * Batch-generates 768-dim embedding vectors via Vercel AI SDK.
  * Uses MockEmbeddingModelV3 + deterministic feature-hashing when the test seam is
- * active ($0 spend) and OpenAI text-embedding-3-small (dimensions: 768) in live prod.
+ * active ($0 spend), Google Gemini gemini-embedding-2 (outputDimensionality: 768)
+ * on the $0 free tier, or OpenAI text-embedding-3-small (dimensions: 768).
  */
-export async function embedCopilotText(text: string): Promise<number[]> {
-  if (shouldUseDeterministicEmbedder()) {
+export async function embedCopilotTexts(
+  texts: readonly string[],
+  options: {
+    batchSize?: number;
+    batchDelayMs?: number;
+    env?: Record<string, string | undefined>;
+  } = {},
+): Promise<number[][]> {
+  if (texts.length === 0) {
+    return [];
+  }
+
+  const env = options.env ?? process.env;
+
+  if (shouldUseDeterministicEmbedder(env)) {
     const mockEmbeddingModel = new MockEmbeddingModelV3({
       provider: 'fragaddict-mock',
       modelId: 'deterministic-768',
@@ -113,33 +207,91 @@ export async function embedCopilotText(text: string): Promise<number[]> {
       }),
     });
 
-    const { embedding } = await embed({
+    const { embeddings } = await embedMany({
       model: mockEmbeddingModel,
-      value: text,
+      values: [...texts],
     });
-    return embedding;
+    return embeddings;
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is required for live pgvector embeddings.');
-  }
-
-  const openai = createOpenAI({ apiKey });
-  const { embedding } = await embed({
-    model: openai.embedding('text-embedding-3-small'),
-    value: text,
-    providerOptions: {
-      openai: {
-        dimensions: COPILOT_EMBEDDING_DIMENSIONS,
-      },
-    },
-  });
-
-  if (embedding.length !== COPILOT_EMBEDDING_DIMENSIONS) {
+  const provider = resolveEmbeddingProvider(env);
+  if (!provider) {
     throw new Error(
-      `Unexpected embedding length ${embedding.length}; expected ${COPILOT_EMBEDDING_DIMENSIONS}.`,
+      'Live pgvector embeddings require GOOGLE_GENERATIVE_AI_API_KEY (free tier) or OPENAI_API_KEY.',
     );
+  }
+
+  const batchSize = Math.max(1, options.batchSize ?? COPILOT_EMBEDDING_BATCH_SIZE);
+  const batchDelayMs =
+    options.batchDelayMs ?? (provider === 'google' ? COPILOT_EMBEDDING_BATCH_DELAY_MS : 0);
+
+  const allEmbeddings: number[][] = [];
+
+  for (let start = 0; start < texts.length; start += batchSize) {
+    if (start > 0 && batchDelayMs > 0) {
+      await sleep(batchDelayMs);
+    }
+
+    const chunk = texts.slice(start, start + batchSize);
+    let embeddings: number[][];
+
+    if (provider === 'google') {
+      const apiKey = env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
+      if (!apiKey) {
+        throw new Error('GOOGLE_GENERATIVE_AI_API_KEY is required for Google Gemini embeddings.');
+      }
+      const modelId = resolveValidatedGeminiEmbeddingModel(env);
+      const google = createGoogleGenerativeAI({ apiKey });
+      const result = await embedMany({
+        model: google.textEmbeddingModel(modelId),
+        values: chunk,
+        maxRetries: 1,
+        providerOptions: {
+          google: {
+            outputDimensionality: COPILOT_EMBEDDING_DIMENSIONS,
+          },
+        },
+      });
+      embeddings = result.embeddings;
+    } else {
+      const apiKey = env.OPENAI_API_KEY?.trim();
+      if (!apiKey) {
+        throw new Error('OPENAI_API_KEY is required for OpenAI embeddings.');
+      }
+      const openai = createOpenAI({ apiKey });
+      const result = await embedMany({
+        model: openai.embedding('text-embedding-3-small'),
+        values: chunk,
+        maxRetries: 1,
+        providerOptions: {
+          openai: {
+            dimensions: COPILOT_EMBEDDING_DIMENSIONS,
+          },
+        },
+      });
+      embeddings = result.embeddings;
+    }
+
+    for (const embedding of embeddings) {
+      if (embedding.length !== COPILOT_EMBEDDING_DIMENSIONS) {
+        throw new Error(
+          `Unexpected embedding length ${embedding.length}; expected ${COPILOT_EMBEDDING_DIMENSIONS}.`,
+        );
+      }
+      allEmbeddings.push(embedding);
+    }
+  }
+
+  return allEmbeddings;
+}
+
+/**
+ * Generates a single 768-dim embedding vector via Vercel AI SDK.
+ */
+export async function embedCopilotText(text: string): Promise<number[]> {
+  const [embedding] = await embedCopilotTexts([text], { batchDelayMs: 0 });
+  if (!embedding) {
+    throw new Error('Embedding provider returned an empty result.');
   }
   return embedding;
 }
@@ -211,7 +363,9 @@ function buildMockGroundedResponse(input: {
   return JSON.stringify({ summary, recommendations });
 }
 
-function resolveLiveLanguageModel():
+function resolveGoogleModel(
+  env: Record<string, string | undefined>,
+):
   | {
       ok: true;
       model: Parameters<typeof generateText>[0]['model'];
@@ -221,11 +375,58 @@ function resolveLiveLanguageModel():
       ok: false;
       error: string;
     } {
-  const preferred = (process.env.COPILOT_AI_PROVIDER || '').toLowerCase();
+  const apiKey = env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      error: 'GOOGLE_GENERATIVE_AI_API_KEY is required when COPILOT_AI_PROVIDER=google.',
+    };
+  }
+  const modelId =
+    (env.COPILOT_GEMINI_MODEL || '').trim() || COPILOT_GEMINI_DEFAULT_MODEL;
+  const allowPaid = (env.COPILOT_ALLOW_PAID_GEMINI_MODELS || '').trim() === '1';
+  if (!allowPaid && !COPILOT_GEMINI_FREE_TIER_MODELS.has(modelId)) {
+    return {
+      ok: false,
+      error: `Gemini model "${modelId}" is blocked by the free-tier safety guard. Use one of: ${Array.from(COPILOT_GEMINI_FREE_TIER_MODELS).join(', ')}.`,
+    };
+  }
+  const google = createGoogleGenerativeAI({ apiKey });
+  return {
+    ok: true,
+    model: google(modelId),
+    provider: `google:${modelId}`,
+  };
+}
 
-  if (preferred !== 'openai' && process.env.ANTHROPIC_API_KEY) {
-    const anthropic = createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-    const modelId = process.env.COPILOT_ANTHROPIC_MODEL || 'claude-haiku-4-5';
+export function resolveLiveLanguageModel(
+  env: Record<string, string | undefined> = process.env,
+):
+  | {
+      ok: true;
+      model: Parameters<typeof generateText>[0]['model'];
+      provider: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    } {
+  const preferred = (env.COPILOT_AI_PROVIDER || '').trim().toLowerCase();
+
+  if (preferred === 'google') {
+    return resolveGoogleModel(env);
+  }
+
+  if (preferred === 'anthropic') {
+    const apiKey = env.ANTHROPIC_API_KEY?.trim();
+    if (!apiKey) {
+      return {
+        ok: false,
+        error: 'ANTHROPIC_API_KEY is required when COPILOT_AI_PROVIDER=anthropic.',
+      };
+    }
+    const anthropic = createAnthropic({ apiKey });
+    const modelId = env.COPILOT_ANTHROPIC_MODEL || 'claude-haiku-4-5';
     return {
       ok: true,
       model: anthropic(modelId),
@@ -233,9 +434,40 @@ function resolveLiveLanguageModel():
     };
   }
 
-  if (process.env.OPENAI_API_KEY) {
-    const openai = createOpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    const modelId = process.env.COPILOT_OPENAI_MODEL || 'gpt-4.1-mini';
+  if (preferred === 'openai') {
+    const apiKey = env.OPENAI_API_KEY?.trim();
+    if (!apiKey) {
+      return {
+        ok: false,
+        error: 'OPENAI_API_KEY is required when COPILOT_AI_PROVIDER=openai.',
+      };
+    }
+    const openai = createOpenAI({ apiKey });
+    const modelId = env.COPILOT_OPENAI_MODEL || 'gpt-4.1-mini';
+    return {
+      ok: true,
+      model: openai(modelId),
+      provider: `openai:${modelId}`,
+    };
+  }
+
+  if (env.ANTHROPIC_API_KEY?.trim()) {
+    const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_API_KEY.trim() });
+    const modelId = env.COPILOT_ANTHROPIC_MODEL || 'claude-haiku-4-5';
+    return {
+      ok: true,
+      model: anthropic(modelId),
+      provider: `anthropic:${modelId}`,
+    };
+  }
+
+  if (env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
+    return resolveGoogleModel(env);
+  }
+
+  if (env.OPENAI_API_KEY?.trim()) {
+    const openai = createOpenAI({ apiKey: env.OPENAI_API_KEY.trim() });
+    const modelId = env.COPILOT_OPENAI_MODEL || 'gpt-4.1-mini';
     return {
       ok: true,
       model: openai(modelId),
@@ -246,7 +478,32 @@ function resolveLiveLanguageModel():
   return {
     ok: false,
     error:
-      'Live AI Copilot provider is not configured (set ANTHROPIC_API_KEY or OPENAI_API_KEY).',
+      'Live AI Copilot provider is not configured (set GOOGLE_GENERATIVE_AI_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY).',
+  };
+}
+
+function classifyUpstreamModelError(
+  error: unknown,
+  fallbackMessage: string,
+): { code: 'model_unavailable' | 'model_error'; error: string } {
+  const statusCode =
+    typeof error === 'object' && error !== null && 'statusCode' in error
+      ? Number((error as { statusCode?: unknown }).statusCode)
+      : NaN;
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  if (
+    statusCode === 429 ||
+    statusCode === 503 ||
+    /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|rate.?limit/i.test(message)
+  ) {
+    return {
+      code: 'model_unavailable',
+      error: 'Copilot is temporarily busy right now. Please try again in a moment.',
+    };
+  }
+  return {
+    code: 'model_error',
+    error: fallbackMessage,
   };
 }
 
@@ -355,6 +612,8 @@ export async function generateGroundedVibeDupeRecommendations(input: {
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.2,
+      maxOutputTokens: COPILOT_MAX_OUTPUT_TOKENS,
+      maxRetries: 1,
     });
 
     let rawParsed: unknown;
@@ -400,8 +659,10 @@ export async function generateGroundedVibeDupeRecommendations(input: {
     console.error('[copilot-model] Generation failed:', error);
     return {
       ok: false,
-      code: 'model_error',
-      error: 'Unable to generate Copilot recommendations right now. Please try again.',
+      ...classifyUpstreamModelError(
+        error,
+        'Unable to generate Copilot recommendations right now. Please try again.',
+      ),
     };
   }
 }
@@ -573,6 +834,8 @@ export async function generateGroundedShelfAuditRecommendations(input: {
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.2,
+      maxOutputTokens: COPILOT_MAX_OUTPUT_TOKENS,
+      maxRetries: 1,
     });
 
     let rawParsed: unknown;
@@ -604,8 +867,10 @@ export async function generateGroundedShelfAuditRecommendations(input: {
     console.error('[copilot-model] Shelf Audit generation failed:', error);
     return {
       ok: false,
-      code: 'model_error',
-      error: 'Unable to run Shelf Audit right now. Please try again.',
+      ...classifyUpstreamModelError(
+        error,
+        'Unable to run Shelf Audit right now. Please try again.',
+      ),
     };
   }
 }
@@ -764,6 +1029,8 @@ export async function generateGroundedWhatToWearRecommendation(input: {
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.2,
+      maxOutputTokens: COPILOT_MAX_OUTPUT_TOKENS,
+      maxRetries: 1,
     });
 
     let rawParsed: unknown;
@@ -814,8 +1081,10 @@ export async function generateGroundedWhatToWearRecommendation(input: {
     console.error('[copilot-model] What to Wear generation failed:', error);
     return {
       ok: false,
-      code: 'model_error',
-      error: 'Unable to pick What to Wear Today right now. Please try again.',
+      ...classifyUpstreamModelError(
+        error,
+        'Unable to pick What to Wear Today right now. Please try again.',
+      ),
     };
   }
 }

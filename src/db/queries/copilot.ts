@@ -45,6 +45,8 @@ import { computeReviewAggregates } from '@/domain/reviews';
 import type { OwnedShelfBreakdown, PublicShelfEntry } from '@/domain/shelf';
 import {
   embedCopilotText,
+  embedCopilotTexts,
+  getActiveEmbeddingModelId,
   type CopilotRetrievedCandidate,
 } from '@/lib/ai/copilot-model';
 
@@ -265,8 +267,16 @@ export async function syncPublishedFragranceEmbeddings(
     existingRows.map((row) => [row.fragranceId, row.contentHash]),
   );
 
+  const embeddingModelId = getActiveEmbeddingModelId();
   let indexed = 0;
   let skipped = 0;
+
+  const pendingToIndex: Array<{
+    fragranceId: string;
+    searchDocument: string;
+    contentHash: string;
+    reviewCount: number;
+  }> = [];
 
   for (const row of fragRows) {
     const inferredWearContexts = inferWearContextsFromProfile(
@@ -298,36 +308,65 @@ export async function syncPublishedFragranceEmbeddings(
       reviewSummary,
     });
 
-    const contentHash = hashSearchDocument(searchDocument);
+    const contentHash = hashSearchDocument(`${embeddingModelId}:${searchDocument}`);
     if (existingHashById.get(row.id) === contentHash) {
       skipped += 1;
       continue;
     }
 
-    const embedding = await embedCopilotText(searchDocument);
+    pendingToIndex.push({
+      fragranceId: row.id,
+      searchDocument,
+      contentHash,
+      reviewCount: reviewSummary.reviewCount,
+    });
+  }
 
-    await targetDb
-      .insert(fragranceEmbeddings)
-      .values({
-        fragranceId: row.id,
-        searchDocument,
-        contentHash,
-        embedding,
-        reviewCount: reviewSummary.reviewCount,
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: fragranceEmbeddings.fragranceId,
-        set: {
-          searchDocument,
-          contentHash,
-          embedding,
-          reviewCount: reviewSummary.reviewCount,
-          updatedAt: new Date(),
-        },
-      });
+  if (pendingToIndex.length > 0) {
+    const isGoogleFreeTier = embeddingModelId.startsWith('google:');
+    const chunkSize = isGoogleFreeTier ? 50 : 100;
+    const chunkDelayMs = isGoogleFreeTier ? 31_000 : 0;
 
-    indexed += 1;
+    for (let start = 0; start < pendingToIndex.length; start += chunkSize) {
+      if (start > 0 && chunkDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
+      }
+
+      const chunk = pendingToIndex.slice(start, start + chunkSize);
+      const embeddings = await embedCopilotTexts(
+        chunk.map((item) => item.searchDocument),
+        { batchSize: chunkSize, batchDelayMs: 0 },
+      );
+
+      for (let i = 0; i < chunk.length; i += 1) {
+        const item = chunk[i];
+        const embedding = embeddings[i];
+        if (!embedding) continue;
+
+        await targetDb
+          .insert(fragranceEmbeddings)
+          .values({
+            fragranceId: item.fragranceId,
+            searchDocument: item.searchDocument,
+            contentHash: item.contentHash,
+            embedding,
+            reviewCount: item.reviewCount,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: fragranceEmbeddings.fragranceId,
+            set: {
+              searchDocument: item.searchDocument,
+              contentHash: item.contentHash,
+              embedding,
+              reviewCount: item.reviewCount,
+              updatedAt: new Date(),
+            },
+          });
+
+        indexed += 1;
+      }
+    }
   }
 
   return {

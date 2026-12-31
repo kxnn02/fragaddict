@@ -143,7 +143,7 @@ export function signR2PresignedPutUrl(params: {
     .join('/');
   const canonicalUri = `/${encodeRfc3986(params.bucketName)}/${encodedKey}`;
   const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const signedHeaders = 'content-length;content-type;host';
+  const signedHeaders = 'content-type;host';
 
   const queryParams: Array<[string, string]> = [
     ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
@@ -159,7 +159,6 @@ export function signR2PresignedPutUrl(params: {
     .join('&');
 
   const canonicalHeaders =
-    `content-length:${params.byteSize}\n` +
     `content-type:${params.contentType}\n` +
     `host:${host}\n`;
   const canonicalRequest = [

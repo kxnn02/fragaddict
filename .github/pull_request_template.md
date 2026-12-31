@@ -26,3 +26,8 @@ Closes #
 **Blast Radius:** Low <!-- One word: Low | Medium | High -->
 
 <!-- Potential ramifications: layout shift, auth/privacy boundary, mobile responsiveness, CI/DB impact, etc. -->
+
+### Promotion Checklist (if `staging` → `master`)
+- [ ] Verified live on Staging (`https://fragaddict-git-staging-kxnn02s-projects.vercel.app`)
+- [ ] Any new Staging env vars (AI keys, OAuth, R2, etc.) are also set in Vercel **Production** (or intentionally deferred)
+- [ ] Any `src/db/schema.ts` change has a committed Drizzle SQL migration (`npm run db:generate`)
