@@ -3,18 +3,26 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CaretLeft } from '@phosphor-icons/react/ssr';
+import '@/styles/beli-detail.css';
+import {
+  FragranceDetailShelfButton,
+  FragranceDetailShelfProvider,
+  MobileShelfDockButton,
+} from '@/components/detail/FragranceDetailShelfContext';
 import { FragranceHeroVisual } from '@/components/detail/FragranceHeroVisual';
 import { InspiredBySection } from '@/components/detail/InspiredBySection';
+import { NotePyramidSection } from '@/components/detail/NotePyramidSection';
 import { ReferenceLinksBox } from '@/components/detail/ReferenceLinksBox';
 import { SimilarityVotesSection } from '@/components/detail/SimilarityVotesSection';
 import {
   CommunityRatingValue,
   CommunityReviewsSection,
+  CommunityScoreRing,
   FragranceReviewsProvider,
+  MobileReviewDockButton,
   TropicalWearContextSection,
   WriteReviewButton,
 } from '@/components/reviews/FragranceReviewsProvider';
-import { FragranceShelfAction } from '@/components/shelf/FragranceShelfAction';
 import { HelpPopover } from '@/components/ui/HelpPopover';
 import { getFragranceDetailBySlug } from '@/db/queries/catalog';
 import { getFragranceReviewsAndSignals } from '@/db/queries/reviews';
@@ -126,8 +134,15 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
         ? 'Inspired-By Link'
         : 'Dupes & Inspired-By Alternatives';
 
+  const fragranceTarget = {
+    id: fragrance.id,
+    slug: fragrance.slug,
+    name: fragrance.name,
+    houseName: fragrance.house.name,
+  };
+
   return (
-    <>
+    <div className="beli-detail-page">
       <div className="detail-topbar">
         <Link href="/" className="back-btn">
           <CaretLeft size={15} weight="light" aria-hidden="true" />
@@ -146,177 +161,164 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
         </nav>
       </div>
 
-      <div className="detail-layout">
-        <div className={`detail-visual-col ${isTypographic ? 'is-typographic' : ''}`}>
-          <FragranceHeroVisual
-            name={fragrance.name}
-            houseName={fragrance.house.name}
-            originTier={fragrance.house.originTier}
-            accords={fragrance.accords}
-            notes={fragrance.notes}
-            imageUrl={fragrance.imageUrl}
-            imageFraming={fragrance.imageFraming}
-            imageWidePad={fragrance.imageWidePad}
-            imageSoftBg={fragrance.imageSoftBg}
-          />
-        </div>
+      <FragranceDetailShelfProvider
+        fragrance={fragranceTarget}
+        viewerAuth={viewerAuth}
+        initialEntry={initialShelfEntry}
+      >
+        <FragranceReviewsProvider
+          fragrance={fragranceTarget}
+          inferredWearContexts={fragrance.inferredWearContexts}
+          initialReviews={signals.reviews}
+          viewerAuth={viewerAuth}
+        >
+          <div className="detail-layout">
+            <div className={`detail-visual-col ${isTypographic ? 'is-typographic' : ''}`}>
+              <FragranceHeroVisual
+                name={fragrance.name}
+                houseName={fragrance.house.name}
+                originTier={fragrance.house.originTier}
+                accords={fragrance.accords}
+                notes={fragrance.notes}
+                imageUrl={fragrance.imageUrl}
+                imageFraming={fragrance.imageFraming}
+                imageWidePad={fragrance.imageWidePad}
+                imageSoftBg={fragrance.imageSoftBg}
+              />
+            </div>
 
-        <div className="detail-info-col">
-          <FragranceReviewsProvider
-            fragrance={{
-              id: fragrance.id,
-              slug: fragrance.slug,
-              name: fragrance.name,
-              houseName: fragrance.house.name,
-            }}
-            inferredWearContexts={fragrance.inferredWearContexts}
-            initialReviews={signals.reviews}
-            viewerAuth={viewerAuth}
-          >
-            <header className="detail-header">
-              <div className="detail-house-row">
-                <Link href={`/houses/${fragrance.house.slug}`} className="detail-house-link">
-                  {fragrance.house.name}
-                </Link>
-                <span className="origin-pill">{fragrance.house.originTier}</span>
-                {fragrance.launchYear ? (
-                  <span className="tabular">{fragrance.launchYear}</span>
-                ) : null}
-              </div>
-
-              <h1 className="detail-title">{fragrance.name}</h1>
-
-              <div className="spec-ledger">
-                <div className="spec-cell">
-                  <span className="spec-label spec-label-inline">
-                    <span>Concentration</span>
-                    <HelpPopover
-                      topic="concentration"
-                      label="Explain Concentration"
-                      title={DOMAIN_HELP_COPY.concentration.title}
-                      body={DOMAIN_HELP_COPY.concentration.body}
-                    />
-                  </span>
-                  <span className="spec-val">{fragrance.concentration}</span>
-                </div>
-                <div className="spec-cell">
-                  <span className="spec-label">
-                    Price Tier{priceBand ? ` (${priceBand})` : ''}
-                  </span>
-                  <span className="spec-val">{fragrance.priceTier ?? '—'}</span>
-                </div>
-                <div className="spec-cell">
-                  <span className="spec-label">Community Rating</span>
-                  <CommunityRatingValue />
-                </div>
-              </div>
-
-              <div className="detail-actions">
-                <FragranceShelfAction
-                  fragrance={{
-                    id: fragrance.id,
-                    slug: fragrance.slug,
-                    name: fragrance.name,
-                    houseName: fragrance.house.name,
-                  }}
-                  viewerAuth={viewerAuth}
-                  initialEntry={initialShelfEntry}
-                />
-                <WriteReviewButton variant="secondary" />
-                <Link href={`/houses/${fragrance.house.slug}`} className="btn-secondary">
-                  View House Lineup
-                </Link>
-              </div>
-
-              {fragrance.needsSpotCheck && fragrance.spotCheckNote ? (
-                <div className="spotcheck-note">
-                  <strong>Primary-source spot check flagged:</strong> {fragrance.spotCheckNote}
-                </div>
-              ) : null}
-            </header>
-
-            <section className="detail-section" aria-label="Olfactory Profile">
-              <div className="section-head">
-                <h2 className="section-title">Olfactory Profile</h2>
-                <span className="section-sub">Catalog reference notes</span>
-              </div>
-
-              <div className="accords-list">
-                {fragrance.accords.map((accord, idx) => (
-                  <div className="accord-row" key={`${fragrance.slug}-${accord}`}>
-                    <span className="accord-label">{accord}</span>
-                    <div className="accord-track" aria-hidden="true">
-                      <div
-                        className="accord-fill"
-                        style={{
-                          width: `${getAccordBarWidth(idx)}%`,
-                          backgroundColor: getAccordColor(accord),
-                        }}
-                      />
+            <div className="detail-info-col">
+              <header className="detail-header">
+                <div className="beli-detail-hero-head">
+                  <div className="beli-detail-hero-titles">
+                    <div className="detail-house-row">
+                      <Link
+                        href={`/houses/${fragrance.house.slug}`}
+                        className="detail-house-link"
+                      >
+                        {fragrance.house.name}
+                      </Link>
+                      <span className="origin-pill">{fragrance.house.originTier}</span>
+                      {fragrance.launchYear ? (
+                        <span className="mono-num beli-launch-year">
+                          {fragrance.launchYear}
+                        </span>
+                      ) : null}
                     </div>
+
+                    <h1 className="detail-title">{fragrance.name}</h1>
                   </div>
-                ))}
-              </div>
 
-              <div className="notes-grid">
-                <div className="note-tier">
-                  <span className="note-tier-label">Top</span>
-                  <span className="note-tier-list">
-                    {fragrance.notes.top.length > 0
-                      ? fragrance.notes.top.join(', ')
-                      : 'Linear / unlisted'}
-                  </span>
+                  <CommunityScoreRing />
                 </div>
-                <div className="note-tier">
-                  <span className="note-tier-label">Heart</span>
-                  <span className="note-tier-list">
-                    {fragrance.notes.heart.length > 0
-                      ? fragrance.notes.heart.join(', ')
-                      : 'Linear / unlisted'}
-                  </span>
+
+                <div className="spec-ledger">
+                  <div className="spec-cell">
+                    <span className="spec-label spec-label-inline">
+                      <span>Concentration</span>
+                      <HelpPopover
+                        topic="concentration"
+                        label="Explain Concentration"
+                        title={DOMAIN_HELP_COPY.concentration.title}
+                        body={DOMAIN_HELP_COPY.concentration.body}
+                      />
+                    </span>
+                    <span className="spec-val">{fragrance.concentration}</span>
+                  </div>
+                  <div className="spec-cell">
+                    <span className="spec-label">
+                      Price Tier{priceBand ? ` (${priceBand})` : ''}
+                    </span>
+                    <span className="spec-val mono-num">{fragrance.priceTier ?? '—'}</span>
+                  </div>
+                  <div className="spec-cell">
+                    <span className="spec-label">Community Rating</span>
+                    <CommunityRatingValue />
+                  </div>
                 </div>
-                <div className="note-tier">
-                  <span className="note-tier-label">Base</span>
-                  <span className="note-tier-list">
-                    {fragrance.notes.base.length > 0
-                      ? fragrance.notes.base.join(', ')
-                      : 'Linear / unlisted'}
-                  </span>
+
+                <div className="detail-actions">
+                  <FragranceDetailShelfButton />
+                  <WriteReviewButton variant="secondary" />
+                  <Link href={`/houses/${fragrance.house.slug}`} className="btn-secondary">
+                    View House Lineup
+                  </Link>
                 </div>
-              </div>
 
-              <p className="prose">{fragrance.description}</p>
+                {fragrance.needsSpotCheck && fragrance.spotCheckNote ? (
+                  <div className="spotcheck-note">
+                    <strong>Primary-source spot check flagged:</strong> {fragrance.spotCheckNote}
+                  </div>
+                ) : null}
+              </header>
 
-              <ReferenceLinksBox sources={combinedSources} whereToSniff={whereToSniff} />
-            </section>
+              <section className="detail-section" aria-label="Olfactory Profile">
+                <div className="section-head">
+                  <h2 className="section-title">Olfactory Profile</h2>
+                  <span className="section-sub">Catalog reference notes</span>
+                </div>
 
-            <TropicalWearContextSection />
+                <div className="accords-list">
+                  {fragrance.accords.map((accord, idx) => (
+                    <div className="accord-row" key={`${fragrance.slug}-${accord}`}>
+                      <span className="accord-label">{accord}</span>
+                      <div className="accord-track" aria-hidden="true">
+                        <div
+                          className="accord-fill"
+                          style={{
+                            width: `${getAccordBarWidth(idx)}%`,
+                            backgroundColor: getAccordColor(accord),
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
 
-            {hasOriginals || hasAlternatives ? (
-              <InspiredBySection
-                heading={inspiredByHeading}
-                fragranceSlug={fragrance.slug}
-                items={allInspiredLinks}
-                initialAggregatesById={signals.inspiredByAggregatesById}
-                initialViewerRatingsById={signals.viewerInspiredByRatingsById}
-                viewerAuth={viewerAuth}
-              />
-            ) : null}
+                <NotePyramidSection notes={fragrance.notes} />
 
-            {fragrance.similarityVotes.length > 0 ? (
-              <SimilarityVotesSection
-                fragranceSlug={fragrance.slug}
-                items={fragrance.similarityVotes}
-                initialCountsById={signals.similarityVoteCountsById}
-                initialVotedIds={signals.viewerSimilarityVoteIds}
-                viewerAuth={viewerAuth}
-              />
-            ) : null}
+                <p className="prose">{fragrance.description}</p>
 
-            <CommunityReviewsSection />
-          </FragranceReviewsProvider>
-        </div>
-      </div>
-    </>
+                <ReferenceLinksBox sources={combinedSources} whereToSniff={whereToSniff} />
+              </section>
+
+              <TropicalWearContextSection />
+
+              {hasOriginals || hasAlternatives ? (
+                <InspiredBySection
+                  heading={inspiredByHeading}
+                  fragranceSlug={fragrance.slug}
+                  items={allInspiredLinks}
+                  initialAggregatesById={signals.inspiredByAggregatesById}
+                  initialViewerRatingsById={signals.viewerInspiredByRatingsById}
+                  viewerAuth={viewerAuth}
+                />
+              ) : null}
+
+              {fragrance.similarityVotes.length > 0 ? (
+                <SimilarityVotesSection
+                  fragranceSlug={fragrance.slug}
+                  items={fragrance.similarityVotes}
+                  initialCountsById={signals.similarityVoteCountsById}
+                  initialVotedIds={signals.viewerSimilarityVoteIds}
+                  viewerAuth={viewerAuth}
+                />
+              ) : null}
+
+              <CommunityReviewsSection />
+            </div>
+          </div>
+
+          <aside
+            className="beli-mobile-detail-dock"
+            aria-label="Quick collector actions"
+            data-mobile-detail-dock="true"
+          >
+            <MobileShelfDockButton />
+            <MobileReviewDockButton />
+          </aside>
+        </FragranceReviewsProvider>
+      </FragranceDetailShelfProvider>
+    </div>
   );
 }
