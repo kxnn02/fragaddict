@@ -2043,6 +2043,10 @@
     gap: 8px;
   }
 
+  .recs-filter-stack {
+    display: none;
+  }
+
   .rec-card {
     padding: 14px;
     gap: 10px;

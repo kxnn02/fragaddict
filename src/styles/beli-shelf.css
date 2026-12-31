@@ -1395,6 +1395,64 @@
   border-radius: var(--r-md);
 }
 
+@media (max-width: 819px) {
+  .shelf-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shelf-abc-header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .shelf-abc-top {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .shelf-handle-title {
+    font-size: 1.25rem;
+    line-height: 1.15;
+  }
+
+  .shelf-display-inline,
+  .shelf-header-meta-row,
+  .format-filter-group {
+    display: none;
+  }
+
+  .shelf-top-right {
+    flex-wrap: nowrap;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .shelf-top-right .share-pill-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+  }
+
+  .shelf-abc-navrow {
+    gap: 8px;
+  }
+
+  .shelf-controls-right {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .shelf-signature-showcase {
+    order: 3;
+  }
+}
+
 @media (min-width: 820px) {
   .shelf-abc-header {
     padding: 20px 24px 16px;
