@@ -252,6 +252,7 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     const plinthFiles = [
       path.join(REPO_ROOT, 'src', 'components', 'discover', 'SpecimenPlinth.tsx'),
       path.join(REPO_ROOT, 'src', 'components', 'detail', 'FragranceHeroVisual.tsx'),
+      path.join(REPO_ROOT, 'src', 'components', 'ui', 'BeliPlinth.tsx'),
     ];
 
     for (const file of plinthFiles) {
@@ -325,7 +326,8 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
       'globals.css must declare a U+20B1 @font-face for Peso Serif',
     ).toMatch(/@font-face\s*\{[^}]*font-family:\s*['"]Peso Serif['"][^}]*unicode-range:\s*U\+20B1/i);
     expect(strippedCss).toMatch(/--font-ui:\s*['"]Peso Sans['"]/);
-    expect(strippedCss).toMatch(/--font-title:\s*['"]Peso Serif['"]/);
+    expect(strippedCss).toMatch(/--font-title:\s*['"]Peso Sans['"]/);
+    expect(strippedCss).toMatch(/--font-mono:\s*['"]Peso Sans['"]/);
     expect(strippedCss).toMatch(/--font-sans:\s*['"]Peso Sans['"]/);
     expect(strippedCss).toMatch(/--font-serif:\s*['"]Peso Serif['"]/);
 

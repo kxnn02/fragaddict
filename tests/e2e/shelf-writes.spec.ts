@@ -189,14 +189,14 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Decant' }).click();
     const ratingFour = sheet.getByRole('button', { name: '4 out of 5' });
     await ratingFour.click();
-    // Ensure pressed buttons preserve high-contrast Alabaster ink even while hovered
+    // Ensure pressed buttons preserve high-contrast white ink on Beli Teal even while hovered
     const pressedColors = await ratingFour.evaluate((el) => {
       const style = window.getComputedStyle(el);
       return { color: style.color, backgroundColor: style.backgroundColor };
     });
     expect(pressedColors).toEqual({
-      color: 'rgb(247, 246, 243)',
-      backgroundColor: 'rgb(20, 20, 19)',
+      color: 'rgb(255, 255, 255)',
+      backgroundColor: 'rgb(14, 91, 99)',
     });
     await sheet.getByLabel(/Private Note/i).fill(secretNote);
 

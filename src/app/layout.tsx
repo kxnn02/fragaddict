@@ -1,22 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import { Baskervville, Hanken_Grotesk } from 'next/font/google';
+import { DM_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { AppShell } from '@/components/shell/AppShell';
 import { BRAND } from '@/config/brand';
 import { buildRootRobotsMetadata, resolveSiteUrl } from '@/domain/env';
 import './globals.css';
 
-const baskervville = Baskervville({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-baskervville',
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-plus-jakarta-sans',
   display: 'swap',
 });
 
-const hankenGrotesk = Hanken_Grotesk({
+const dmMono = DM_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-hanken-grotesk',
+  weight: ['400', '500'],
+  variable: '--font-dm-mono',
   display: 'swap',
 });
 
@@ -42,7 +41,7 @@ export function generateMetadata(): Metadata {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F7F6F3',
+  themeColor: '#FFFFFF',
   viewportFit: 'cover',
 };
 
@@ -52,7 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${baskervville.variable} ${hankenGrotesk.variable}`}>
+    <html lang="en" className={`${plusJakartaSans.variable} ${dmMono.variable}`}>
       <body>
         <AppShell>{children}</AppShell>
       </body>

@@ -193,12 +193,13 @@ test.describe('Discover (/)', () => {
     }
   });
 
-  test('navigates cleanly across all 4 navigation tabs', async ({ page }, testInfo) => {
+  test('navigates cleanly across all 5 navigation tabs', async ({ page }, testInfo) => {
     await page.goto('/');
     const navName = testInfo.project.name === 'mobile' ? 'Mobile navigation' : 'Primary navigation';
     const nav = page.getByRole('navigation', { name: navName });
 
     for (const [label, expectedPath] of [
+      ['Catalog', '/catalog'],
       ['Recs', '/recs'],
       ['Copilot', '/copilot'],
       ['Shelf', '/shelf'],
