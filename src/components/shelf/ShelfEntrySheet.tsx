@@ -392,7 +392,7 @@ export function ShelfEntrySheet({
                 <button
                   key={value}
                   type="button"
-                  className="rsheet-rating-btn tabular"
+                  className="rsheet-rating-btn mono-num"
                   aria-pressed={isSelected}
                   aria-label={`${value} out of 5`}
                   disabled={submitting || removing}
@@ -437,7 +437,7 @@ export function ShelfEntrySheet({
           />
           <div className="rsheet-note-meta">
             <span>Never shown publicly or sent to Copilot.</span>
-            <span className="rsheet-char-count tabular">
+            <span className="rsheet-char-count mono-num">
               {privateNote.length} / {PRIVATE_NOTE_MAX_LENGTH}
             </span>
           </div>
