@@ -9,7 +9,7 @@ import {
   truncateOgLabel,
   type PublicShelfEntry,
 } from '@/domain/shelf';
-import { OG_STONE_PLINTH_HEX, type PreparedOgBottleAsset } from '@/lib/og/assets';
+import type { PreparedOgBottleAsset } from '@/lib/og/assets';
 
 type RenderShelfOgCardInput = {
   shelf: PublicCollectorShelf;
@@ -17,7 +17,21 @@ type RenderShelfOgCardInput = {
   assetsBySlug: ReadonlyMap<string, PreparedOgBottleAsset>;
 };
 
-const SLOT_WIDTH = 236;
+const BELI = {
+  bg: '#FFFFFF',
+  surface: '#F5F8F8',
+  surface2: '#ECF2F2',
+  border: '#E2E9EA',
+  borderStrong: '#CBD7D9',
+  ink: '#11181C',
+  ink2: '#4A575D',
+  ink3: '#68767C',
+  teal: '#0E5B63',
+  tealSoft: '#E7F2F3',
+  tealBorder: '#C1DDE0',
+} as const;
+
+const SLOT_WIDTH = 248;
 
 function fitWithin(
   srcWidth: number,
@@ -54,21 +68,21 @@ function renderArtifact(
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          height: 206,
+          height: 186,
         }}
       >
         <div
           style={{
             display: 'flex',
-            width: 50,
-            height: 38,
-            borderTopLeftRadius: 3,
-            borderTopRightRadius: 3,
-            border: isGoldCap ? '1px solid #8E7037' : '1px solid #969288',
+            width: 46,
+            height: 34,
+            borderTopLeftRadius: 4,
+            borderTopRightRadius: 4,
+            border: isGoldCap ? '1px solid #96773C' : `1px solid ${BELI.borderStrong}`,
             borderBottom: 'none',
             background: isGoldCap
               ? 'linear-gradient(90deg, #B59557 0%, #E7D29B 44%, #9A7B3F 100%)'
-              : 'linear-gradient(90deg, #B9B5AC 0%, #ECEAE4 42%, #9F9B92 100%)',
+              : 'linear-gradient(90deg, #CBD7D9 0%, #F5F8F8 44%, #AEBFC2 100%)',
           }}
         />
         <div
@@ -78,17 +92,16 @@ function renderArtifact(
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'space-between',
-            width: 66,
-            height: 168,
-            border: '1px solid #BDB8AC',
-            borderBottomLeftRadius: 7,
-            borderBottomRightRadius: 7,
-            paddingTop: 14,
-            paddingBottom: 10,
+            width: 62,
+            height: 152,
+            border: `1px solid ${BELI.borderStrong}`,
+            borderBottomLeftRadius: 8,
+            borderBottomRightRadius: 8,
+            paddingTop: 12,
+            paddingBottom: 9,
             paddingLeft: 4,
             paddingRight: 4,
-            background:
-              'linear-gradient(90deg, rgba(255,255,255,0.92) 0%, rgba(242,239,232,0.9) 58%, rgba(214,209,200,0.95) 100%)',
+            backgroundColor: BELI.bg,
             overflow: 'hidden',
           }}
         >
@@ -99,11 +112,11 @@ function renderArtifact(
               left: 3,
               right: 3,
               bottom: 3,
-              height: '56%',
+              height: '54%',
               backgroundColor: primaryAccordColor,
-              opacity: 0.24,
-              borderBottomLeftRadius: 4,
-              borderBottomRightRadius: 4,
+              opacity: 0.2,
+              borderBottomLeftRadius: 5,
+              borderBottomRightRadius: 5,
             }}
           />
           <div
@@ -113,10 +126,11 @@ function renderArtifact(
               flexDirection: 'column',
               alignItems: 'center',
               width: '100%',
-              backgroundColor: '#FCFBF9',
-              border: '1px solid #DDDAD1',
-              paddingTop: 7,
-              paddingBottom: 7,
+              backgroundColor: BELI.bg,
+              border: `1px solid ${BELI.border}`,
+              borderRadius: 4,
+              paddingTop: 6,
+              paddingBottom: 6,
               paddingLeft: 3,
               paddingRight: 3,
               textAlign: 'center',
@@ -125,11 +139,10 @@ function renderArtifact(
             <span
               style={{
                 fontFamily: 'Hanken Grotesk',
-                fontSize: 6.5,
+                fontSize: 7,
                 fontWeight: 700,
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-                color: '#52504B',
+                letterSpacing: '0.04em',
+                color: BELI.ink3,
                 lineHeight: 1.2,
               }}
             >
@@ -137,10 +150,10 @@ function renderArtifact(
             </span>
             <span
               style={{
-                fontFamily: 'Baskervville',
+                fontFamily: 'Hanken Grotesk',
                 fontSize: 10,
-                fontWeight: 400,
-                color: '#141413',
+                fontWeight: 700,
+                color: BELI.ink,
                 marginTop: 2,
                 lineHeight: 1.15,
               }}
@@ -154,8 +167,7 @@ function renderArtifact(
               fontFamily: 'Hanken Grotesk',
               fontSize: 11,
               fontWeight: 700,
-              letterSpacing: '0.04em',
-              color: '#34322E',
+              color: BELI.teal,
             }}
           >
             10ml
@@ -166,7 +178,7 @@ function renderArtifact(
   }
 
   if (bottleFormat === 'Sample') {
-    const sampleTitle = truncateOgLabel(fragrance.name, 26);
+    const sampleTitle = truncateOgLabel(fragrance.name, 24);
 
     return (
       <div
@@ -174,12 +186,12 @@ function renderArtifact(
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          width: 146,
-          height: 162,
-          backgroundColor: '#FAF9F6',
-          border: '1px solid #D4CFC5',
-          boxShadow: '10px 0 0 #E3DFD6, 11px 0 0 #C8C3B8',
-          paddingTop: 15,
+          width: 144,
+          height: 152,
+          backgroundColor: BELI.bg,
+          border: `1px solid ${BELI.borderStrong}`,
+          borderRadius: 10,
+          paddingTop: 14,
           paddingRight: 14,
           paddingBottom: 12,
           paddingLeft: 14,
@@ -190,9 +202,8 @@ function renderArtifact(
             fontFamily: 'Hanken Grotesk',
             fontSize: 10,
             fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: '#6C6962',
+            letterSpacing: '0.04em',
+            color: BELI.ink3,
             lineHeight: 1.25,
           }}
         >
@@ -200,11 +211,11 @@ function renderArtifact(
         </span>
         <span
           style={{
-            fontFamily: 'Baskervville',
-            fontSize: sampleTitle.length > 18 ? 16 : 18,
-            fontWeight: 400,
-            color: '#141413',
-            lineHeight: 1.18,
+            fontFamily: 'Hanken Grotesk',
+            fontSize: sampleTitle.length > 18 ? 15 : 17,
+            fontWeight: 700,
+            color: BELI.ink,
+            lineHeight: 1.2,
           }}
         >
           {sampleTitle}
@@ -215,16 +226,16 @@ function renderArtifact(
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderTop: '1px solid #E5E1D8',
-            paddingTop: 6,
+            borderTop: `1px solid ${BELI.border}`,
+            paddingTop: 7,
           }}
         >
           <span
             style={{
               fontFamily: 'Hanken Grotesk',
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 700,
-              color: '#141413',
+              color: BELI.teal,
             }}
           >
             2ml
@@ -232,14 +243,12 @@ function renderArtifact(
           <span
             style={{
               fontFamily: 'Hanken Grotesk',
-              fontSize: 9,
+              fontSize: 10,
               fontWeight: 600,
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
-              color: '#6C6962',
+              color: BELI.ink3,
             }}
           >
-            SAMPLE
+            Sample
           </span>
         </div>
       </div>
@@ -251,18 +260,18 @@ function renderArtifact(
       <div
         style={{
           display: 'flex',
-          width: 148,
-          height: 214,
-          border: '1px solid #C5C1B6',
-          borderRadius: 2,
-          backgroundColor: '#FCFBF9',
+          width: 136,
+          height: 196,
+          border: `1px solid ${BELI.borderStrong}`,
+          borderRadius: 10,
+          backgroundColor: BELI.bg,
           overflow: 'hidden',
         }}
       >
         <img
           src={asset.dataUri}
-          width={146}
-          height={212}
+          width={134}
+          height={194}
           alt={`${fragrance.house.name} ${fragrance.name}`}
           style={{ display: 'flex', objectFit: 'cover' }}
         />
@@ -271,7 +280,7 @@ function renderArtifact(
   }
 
   if (asset) {
-    const fitted = fitWithin(asset.width, asset.height, 172, 232);
+    const fitted = fitWithin(asset.width, asset.height, 160, 204);
     return (
       <img
         src={asset.dataUri}
@@ -283,10 +292,10 @@ function renderArtifact(
     );
   }
 
-  // Upright minimalist archival perfume box fallback when no approved cutout exists.
+  // Upright minimalist archival specimen card when no cutout exists.
   const topAccords = fragrance.accords.slice(0, 3);
   const accordWeights = [5, 3, 2];
-  const boxTitle = truncateOgLabel(fragrance.name, 26);
+  const boxTitle = truncateOgLabel(fragrance.name, 24);
 
   return (
     <div
@@ -296,12 +305,12 @@ function renderArtifact(
         justifyContent: 'space-between',
         alignItems: 'center',
         textAlign: 'center',
-        width: 152,
-        height: 220,
-        backgroundColor: '#FAF9F6',
-        border: '1px solid #D4CFC5',
-        boxShadow: '10px 0 0 #E1DDD3',
-        paddingTop: 18,
+        width: 148,
+        height: 198,
+        backgroundColor: BELI.bg,
+        border: `1px solid ${BELI.borderStrong}`,
+        borderRadius: 10,
+        paddingTop: 16,
         paddingRight: 14,
         paddingBottom: 14,
         paddingLeft: 14,
@@ -312,9 +321,8 @@ function renderArtifact(
           fontFamily: 'Hanken Grotesk',
           fontSize: 11,
           fontWeight: 700,
-          letterSpacing: '0.09em',
-          textTransform: 'uppercase',
-          color: '#52504B',
+          letterSpacing: '0.04em',
+          color: BELI.ink3,
           lineHeight: 1.25,
         }}
       >
@@ -322,11 +330,11 @@ function renderArtifact(
       </span>
       <span
         style={{
-          fontFamily: 'Baskervville',
-          fontSize: boxTitle.length > 18 ? 17 : 20,
-          fontWeight: 400,
-          color: '#141413',
-          lineHeight: 1.15,
+          fontFamily: 'Hanken Grotesk',
+          fontSize: boxTitle.length > 18 ? 16 : 18,
+          fontWeight: 700,
+          color: BELI.ink,
+          lineHeight: 1.2,
         }}
       >
         {boxTitle}
@@ -345,9 +353,7 @@ function renderArtifact(
             fontFamily: 'Hanken Grotesk',
             fontSize: 11,
             fontWeight: 600,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: '#6C6962',
+            color: BELI.ink2,
           }}
         >
           {fragrance.concentration}
@@ -359,6 +365,8 @@ function renderArtifact(
               flexDirection: 'row',
               width: '100%',
               height: 5,
+              borderRadius: 999,
+              overflow: 'hidden',
             }}
           >
             {topAccords.map((accord, idx) => (
@@ -380,9 +388,9 @@ function renderArtifact(
 }
 
 /**
- * Pure Gallery Monochrome 1200x630 Open Graph card JSX tree for Satori (`next/og`).
- * Consumes strictly `PublicCollectorShelf` / `PublicShelfEntry` — never private notes
- * or auth identifiers.
+ * Beli OS 1200x630 Open Graph card JSX tree for Satori (`next/og`).
+ * Consumes strictly public shelf DTOs — pure white canvas (#FFFFFF),
+ * Beli Teal (#0E5B63) header accents, #F5F8F8 stepped plinths, and #E2E9EA hairlines.
  */
 export function renderShelfOgCard({
   shelf,
@@ -406,13 +414,13 @@ export function renderShelfOgCard({
         justifyContent: 'space-between',
         width: '100%',
         height: '100%',
-        backgroundColor: '#F7F6F3',
-        paddingTop: 36,
-        paddingRight: 48,
-        paddingBottom: 32,
-        paddingLeft: 48,
+        backgroundColor: BELI.bg,
+        paddingTop: 34,
+        paddingRight: 44,
+        paddingBottom: 30,
+        paddingLeft: 44,
         fontFamily: 'Hanken Grotesk',
-        color: '#141413',
+        color: BELI.ink,
       }}
     >
       {/* Header Row */}
@@ -421,26 +429,26 @@ export function renderShelfOgCard({
           display: 'flex',
           flexDirection: 'row',
           justifyContent: 'space-between',
-          alignItems: 'flex-start',
+          alignItems: 'center',
           paddingBottom: 18,
-          borderBottom: '1px solid #DDDAD1',
+          borderBottom: `1px solid ${BELI.border}`,
         }}
       >
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 6,
+            gap: 5,
           }}
         >
           <span
             style={{
-              fontFamily: 'Baskervville',
-              fontSize: 46,
-              fontWeight: 400,
+              fontFamily: 'Hanken Grotesk',
+              fontSize: 42,
+              fontWeight: 700,
               lineHeight: 1.05,
-              letterSpacing: '-0.015em',
-              color: '#141413',
+              letterSpacing: '-0.025em',
+              color: BELI.ink,
             }}
           >
             {displayHandle}
@@ -449,8 +457,8 @@ export function renderShelfOgCard({
             style={{
               fontFamily: 'Hanken Grotesk',
               fontSize: 18,
-              fontWeight: 400,
-              color: '#52504B',
+              fontWeight: 500,
+              color: BELI.ink2,
             }}
           >
             {subtitle}
@@ -462,187 +470,194 @@ export function renderShelfOgCard({
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'flex-end',
-            gap: 6,
-            paddingTop: 4,
+            gap: 8,
           }}
         >
-          <span
+          <div
             style={{
-              fontFamily: 'Hanken Grotesk',
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: '0.16em',
-              color: '#141413',
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
             }}
           >
-            {`${BRAND.name.toUpperCase()} · ${BRAND.regionLabel}`}
-          </span>
-          <span
+            <div
+              style={{
+                display: 'flex',
+                width: 10,
+                height: 10,
+                borderRadius: 999,
+                backgroundColor: BELI.teal,
+              }}
+            />
+            <span
+              style={{
+                fontFamily: 'Hanken Grotesk',
+                fontSize: 20,
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                color: BELI.ink,
+              }}
+            >
+              {BRAND.name}
+            </span>
+            <span
+              style={{
+                fontFamily: 'Hanken Grotesk',
+                fontSize: 12,
+                fontWeight: 700,
+                color: BELI.teal,
+                backgroundColor: BELI.tealSoft,
+                border: `1px solid ${BELI.tealBorder}`,
+                borderRadius: 999,
+                paddingTop: 3,
+                paddingRight: 9,
+                paddingBottom: 3,
+                paddingLeft: 9,
+              }}
+            >
+              {BRAND.regionLabel}
+            </span>
+          </div>
+          <div
             style={{
-              fontFamily: 'Hanken Grotesk',
-              fontSize: 13,
-              fontWeight: 600,
-              letterSpacing: '0.12em',
-              color: '#6C6962',
+              display: 'flex',
+              alignItems: 'center',
+              paddingTop: 5,
+              paddingRight: 14,
+              paddingBottom: 5,
+              paddingLeft: 14,
+              borderRadius: 999,
+              backgroundColor: BELI.teal,
+              color: BELI.bg,
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: '0.06em',
             }}
           >
             COLLECTOR SHELF
-          </span>
+          </div>
         </div>
       </div>
 
-      {/* Centerpiece: Stone Plinth & Limestone Ledge */}
+      {/* Centerpiece: Top-4 Beli OS Stepped Plinths (#F5F8F8) */}
       <div
         style={{
           display: 'flex',
           flex: 1,
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-          marginTop: 18,
-          marginBottom: 18,
-          backgroundColor: OG_STONE_PLINTH_HEX,
-          border: '1px solid #DDDAD1',
+          flexDirection: 'row',
+          alignItems: 'stretch',
+          justifyContent: showcaseEntries.length > 0 ? 'space-between' : 'center',
+          gap: 16,
+          marginTop: 20,
+          marginBottom: 20,
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            justifyContent: showcaseEntries.length > 0 ? 'space-around' : 'center',
-            paddingTop: 22,
-            paddingRight: 40,
-            paddingBottom: 0,
-            paddingLeft: 40,
-          }}
-        >
-          {showcaseEntries.length > 0 ? (
-            showcaseEntries.map((entry, idx) => (
+        {showcaseEntries.length > 0 ? (
+          showcaseEntries.map((entry, idx) => {
+            const metaLine =
+              entry.bottleFormat === 'Decant'
+                ? `${truncateOgLabel(entry.fragrance.house.name, 20)} · 10ml`
+                : entry.bottleFormat === 'Sample'
+                  ? `${truncateOgLabel(entry.fragrance.house.name, 20)} · 2ml`
+                  : truncateOgLabel(entry.fragrance.house.name, 24);
+
+            return (
               <div
                 key={entry.id}
                 style={{
                   display: 'flex',
+                  flex: 1,
+                  maxWidth: SLOT_WIDTH + 24,
                   flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  width: SLOT_WIDTH,
-                  height: '100%',
-                }}
-              >
-                {renderArtifact(entry, assetsBySlug.get(entry.fragrance.slug), idx)}
-              </div>
-            ))
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                paddingBottom: 24,
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: 'Baskervville',
-                  fontSize: 22,
-                  color: '#6C6962',
-                }}
-              >
-                {`Curating first Fragrances on ${BRAND.name}`}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Limestone Ledge Slab */}
-        <div
-          style={{
-            display: 'flex',
-            position: 'relative',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: showcaseEntries.length > 0 ? 'space-around' : 'center',
-            height: 52,
-            paddingTop: 4,
-            paddingLeft: 40,
-            paddingRight: 40,
-            borderTop: '1px solid #C5C0B4',
-            background:
-              'linear-gradient(180deg, #EAE5DA 0%, #DFD9CC 65%, #CFC9BC 100%)',
-          }}
-        >
-          {showcaseEntries.map((entry) => {
-            const metaLine =
-              entry.bottleFormat === 'Decant'
-                ? `${truncateOgLabel(entry.fragrance.house.name, 22)} · 10ml`
-                : entry.bottleFormat === 'Sample'
-                  ? `${truncateOgLabel(entry.fragrance.house.name, 22)} · 2ml`
-                  : truncateOgLabel(entry.fragrance.house.name, 26);
-
-            const shadowWidth =
-              entry.bottleFormat === 'Decant'
-                ? 76
-                : entry.bottleFormat === 'Sample'
-                  ? 148
-                  : 158;
-
-            return (
-              <div
-                key={`${entry.id}-caption`}
-                style={{
-                  display: 'flex',
-                  position: 'relative',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: SLOT_WIDTH,
-                  height: '100%',
-                  gap: 2,
+                  justifyContent: 'space-between',
+                  backgroundColor: BELI.bg,
+                  border: `1px solid ${BELI.border}`,
+                  borderRadius: 16,
+                  padding: 12,
                 }}
               >
                 <div
                   style={{
                     display: 'flex',
-                    position: 'absolute',
-                    top: -4,
-                    width: shadowWidth,
-                    height: 6,
-                    background:
-                      'radial-gradient(ellipse at center, rgba(20, 20, 19, 0.24) 0%, rgba(20, 20, 19, 0) 76%)',
-                  }}
-                />
-                <span
-                  style={{
-                    fontFamily: 'Hanken Grotesk',
-                    fontSize: 10,
-                    fontWeight: 600,
-                    letterSpacing: '0.07em',
-                    textTransform: 'uppercase',
-                    color: '#6C6962',
-                    textAlign: 'center',
-                    lineHeight: 1.1,
+                    flex: 1,
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    backgroundColor: BELI.surface,
+                    borderRadius: 12,
+                    paddingTop: 14,
+                    paddingRight: 12,
+                    paddingBottom: 14,
+                    paddingLeft: 12,
                   }}
                 >
-                  {metaLine}
-                </span>
-                <span
+                  {renderArtifact(entry, assetsBySlug.get(entry.fragrance.slug), idx)}
+                </div>
+
+                <div
                   style={{
-                    fontFamily: 'Hanken Grotesk',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: '#2A2825',
-                    textAlign: 'center',
-                    lineHeight: 1.15,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingTop: 10,
+                    paddingBottom: 2,
+                    gap: 3,
                   }}
                 >
-                  {truncateOgLabel(entry.fragrance.name, 28)}
-                </span>
+                  <span
+                    style={{
+                      fontFamily: 'Hanken Grotesk',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: BELI.ink3,
+                      textAlign: 'center',
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {metaLine}
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: 'Hanken Grotesk',
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: BELI.ink,
+                      textAlign: 'center',
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {truncateOgLabel(entry.fragrance.name, 26)}
+                  </span>
+                </div>
               </div>
             );
-          })}
-        </div>
+          })
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: BELI.surface,
+              border: `1px solid ${BELI.border}`,
+              borderRadius: 16,
+            }}
+          >
+            <span
+              style={{
+                fontFamily: 'Hanken Grotesk',
+                fontSize: 22,
+                fontWeight: 600,
+                color: BELI.ink2,
+              }}
+            >
+              {`Curating first Fragrances on ${BRAND.name}`}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Bottom Telemetry Ledger */}
@@ -652,8 +667,8 @@ export function renderShelfOgCard({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingTop: 14,
-          borderTop: '1px solid #DDDAD1',
+          paddingTop: 16,
+          borderTop: `1px solid ${BELI.border}`,
           gap: 20,
         }}
       >
@@ -662,34 +677,34 @@ export function renderShelfOgCard({
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
+            gap: 12,
           }}
         >
-          <span
+          <div
             style={{
+              display: 'flex',
+              alignItems: 'center',
+              paddingTop: 6,
+              paddingRight: 14,
+              paddingBottom: 6,
+              paddingLeft: 14,
+              borderRadius: 999,
+              backgroundColor: BELI.tealSoft,
+              border: `1px solid ${BELI.tealBorder}`,
               fontFamily: 'Hanken Grotesk',
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: 700,
-              color: '#141413',
+              color: BELI.teal,
             }}
           >
             {`${shelf.counts.Owned} Owned`}
-          </span>
-          <span
-            style={{
-              fontFamily: 'Hanken Grotesk',
-              fontSize: 18,
-              color: '#C5C1B6',
-            }}
-          >
-            ·
-          </span>
+          </div>
           <span
             style={{
               fontFamily: 'Hanken Grotesk',
               fontSize: 16,
               fontWeight: 500,
-              color: '#52504B',
+              color: BELI.ink2,
             }}
           >
             {formatSummary}
@@ -708,14 +723,13 @@ export function renderShelfOgCard({
             <span
               style={{
                 fontFamily: 'Hanken Grotesk',
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: '0.09em',
-                color: '#6C6962',
+                fontSize: 12,
+                fontWeight: 600,
+                color: BELI.ink3,
                 marginRight: 4,
               }}
             >
-              TOP ACCORDS
+              Top Accords
             </span>
             {topAccords.map((accord) => (
               <div
@@ -729,9 +743,9 @@ export function renderShelfOgCard({
                   paddingRight: 12,
                   paddingBottom: 6,
                   paddingLeft: 12,
-                  backgroundColor: '#FCFBF9',
-                  border: '1px solid #DDDAD1',
-                  borderRadius: 4,
+                  backgroundColor: BELI.surface,
+                  border: `1px solid ${BELI.border}`,
+                  borderRadius: 999,
                 }}
               >
                 <div
@@ -748,7 +762,7 @@ export function renderShelfOgCard({
                     fontFamily: 'Hanken Grotesk',
                     fontSize: 14,
                     fontWeight: 600,
-                    color: '#141413',
+                    color: BELI.ink,
                   }}
                 >
                   {accord.accord}

@@ -1,4 +1,4 @@
-import { ArrowUpRight } from '@phosphor-icons/react/ssr';
+import { ArrowUpRight, MapPin } from '@phosphor-icons/react/ssr';
 import { extractReferenceLinks } from '@/domain/catalog';
 
 type ReferenceLinksBoxProps = {
@@ -14,9 +14,12 @@ export function ReferenceLinksBox({ sources, whereToSniff }: ReferenceLinksBoxPr
   }
 
   return (
-    <div className="sniff-box">
+    <div className="sniff-box beli-sniff-box">
       <div className="sniff-box-head">
-        <strong>Official House &amp; Where to Sniff</strong>
+        <span className="beli-sniff-title-wrap">
+          <MapPin size={15} weight="light" aria-hidden="true" />
+          <strong>Official House &amp; Where to Sniff</strong>
+        </span>
         <span className="section-sub">Reference only · non-ecommerce</span>
       </div>
 

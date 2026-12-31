@@ -8,9 +8,10 @@ import { LazyReportReviewSheet } from '@/components/reviews/LazyReportReviewShee
 import { LazyReviewSheet } from '@/components/reviews/LazyReviewSheet';
 import type { ReviewSheetFragranceTarget } from '@/components/reviews/ReviewSheet';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
+import { ChipRow } from '@/components/ui/ChipRow';
+import { ScoreRing } from '@/components/ui/ScoreRing';
 import {
   WEAR_CONTEXTS,
-  WEAR_CONTEXT_COLORS,
   type WearContext,
 } from '@/domain/catalog';
 import {
@@ -180,12 +181,58 @@ export function FragranceReviewsProvider({
 export function CommunityRatingValue() {
   const { aggregates } = useFragranceReviews();
   if (aggregates.reviewCount === 0 || aggregates.averageRating === null) {
-    return <span className="spec-val">Unrated (0)</span>;
+    return <span className="spec-val mono-num">Unrated (0)</span>;
   }
   return (
-    <span className="spec-val" data-community-rating="live">
+    <span className="spec-val mono-num" data-community-rating="live">
       {aggregates.averageRating.toFixed(1)} / 5 ({aggregates.reviewCount})
     </span>
+  );
+}
+
+export function CommunityScoreRing() {
+  const { aggregates } = useFragranceReviews();
+  const hasReviews = aggregates.reviewCount > 0 && aggregates.averageRating !== null;
+
+  return (
+    <div className="beli-hero-score" data-hero-score-ring="true">
+      <ScoreRing
+        score={hasReviews ? aggregates.averageRating : null}
+        scale="5"
+        size="lg"
+        ariaLabel={
+          hasReviews
+            ? `Collector score ${(aggregates.averageRating! * 2).toFixed(1)} out of 10 from ${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'review' : 'reviews'}`
+            : 'Not yet rated by collectors'
+        }
+      />
+      <span className="beli-hero-score-caption mono-num">
+        {hasReviews
+          ? `${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'review' : 'reviews'}`
+          : 'Unrated'}
+      </span>
+    </div>
+  );
+}
+
+export function MobileReviewDockButton() {
+  const { viewerReview, openReviewSheet } = useFragranceReviews();
+  const label = viewerReview ? 'Edit Review' : 'Write Review';
+
+  return (
+    <button
+      type="button"
+      className="beli-dock-btn is-secondary"
+      data-mobile-dock-review="true"
+      onClick={openReviewSheet}
+    >
+      <PencilSimple
+        size={16}
+        weight={viewerReview ? 'fill' : 'light'}
+        aria-hidden="true"
+      />
+      <span>{label}</span>
+    </button>
   );
 }
 
@@ -224,40 +271,40 @@ export function TropicalWearContextSection() {
         <h2 className="section-title">Tropical Wear Context</h2>
         <span className="section-sub">
           {hasLiveReviews
-            ? `${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'Review' : 'Reviews'} · Tap a bar to filter`
+            ? `${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'Review' : 'Reviews'} · Tap a ring to filter`
             : '0 community Reviews yet · Estimated from catalog profile'}
         </span>
       </div>
 
       {hasLiveReviews ? (
-        <div className="wear-list" data-wear-telemetry="live">
-          {WEAR_CONTEXTS.map((context) => {
-            const stat = statsByContext.get(context);
-            const pct = stat?.pct ?? 0;
-            const isSelected = selectedWearContext === context;
-            return (
-              <button
-                key={context}
-                type="button"
-                className={`wear-row wear-bar-btn ${isSelected ? 'is-selected' : ''}`.trim()}
-                aria-pressed={isSelected}
-                data-wear-bar={context}
-                onClick={() => toggleWearContextFilter(context)}
-              >
-                <span className="wear-name">{context}</span>
-                <div className="wear-track" aria-hidden="true">
-                  <div
-                    className="wear-fill"
-                    style={{
-                      width: `${pct}%`,
-                      backgroundColor: pct > 0 ? WEAR_CONTEXT_COLORS[context] : 'transparent',
-                    }}
+        <div className="beli-wear-rings-wrap" data-wear-telemetry="live">
+          <div className="beli-wear-rings-grid">
+            {WEAR_CONTEXTS.map((context) => {
+              const stat = statsByContext.get(context);
+              const pct = stat?.pct ?? 0;
+              const isSelected = selectedWearContext === context;
+              const ringScore = pct > 0 ? pct / 10 : null;
+              return (
+                <button
+                  key={context}
+                  type="button"
+                  className={`beli-wear-ring-card ${isSelected ? 'is-selected' : ''}`.trim()}
+                  aria-pressed={isSelected}
+                  data-wear-bar={context}
+                  onClick={() => toggleWearContextFilter(context)}
+                >
+                  <ScoreRing
+                    score={ringScore}
+                    scale="10"
+                    size="md"
+                    ariaLabel={`${context} ${pct}% consensus`}
                   />
-                </div>
-                <span className="wear-pct tabular">{pct}%</span>
-              </button>
-            );
-          })}
+                  <span className="beli-wear-ring-name">{context}</span>
+                  <span className="beli-wear-ring-pct mono-num">{pct}%</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="wear-estimated-block" data-wear-telemetry="estimated">
@@ -357,10 +404,10 @@ export function CommunityReviewsSection() {
       </div>
 
       {reviews.length > 0 ? (
-        <div className="review-controls" role="region" aria-label="Review filters">
+        <ChipRow ariaLabel="Review filters" className="review-controls">
           <button
             type="button"
-            className={`pill-btn ${ownedOrTriedOnly ? 'is-active' : ''}`.trim()}
+            className={`beli-chip ${ownedOrTriedOnly ? 'is-active' : ''}`.trim()}
             aria-pressed={ownedOrTriedOnly}
             data-filter-owned-tried="true"
             onClick={() => setOwnedOrTriedOnly(!ownedOrTriedOnly)}
@@ -371,7 +418,7 @@ export function CommunityReviewsSection() {
           {selectedWearContext ? (
             <button
               type="button"
-              className="pill-btn is-active review-wear-filter-chip"
+              className="beli-chip is-active review-wear-filter-chip"
               aria-label={`Clear ${selectedWearContext} filter`}
               data-active-wear-filter={selectedWearContext}
               onClick={clearWearContextFilter}
@@ -380,7 +427,7 @@ export function CommunityReviewsSection() {
               <X size={12} weight="light" aria-hidden="true" />
             </button>
           ) : null}
-        </div>
+        </ChipRow>
       ) : null}
 
       {reviews.length === 0 ? (
@@ -428,10 +475,13 @@ export function CommunityReviewsSection() {
                   ) : null}
                 </div>
 
-                <span className="review-rating tabular" aria-label={`Rated ${review.rating} out of 5`}>
-                  <Star size={13} weight="fill" aria-hidden="true" />
-                  <span>{review.rating} / 5</span>
-                </span>
+                <div className="beli-review-score-group">
+                  <ScoreRing score={review.rating} scale="5" size="sm" />
+                  <span className="review-rating mono-num" aria-label={`Rated ${review.rating} out of 5`}>
+                    <Star size={12} weight="fill" aria-hidden="true" />
+                    <span>{review.rating} / 5</span>
+                  </span>
+                </div>
               </div>
 
               <div className="review-tags">

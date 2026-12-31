@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldWarning } from '@phosphor-icons/react/dist/ssr';
+import '@/styles/beli-auth-admin.css';
 import { LazyAdminQueueClient } from '@/components/admin/LazyAdminQueueClient';
 import { BRAND } from '@/config/brand';
 import { getAdminQueueSnapshot, listAdminCollectors } from '@/db/queries/admin';

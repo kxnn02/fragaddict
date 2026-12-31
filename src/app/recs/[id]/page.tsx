@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Books, CaretLeft } from '@phosphor-icons/react/ssr';
 import { RecThreadClient } from '@/components/recs/RecThreadClient';
+import { BeliPlinth } from '@/components/ui/BeliPlinth';
 import {
   getPublicRecRequestById,
   listDefaultReplyComboboxFragrances,
@@ -13,6 +14,7 @@ import { PRICE_TIER_BANDS, truncateMetaDescription } from '@/domain/catalog';
 import { formatRecDate, RecRequestIdSchema } from '@/domain/recs';
 import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
+import '@/styles/beli-recs-copilot.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -179,12 +181,21 @@ export default async function RecDetailPage({ params }: RecDetailPageProps) {
                     href={`/fragrances/${item.fragranceSlug}`}
                     className="rec-snapshot-link"
                   >
-                    <span className="rec-snapshot-house">{item.houseName}</span>
-                    <span className="rec-snapshot-name">{item.fragranceName}</span>
-                    <span className="rec-snapshot-meta tabular">
-                      {item.bottleFormat} · {item.concentration}
-                      {item.priceTier ? ` · ${item.priceTier}` : ''}
-                    </span>
+                    <BeliPlinth
+                      name={item.fragranceName}
+                      houseName={item.houseName}
+                      imageUrl={item.imageUrl}
+                      imageFraming={item.imageFraming}
+                      size="thumb"
+                    />
+                    <div className="rec-snapshot-copy">
+                      <span className="rec-snapshot-house">{item.houseName}</span>
+                      <span className="rec-snapshot-name">{item.fragranceName}</span>
+                      <span className="rec-snapshot-meta tabular">
+                        {item.bottleFormat} · {item.concentration}
+                        {item.priceTier ? ` · ${item.priceTier}` : ''}
+                      </span>
+                    </div>
                   </Link>
                 </li>
               ))}

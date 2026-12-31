@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import '@/styles/beli-auth-admin.css';
 import { LoginClient } from '@/components/auth/LoginClient';
 import { BRAND } from '@/config/brand';
 import {

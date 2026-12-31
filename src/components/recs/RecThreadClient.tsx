@@ -16,6 +16,8 @@ import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import { FragranceComboboxPicker } from '@/components/recs/FragranceComboboxPicker';
 import { LazyReportRecReplySheet } from '@/components/recs/LazyReportRecReplySheet';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
+import { BeliPlinth } from '@/components/ui/BeliPlinth';
+import { ScoreRing } from '@/components/ui/ScoreRing';
 import {
   formatRecDate,
   REC_REPLY_EXPLANATION_MAX_LENGTH,
@@ -419,7 +421,7 @@ export function RecThreadClient({
                           data-picked-badge="true"
                         >
                           <CheckCircle size={13} weight="fill" aria-hidden="true" />
-                          <span>Picked / Helpful</span>
+                          <span>OP&apos;s Pick</span>
                         </span>
                       ) : null}
                     </div>
@@ -437,14 +439,6 @@ export function RecThreadClient({
                     {reply.fragrances.map((frag) => {
                       const existingEntry = shelfByFragranceId.get(frag.id);
                       const isSavingWishlist = pendingWishlistIds.has(frag.id);
-                      const isTypographic =
-                        !frag.imageUrl || frag.imageFraming === 'typographic';
-                      const imgClass = [
-                        frag.imageFraming === 'cover' ? 'is-cover' : '',
-                        frag.imageFraming === 'png' ? 'is-png' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ');
 
                       return (
                         <div
@@ -456,24 +450,16 @@ export function RecThreadClient({
                             href={`/fragrances/${frag.slug}`}
                             className="rec-tagged-link"
                           >
-                            <div
-                              className={`rec-tagged-thumb ${frag.imageFraming === 'cover' ? 'is-cover' : ''} ${isTypographic ? 'is-typographic' : ''}`.trim()}
-                            >
-                              {isTypographic ? (
-                                <span
-                                  className="rec-tagged-typo"
-                                  aria-hidden="true"
-                                >
-                                  {frag.name.slice(0, 2)}
-                                </span>
-                              ) : (
-                                <img
-                                  src={frag.imageUrl ?? undefined}
-                                  alt={`${frag.houseName} ${frag.name}`}
-                                  className={imgClass || undefined}
-                                />
-                              )}
-                            </div>
+                            <BeliPlinth
+                              name={frag.name}
+                              houseName={frag.houseName}
+                              imageUrl={frag.imageUrl}
+                              imageFraming={frag.imageFraming}
+                              imageWidePad={frag.imageWidePad}
+                              imageSoftBg={frag.imageSoftBg}
+                              accords={frag.accords}
+                              size="thumb"
+                            />
 
                             <div className="rec-tagged-copy">
                               <span className="rec-tagged-house">{frag.houseName}</span>
@@ -485,44 +471,51 @@ export function RecThreadClient({
                             </div>
                           </Link>
 
-                          <div className="rec-tagged-action">
-                            {existingEntry?.status === 'Wishlist' ? (
-                              <span
-                                className="rec-wishlist-saved"
-                                data-wishlist-state="wishlist"
-                                data-wishlist-slug={frag.slug}
-                              >
-                                <Check size={14} weight="light" aria-hidden="true" />
-                                <span>On Wishlist</span>
-                              </span>
-                            ) : existingEntry ? (
-                              <Link
-                                href={`/fragrances/${frag.slug}`}
-                                className="rec-wishlist-saved is-owned"
-                                data-wishlist-state={existingEntry.status.toLowerCase()}
-                                data-wishlist-slug={frag.slug}
-                              >
-                                <Check size={14} weight="light" aria-hidden="true" />
-                                <span>On Shelf · {existingEntry.status}</span>
-                              </Link>
-                            ) : (
-                              <button
-                                type="button"
-                                className="rec-wishlist-btn"
-                                data-wishlist-btn={frag.slug}
-                                disabled={isSavingWishlist}
-                                onClick={() => handleOneClickWishlist(frag)}
-                              >
-                                <BookmarkSimple
-                                  size={14}
-                                  weight="light"
-                                  aria-hidden="true"
-                                />
-                                <span>
-                                  {isSavingWishlist ? 'Saving…' : 'Add to Wishlist'}
+                          <div className="rec-tagged-trailing">
+                            <ScoreRing
+                              score={null}
+                              size="sm"
+                              ariaLabel={`${frag.houseName} ${frag.name} community score`}
+                            />
+                            <div className="rec-tagged-action">
+                              {existingEntry?.status === 'Wishlist' ? (
+                                <span
+                                  className="rec-wishlist-saved"
+                                  data-wishlist-state="wishlist"
+                                  data-wishlist-slug={frag.slug}
+                                >
+                                  <Check size={14} weight="light" aria-hidden="true" />
+                                  <span>On Wishlist</span>
                                 </span>
-                              </button>
-                            )}
+                              ) : existingEntry ? (
+                                <Link
+                                  href={`/fragrances/${frag.slug}`}
+                                  className="rec-wishlist-saved is-owned"
+                                  data-wishlist-state={existingEntry.status.toLowerCase()}
+                                  data-wishlist-slug={frag.slug}
+                                >
+                                  <Check size={14} weight="light" aria-hidden="true" />
+                                  <span>On Shelf · {existingEntry.status}</span>
+                                </Link>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="rec-wishlist-btn"
+                                  data-wishlist-btn={frag.slug}
+                                  disabled={isSavingWishlist}
+                                  onClick={() => handleOneClickWishlist(frag)}
+                                >
+                                  <BookmarkSimple
+                                    size={14}
+                                    weight="light"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {isSavingWishlist ? 'Saving…' : 'Add to Wishlist'}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -564,7 +557,7 @@ export function RecThreadClient({
                             aria-hidden="true"
                           />
                           <span>
-                            {reply.isPicked ? 'Picked / Helpful' : 'Mark Picked / Helpful'}
+                            {reply.isPicked ? "OP's Pick" : "Mark OP's Pick"}
                           </span>
                         </button>
                       ) : null}

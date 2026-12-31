@@ -17,6 +17,7 @@ import {
   toViewerShelfAuthState,
 } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
+import '@/styles/beli-recs-copilot.css';
 
 export const dynamic = 'force-dynamic';
 

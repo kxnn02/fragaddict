@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Combobox } from '@base-ui/react/combobox';
 import { Check, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { BeliPlinth } from '@/components/ui/BeliPlinth';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import { normalizeSearchQuery } from '@/domain/catalog-search';
 import { REC_REPLY_MAX_FRAGRANCES } from '@/domain/recs';
@@ -230,14 +231,6 @@ export function FragranceComboboxPicker({
                   {(item: CatalogAutocompleteItem) => {
                     const isSelected = selectedIds.has(item.id);
                     const isDisabledOption = atLimit && !isSelected;
-                    const isTypographic =
-                      !item.imageUrl || item.imageFraming === 'typographic';
-                    const imgClass = [
-                      item.imageFraming === 'cover' ? 'is-cover' : '',
-                      item.imageFraming === 'png' ? 'is-png' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ');
 
                     return (
                       <Combobox.Item
@@ -247,21 +240,15 @@ export function FragranceComboboxPicker({
                         className="autocomplete-item rec-combobox-item"
                         data-combobox-option={item.slug}
                       >
-                        <div
-                          className={`autocomplete-thumb ${item.imageFraming === 'cover' ? 'is-cover' : ''} ${isTypographic ? 'is-typographic' : ''}`}
-                        >
-                          {isTypographic ? (
-                            <span className="autocomplete-thumb-typo" aria-hidden="true">
-                              {item.name.slice(0, 2)}
-                            </span>
-                          ) : (
-                            <img
-                              src={item.imageUrl ?? undefined}
-                              alt=""
-                              className={imgClass || undefined}
-                            />
-                          )}
-                        </div>
+                        <BeliPlinth
+                          name={item.name}
+                          houseName={item.houseName}
+                          imageUrl={item.imageUrl}
+                          imageFraming={item.imageFraming}
+                          imageWidePad={item.imageWidePad}
+                          imageSoftBg={item.imageSoftBg}
+                          size="thumb"
+                        />
 
                         <div className="autocomplete-item-body">
                           <span className="autocomplete-item-house">{item.houseName}</span>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import '@/styles/beli-auth-admin.css';
 import { OnboardingClient } from '@/components/auth/OnboardingClient';
 import { getDiscoverCatalog } from '@/db/queries/catalog';
 import {

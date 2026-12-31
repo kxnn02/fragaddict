@@ -378,7 +378,7 @@ export function AdminRolesPanel({
             <h2 id={`${formIdPrefix}-current-heading`} className="admin-roles-heading">
               Current Admin Collectors
             </h2>
-            <span className="admin-spec-chip" data-testid="admin-roles-total">
+            <span className="admin-spec-chip admin-mono-chip" data-testid="admin-roles-total">
               {admins.length} {admins.length === 1 ? 'Admin' : 'Admins'}
             </span>
           </div>

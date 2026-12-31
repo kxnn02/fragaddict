@@ -78,12 +78,12 @@ export function InspiredByCard({
 
       <div className="ibl-body">
         <div className="ibl-metrics">
-          <span>
+          <span className="mono-num">
             {fragrance.concentration}
             {fragrance.priceTier ? ` · ${fragrance.priceTier}` : ''}
           </span>
           <span>
-            Closeness: <strong>{closenessLabel}</strong>
+            Closeness: <strong className="mono-num">{closenessLabel}</strong>
           </span>
           <span className="perf-pill">Performance vs. Original: {performanceLabel}</span>
         </div>

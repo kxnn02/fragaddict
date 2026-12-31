@@ -19,6 +19,7 @@ import {
 } from '@/domain/recs';
 import { toViewerShelfAuthState } from '@/domain/shelf';
 import { getViewerContext } from '@/lib/session';
+import '@/styles/beli-recs-copilot.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -151,7 +152,7 @@ export default async function RecsPage({ searchParams }: RecsPageProps) {
                   {item.pickedCount > 0 ? (
                     <span className="ownership-badge rec-picked-badge">
                       <CheckCircle size={12} weight="fill" aria-hidden="true" />
-                      <span>Picked</span>
+                      <span>OP&apos;s Pick</span>
                     </span>
                   ) : null}
                 </div>

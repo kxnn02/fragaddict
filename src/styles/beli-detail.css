@@ -1,0 +1,1370 @@
+/* =====================================================================
+   HALIMUYAK BELI OS — FRAGRANCE DETAIL & HOUSE DETAIL (#66)
+   Dedicated stylesheet imported by /fragrances/[slug] and /houses/[slug].
+   Contract #6: ZERO transform, opacity < 1, or z-index on any wrapper
+   containing a mix-blend-mode: multiply bottle <img>.
+   ===================================================================== */
+
+.beli-detail-page {
+  background: var(--beli-bg);
+  padding-bottom: 74px;
+}
+
+.beli-house-page {
+  background: var(--beli-bg);
+}
+
+/* Topbar & Breadcrumb */
+.beli-detail-page .detail-topbar,
+.beli-house-page .detail-topbar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.beli-detail-page .back-btn,
+.beli-house-page .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-detail-page .back-btn:active,
+.beli-house-page .back-btn:active {
+  transform: scale(0.97);
+}
+
+.beli-detail-page .detail-breadcrumb,
+.beli-house-page .detail-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+}
+
+.beli-detail-page .detail-breadcrumb-link,
+.beli-house-page .detail-breadcrumb-link {
+  color: var(--beli-ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.beli-detail-page .detail-breadcrumb-sep,
+.beli-house-page .detail-breadcrumb-sep {
+  color: var(--beli-border-strong);
+}
+
+/* =====================================================================
+   FRAGRANCE DETAIL — BELI SCORE-FIRST LAYOUT (V1)
+   ===================================================================== */
+
+.beli-detail-page .detail-visual-col {
+  position: relative;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-surface);
+}
+
+.beli-detail-page .detail-visual-col.is-typographic {
+  background: var(--beli-surface);
+}
+
+/* Stepped #F5F8F8 Plinth (Contract #6: no transform/opacity/z-index) */
+.beli-detail-page .detail-plinth {
+  position: relative;
+  aspect-ratio: 4 / 4;
+  max-height: 360px;
+  width: 100%;
+  background: var(--beli-surface);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px;
+}
+
+.beli-detail-page .detail-plinth.is-cover {
+  padding: 0;
+}
+
+.beli-detail-page .detail-plinth.is-typographic {
+  background: var(--beli-surface);
+  padding: 24px;
+}
+
+.beli-detail-page .detail-plinth .typo-frame {
+  max-width: 268px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  background: var(--beli-bg);
+  padding: 20px 18px 16px;
+}
+
+.beli-detail-page .detail-plinth .typo-house {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--beli-ink-3);
+}
+
+.beli-detail-page .detail-plinth .typo-name {
+  font-family: var(--font-title);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--beli-ink);
+}
+
+.beli-detail-page .detail-plinth .typo-notes {
+  font-size: 12px;
+  color: var(--beli-ink-2);
+}
+
+.beli-detail-page .detail-visual-col > .origin-tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--beli-ink-2);
+}
+
+.beli-detail-page .detail-info-col {
+  padding: 20px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.beli-detail-page .detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.beli-detail-hero-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.beli-detail-hero-titles {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.beli-hero-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.beli-hero-score-caption {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+  white-space: nowrap;
+}
+
+.beli-detail-page .detail-house-row,
+.beli-house-page .detail-house-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--beli-ink-2);
+}
+
+.beli-detail-page .detail-house-link {
+  color: var(--beli-teal);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.beli-detail-page .origin-pill,
+.beli-house-page .origin-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 3px 9px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  color: var(--beli-ink-2);
+}
+
+.beli-launch-year {
+  font-size: 12px;
+  color: var(--beli-ink-3);
+}
+
+.beli-detail-page .detail-title,
+.beli-house-page .house-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--beli-ink);
+}
+
+/* Beli OS Spec Ledger */
+.beli-detail-page .spec-ledger,
+.beli-house-page .spec-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  background: var(--beli-surface);
+  margin-top: 2px;
+  overflow: hidden;
+}
+
+.beli-detail-page .spec-cell,
+.beli-house-page .spec-cell {
+  min-width: 0;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.beli-detail-page .spec-cell + .spec-cell,
+.beli-house-page .spec-cell + .spec-cell {
+  padding-left: 12px;
+  border-left: 1px solid var(--beli-border);
+}
+
+.beli-detail-page .spec-label,
+.beli-house-page .spec-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+  line-height: 1.25;
+}
+
+.beli-detail-page .spec-val,
+.beli-house-page .spec-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--beli-ink);
+  overflow-wrap: break-word;
+}
+
+/* Beli OS Primary / Secondary Pill CTAs on Detail */
+.beli-detail-page .detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.beli-detail-page .detail-shelf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+
+.beli-detail-page .btn-primary {
+  border-radius: var(--r-pill);
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-detail-page .btn-primary:active {
+  transform: scale(0.97);
+}
+
+.beli-detail-page .btn-secondary,
+.beli-house-page .btn-secondary {
+  border-radius: var(--r-pill);
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  color: var(--beli-ink);
+  min-height: 44px;
+  padding: 9px 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-detail-page .btn-secondary:active,
+.beli-house-page .btn-secondary:active {
+  transform: scale(0.97);
+}
+
+.beli-detail-page .detail-view-shelf-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--beli-teal);
+  text-decoration: none;
+  padding: 6px 4px;
+}
+
+/* Detail Sections */
+.beli-detail-page .detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--beli-border);
+  min-width: 0;
+}
+
+.beli-detail-page .section-title,
+.beli-house-page .section-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--beli-ink);
+}
+
+.beli-detail-page .section-sub,
+.beli-house-page .section-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+}
+
+.beli-detail-page .prose,
+.beli-house-page .prose {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--beli-ink-2);
+  max-width: 66ch;
+}
+
+/* Accords */
+.beli-detail-page .accords-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.beli-detail-page .accord-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.beli-detail-page .accord-label {
+  font-weight: 600;
+  color: var(--beli-ink);
+}
+
+.beli-detail-page .accord-track {
+  height: 8px;
+  background: var(--beli-surface-2);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.beli-detail-page .accord-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+}
+
+/* =====================================================================
+   3-TIER VISUAL NOTE PYRAMID + DRYDOWN TIMELINE (V6)
+   ===================================================================== */
+
+.beli-pyramid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  background: var(--beli-surface);
+}
+
+.beli-drydown-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--beli-border);
+  position: relative;
+}
+
+.beli-drydown-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.beli-drydown-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--beli-teal);
+  flex-shrink: 0;
+}
+
+.beli-drydown-phase {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--beli-ink);
+}
+
+.beli-drydown-time {
+  font-size: 11px;
+  color: var(--beli-teal);
+  background: var(--beli-teal-soft);
+  border: 1px solid var(--beli-teal-border);
+  border-radius: var(--r-pill);
+  padding: 2px 7px;
+  line-height: 1.1;
+}
+
+.beli-detail-page .notes-grid.beli-pyramid-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.beli-pyramid-tier {
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.beli-pyramid-tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.beli-pyramid-tier .note-tier-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.beli-pyramid-time {
+  font-size: 11px;
+  color: var(--beli-ink-3);
+}
+
+.beli-note-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.beli-note-chip {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--beli-ink);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-pill);
+  padding: 4px 10px;
+  line-height: 1.25;
+}
+
+.beli-note-empty {
+  font-size: 12.5px;
+  color: var(--beli-ink-3);
+}
+
+/* Official House & Where to Sniff */
+.beli-sniff-box {
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  padding: 14px;
+  gap: 10px;
+}
+
+.beli-sniff-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--beli-teal);
+}
+
+.beli-sniff-title-wrap strong {
+  color: var(--beli-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.beli-detail-page .sniff-list li,
+.beli-house-page .sniff-list li {
+  text-wrap: pretty;
+  color: var(--beli-ink-2);
+}
+
+.beli-detail-page .ref-link,
+.beli-house-page .ref-link {
+  border-radius: var(--r-pill);
+  padding: 6px 12px;
+  min-height: 36px;
+  border-color: var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  font-weight: 600;
+}
+
+/* =====================================================================
+   TROPICAL WEAR CONTEXT TELEMETRY RINGS (4x ScoreRing)
+   ===================================================================== */
+
+.beli-wear-rings-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.beli-wear-rings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.beli-wear-ring-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 118px;
+  padding: 14px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-wear-ring-card:active {
+  transform: scale(0.97);
+}
+
+.beli-wear-ring-card.is-selected {
+  border-color: var(--beli-teal);
+  background: var(--beli-teal-soft);
+}
+
+.beli-wear-ring-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--beli-ink);
+  line-height: 1.25;
+}
+
+.beli-wear-ring-pct {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+}
+
+.beli-wear-ring-card.is-selected .beli-wear-ring-pct {
+  color: var(--beli-teal);
+}
+
+/* 0-Review Honest Estimated Fit Block */
+.beli-detail-page .wear-estimated-block {
+  border-radius: var(--r-md);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  padding: 14px;
+}
+
+.beli-detail-page .wear-estimated-pill {
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 11px;
+}
+
+.beli-detail-page .wear-first-report-btn {
+  min-height: 40px;
+}
+
+/* Longevity & Projection Strips */
+.beli-detail-page .perf-box {
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-surface);
+  padding: 12px 14px;
+}
+
+.beli-detail-page .perf-box-val {
+  color: var(--beli-ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.beli-detail-page .perf-box-scale {
+  font-size: 12px;
+  color: var(--beli-ink-3);
+}
+
+.beli-detail-page .perf-segments span {
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface-2);
+}
+
+.beli-detail-page .perf-segments span.on {
+  background: var(--beli-teal);
+}
+
+/* =====================================================================
+   INSPIRED-BY LINKS & SIMILARITY VOTES
+   ===================================================================== */
+
+.beli-detail-page .ibl-card {
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  padding: 14px;
+}
+
+.beli-detail-page .ibl-thumb {
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-sm);
+}
+
+.beli-detail-page .ibl-rel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--beli-teal);
+}
+
+.beli-detail-page .ibl-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.beli-detail-page .perf-pill {
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  color: var(--beli-ink-2);
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.beli-detail-page .ibl-rate-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-detail-page .ibl-rate-btn:active {
+  transform: scale(0.97);
+}
+
+.beli-detail-page .ibl-rate-btn.is-rated {
+  background: var(--beli-teal-soft);
+  border-color: var(--beli-teal-border);
+  color: var(--beli-teal);
+}
+
+.beli-detail-page .sim-item {
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  padding: 12px 14px;
+}
+
+.beli-detail-page .sim-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.beli-detail-page .sim-vote-btn {
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-detail-page .sim-vote-btn:active {
+  transform: scale(0.97);
+}
+
+.beli-detail-page .sim-vote-btn.is-voted {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+/* =====================================================================
+   COMMUNITY REVIEWS & OWNERSHIP BADGES
+   ===================================================================== */
+
+.beli-detail-page .empty-telemetry {
+  max-width: 64ch;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--beli-border-strong);
+  background: var(--beli-surface);
+  color: var(--beli-ink-2);
+  padding: 14px 16px;
+}
+
+.beli-detail-page .review-card {
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  padding: 14px 16px;
+}
+
+.beli-detail-page .review-author-link {
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.beli-detail-page .ownership-badge {
+  border-radius: var(--r-pill);
+  background: var(--score-high-bg);
+  color: var(--score-high);
+  border: 1px solid rgba(22, 121, 75, 0.22);
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.beli-review-score-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.beli-detail-page .review-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--beli-ink-2);
+}
+
+.beli-detail-page .mini-tag {
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  color: var(--beli-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+}
+
+.beli-detail-page .mini-tag.is-perf {
+  background: var(--beli-teal-soft);
+  border-color: var(--beli-teal-border);
+  color: var(--beli-teal);
+}
+
+.beli-detail-page .review-action-btn {
+  min-height: 36px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  color: var(--beli-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* =====================================================================
+   MOBILE STICKY THUMB-ZONE ACTION BAR (V8, < 820px)
+   Docked cleanly above the 5-tab mobile bottom nav without obscuring content.
+   ===================================================================== */
+
+.beli-mobile-detail-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(61px + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-top: 1px solid var(--beli-border);
+}
+
+.beli-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-dock-btn:active {
+  transform: scale(0.97);
+}
+
+.beli-dock-btn.is-primary {
+  background: var(--beli-teal);
+  border: 1px solid var(--beli-teal);
+  color: #ffffff;
+}
+
+.beli-dock-btn.is-secondary {
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  color: var(--beli-ink);
+}
+
+/* =====================================================================
+   HOUSE DETAIL — COMPACT PROFILE HEADER (V1) & RANKED ROSTER (V4)
+   ===================================================================== */
+
+.beli-house-page .house-header {
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--beli-border);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--beli-bg);
+}
+
+.beli-house-hero-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.beli-house-hero-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.beli-house-page .house-references {
+  padding: 16px;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+}
+
+.beli-house-page .house-lineup-head {
+  padding: 16px;
+  border-bottom: 1px solid var(--beli-border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.beli-house-page .results-meta {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+}
+
+/* Ranked Release Roster */
+.beli-house-roster {
+  display: flex;
+  flex-direction: column;
+}
+
+.beli-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  transition: background-color 150ms var(--ease-out);
+}
+
+.beli-roster-rank {
+  width: 24px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--beli-ink-3);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.beli-roster-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Contract #6: ZERO transform, opacity < 1, or z-index on bottle plinth wrapper */
+.beli-roster-plinth {
+  width: 58px;
+  height: 70px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.beli-roster-plinth.is-cover {
+  padding: 0;
+}
+
+.beli-roster-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.beli-roster-img.is-png {
+  mix-blend-mode: normal;
+}
+
+.beli-roster-img.is-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+
+.beli-roster-img.is-wide-pad {
+  max-width: 86%;
+  max-height: 86%;
+}
+
+.beli-roster-img.is-soft-bg {
+  filter: contrast(1.04);
+}
+
+.beli-roster-typo {
+  width: 100%;
+  height: 100%;
+  background: var(--beli-bg);
+  border-radius: 4px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.beli-roster-typo-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--beli-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.beli-roster-accord-strip {
+  display: flex;
+  height: 3px;
+  gap: 2px;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.beli-roster-accord-strip span {
+  flex: 1;
+}
+
+.beli-roster-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.beli-roster-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--beli-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.beli-roster-specs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--beli-ink-2);
+}
+
+.beli-roster-shelf-count {
+  color: var(--beli-ink-3);
+}
+
+.beli-roster-dupe-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.beli-roster-dupe-tag.is-clone {
+  background: var(--beli-teal-soft);
+  border: 1px solid var(--beli-teal-border);
+  color: var(--beli-teal);
+}
+
+.beli-roster-dupe-tag.is-original {
+  background: var(--score-high-bg);
+  border: 1px solid rgba(22, 121, 75, 0.22);
+  color: var(--score-high);
+}
+
+.beli-roster-aside {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.beli-roster-aside .quick-shelf-btn {
+  position: static;
+  top: auto;
+  right: auto;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.beli-roster-aside .quick-shelf-btn:active {
+  transform: scale(0.94);
+}
+
+.beli-roster-aside .quick-shelf-btn.is-saved {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+/* =====================================================================
+   DESKTOP BREAKPOINT (>= 820px)
+   ===================================================================== */
+
+@media (min-width: 820px) {
+  .beli-detail-page {
+    padding-bottom: 0;
+  }
+
+  .beli-mobile-detail-dock {
+    display: none;
+  }
+
+  .beli-detail-page .detail-topbar,
+  .beli-house-page .detail-topbar {
+    padding: 12px 24px;
+  }
+
+  .beli-detail-page .detail-layout {
+    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .beli-detail-page .detail-visual-col {
+    position: sticky;
+    top: 58px;
+    border-bottom: none;
+    border-right: 1px solid var(--beli-border);
+    min-height: calc(100dvh - 58px);
+    display: flex;
+    align-items: center;
+  }
+
+  /* Preserves #52 exact top-left 20px bounding box check on 1440x900 */
+  .beli-detail-page .detail-visual-col > .origin-tag {
+    top: 20px;
+    left: 20px;
+  }
+
+  .beli-detail-page .detail-plinth {
+    max-height: 520px;
+    padding: 36px;
+  }
+
+  .beli-detail-page .detail-info-col {
+    padding: 28px 32px 48px;
+  }
+
+  .beli-detail-page .detail-title,
+  .beli-house-page .house-title {
+    font-size: 2rem;
+  }
+
+  .beli-wear-rings-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Visual stepped pyramid widths on desktop */
+  .beli-pyramid-tier.is-tier-top {
+    width: 84%;
+    margin: 0 auto;
+  }
+
+  .beli-pyramid-tier.is-tier-heart {
+    width: 92%;
+    margin: 0 auto;
+  }
+
+  .beli-pyramid-tier.is-tier-base {
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .beli-house-page .house-header {
+    padding: 28px 24px 24px;
+  }
+
+  .beli-house-page .house-references {
+    padding: 20px 24px;
+  }
+
+  .beli-house-page .house-lineup-head {
+    padding: 18px 24px;
+  }
+
+  .beli-roster-row {
+    padding: 14px 24px;
+    gap: 16px;
+  }
+}
+
+/* =====================================================================
+   POINTER-GATED HOVERS & REDUCED MOTION
+   ===================================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .beli-detail-page .back-btn:hover,
+  .beli-house-page .back-btn:hover {
+    border-color: var(--beli-border-strong);
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+
+  .beli-detail-page .detail-breadcrumb-link:hover,
+  .beli-house-page .detail-breadcrumb-link:hover,
+  .beli-detail-page .detail-house-link:hover,
+  .beli-detail-page .detail-view-shelf-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .beli-detail-page .btn-primary:hover {
+    background: var(--beli-teal-hover);
+    border-color: var(--beli-teal-hover);
+    opacity: 1;
+  }
+
+  .beli-detail-page .btn-secondary:hover,
+  .beli-house-page .btn-secondary:hover {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+  }
+
+  .beli-wear-ring-card:hover:not(.is-selected) {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+  }
+
+  .beli-detail-page .ibl-rate-btn:hover:not(.is-rated),
+  .beli-detail-page .sim-vote-btn:hover:not(.is-voted) {
+    border-color: var(--beli-teal);
+    background: var(--beli-teal-soft);
+    color: var(--beli-teal);
+  }
+
+  .beli-roster-row:hover {
+    background: var(--beli-surface);
+  }
+
+  .beli-roster-aside .quick-shelf-btn:hover:not(.is-saved) {
+    border-color: var(--beli-teal);
+    background: var(--beli-teal-soft);
+    color: var(--beli-teal);
+  }
+
+  .beli-roster-aside .quick-shelf-btn.is-saved:hover {
+    background: var(--beli-teal-hover);
+    border-color: var(--beli-teal-hover);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .beli-mobile-detail-dock {
+    background: var(--beli-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beli-detail-page *,
+  .beli-house-page * {
+    transition-duration: 0.01ms !important;
+  }
+}

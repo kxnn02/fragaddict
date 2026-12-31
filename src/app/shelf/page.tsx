@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowRight, MapPin } from '@phosphor-icons/react/ssr';
+import '@/styles/beli-shelf.css';
 import { listPublicCollectorsDirectory } from '@/db/queries/shelf';
 import {
   buildOnboardingRedirectHref,
@@ -36,8 +37,8 @@ export default async function ShelfPage({ searchParams }: ShelfPageProps) {
   return (
     <div className="shelf-directory-page">
       <section className="shelf-directory-hero">
-        <h1 className="placeholder-title">Your Shelf</h1>
-        <p className="placeholder-body">
+        <h1 className="shelf-directory-title">Your Shelf</h1>
+        <p className="shelf-directory-body">
           Sign in or claim your unique @handle to build a personal Shelf across Wall, Tray, and
           Spotlight modes. You can also explore public Collector Shelves below without an account.
         </p>
@@ -57,7 +58,7 @@ export default async function ShelfPage({ searchParams }: ShelfPageProps) {
       <section className="shelf-directory-section" aria-label="Public Collector Shelves">
         <div className="section-head">
           <h2 className="section-title">Sample Public Collector Shelves</h2>
-          <span className="section-sub tabular">{collectors.length} public profiles</span>
+          <span className="section-sub mono-num">{collectors.length} public profiles</span>
         </div>
 
         <div className="collector-dir-grid">

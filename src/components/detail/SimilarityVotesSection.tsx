@@ -147,7 +147,7 @@ export function SimilarityVotesSection({
                     weight={voted ? 'fill' : 'light'}
                     aria-hidden="true"
                   />
-                  <span className="tabular">
+                  <span className="mono-num">
                     {voteCount} {voteCount === 1 ? 'vote' : 'votes'}
                   </span>
                 </button>

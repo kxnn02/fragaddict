@@ -17,6 +17,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
+import { BeliPlinth } from '@/components/ui/BeliPlinth';
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import {
@@ -27,10 +28,12 @@ import {
   type AdminQueueSnapshot,
   type AdminReportAction,
   type AdminReportType,
+  type ModerationAction,
 } from '@/domain/admin';
 import {
   CONCENTRATIONS,
   PRICE_TIERS,
+  getFlatTopNotes,
   type Concentration,
   type PriceTier,
 } from '@/domain/catalog';
@@ -65,6 +68,29 @@ function formatShortTimestamp(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+function getAuditActionTone(action: ModerationAction): string {
+  if (
+    action === 'approve_submission' ||
+    action === 'edit_approve_submission' ||
+    action === 'grant_admin_role'
+  ) {
+    return 'is-approve';
+  }
+  if (action === 'merge_submission') {
+    return 'is-merge';
+  }
+  if (
+    action === 'reject_submission' ||
+    action === 'hide_review' ||
+    action === 'hide_rec_request' ||
+    action === 'hide_rec_reply' ||
+    action === 'revoke_admin_role'
+  ) {
+    return 'is-destructive';
+  }
+  return '';
 }
 
 export function AdminQueueClient({
@@ -456,13 +482,15 @@ export function AdminQueueClient({
     <section className="admin-shell" aria-labelledby="admin-queue-heading">
       <header className="admin-header">
         <div className="admin-header-copy">
-          <p className="admin-kicker">
-            <ShieldCheck size={14} weight="light" aria-hidden="true" />
-            <span>Moderator Console · @{adminHandle}</span>
-          </p>
-          <h1 id="admin-queue-heading" className="admin-title">
-            Moderation Queue
-          </h1>
+          <div className="admin-title-row">
+            <h1 id="admin-queue-heading" className="admin-title">
+              Moderation Queue
+            </h1>
+            <span className="admin-handle-badge">
+              <ShieldCheck size={14} weight="light" aria-hidden="true" />
+              <span>@{adminHandle}</span>
+            </span>
+          </div>
           <p className="admin-subtitle">
             Review pending Catalog Submissions, merge duplicates without breaking
             Collector Shelves, and resolve community abuse reports.
@@ -495,7 +523,7 @@ export function AdminQueueClient({
           className={`admin-tab-pill ${activeTab === 'submissions' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('submissions')}
         >
-          <span>Submissions</span>
+          <span>Pending Submissions</span>
           <span className="admin-tab-count">{queue.counts.pendingSubmissions}</span>
         </button>
 
@@ -574,19 +602,16 @@ export function AdminQueueClient({
                     data-submission-id={item.id}
                   >
                     <div className="admin-submission-media">
-                      {item.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.imageUrl}
-                          alt={`${item.name} bottle photo`}
-                          className="admin-submission-thumb"
-                        />
-                      ) : (
-                        <div className="admin-submission-typographic">
-                          <span>{item.house.name}</span>
-                          <strong>{item.name}</strong>
-                        </div>
-                      )}
+                      <BeliPlinth
+                        name={item.name}
+                        houseName={item.house.name}
+                        imageUrl={item.imageUrl}
+                        imageFraming={item.imageFraming}
+                        accords={item.accords}
+                        topNotes={getFlatTopNotes(item.notes, 3)}
+                        size="card"
+                        className="admin-submission-plinth"
+                      />
                     </div>
 
                     <div className="admin-submission-body">
@@ -595,11 +620,15 @@ export function AdminQueueClient({
                         {item.house.status === 'pending' ? (
                           <span className="admin-pending-pill">Proposed House</span>
                         ) : null}
-                        <span className="admin-spec-chip">{item.concentration}</span>
+                        <span className="admin-spec-chip admin-mono-chip">
+                          {item.concentration}
+                        </span>
                         {item.priceTier ? (
-                          <span className="admin-spec-chip">{item.priceTier}</span>
+                          <span className="admin-spec-chip admin-mono-chip">
+                            {item.priceTier}
+                          </span>
                         ) : null}
-                        <span className="admin-spec-chip">
+                        <span className="admin-spec-chip admin-mono-chip">
                           {item.shelfEntryCount}{' '}
                           {item.shelfEntryCount === 1 ? 'Shelf' : 'Shelves'}
                         </span>
@@ -624,7 +653,9 @@ export function AdminQueueClient({
                           <span>Community submission</span>
                         )}
                         <span>·</span>
-                        <span>{formatShortTimestamp(item.createdAt)}</span>
+                        <span className="admin-timestamp">
+                          {formatShortTimestamp(item.createdAt)}
+                        </span>
                         {item.inspiredByTarget ? (
                           <>
                             <span>·</span>
@@ -741,9 +772,9 @@ export function AdminQueueClient({
                       </Link>
                     </div>
 
-                    <blockquote className="admin-report-excerpt">
+                    <div className="admin-report-excerpt">
                       {report.excerpt}
-                    </blockquote>
+                    </div>
 
                     {report.details ? (
                       <p className="admin-report-details">
@@ -756,7 +787,9 @@ export function AdminQueueClient({
                       <span>·</span>
                       <span>Flagged by @{report.reporter.handle}</span>
                       <span>·</span>
-                      <span>{formatShortTimestamp(report.createdAt)}</span>
+                      <span className="admin-timestamp">
+                        {formatShortTimestamp(report.createdAt)}
+                      </span>
                     </div>
 
                     <div className="admin-action-row">
@@ -831,12 +864,19 @@ export function AdminQueueClient({
                   }
                 >
                   <div className="admin-audit-main">
-                    <span className="admin-audit-action">
+                    <span
+                      className={`admin-audit-action-badge ${getAuditActionTone(entry.action)}`}
+                    >
                       {MODERATION_ACTION_LABELS[entry.action]}
                     </span>
                     <span className="admin-audit-meta">
-                      {entry.actorHandle ? `@${entry.actorHandle}` : 'Admin'} ·{' '}
-                      {entry.targetType} · {formatShortTimestamp(entry.createdAt)}
+                      <span>{entry.actorHandle ? `@${entry.actorHandle}` : 'Admin'}</span>
+                      <span>·</span>
+                      <span>{entry.targetType}</span>
+                      <span>·</span>
+                      <span className="admin-timestamp">
+                        {formatShortTimestamp(entry.createdAt)}
+                      </span>
                     </span>
                   </div>
                   {typeof entry.metadata.targetHandle === 'string' ? (
@@ -1072,16 +1112,49 @@ export function AdminQueueClient({
         maxWidth="md"
       >
         <form className="admin-sheet-form" onSubmit={handleMergeSubmit}>
-          <div className="admin-merge-notice">
-            <p>
-              <strong>Atomic Shelf Preservation:</strong>{' '}
-              {mergingSubmission?.shelfEntryCount ?? 0} Shelf{' '}
-              {(mergingSubmission?.shelfEntryCount ?? 0) === 1 ? 'entry' : 'entries'} and{' '}
-              {mergingSubmission?.reviewCount ?? 0}{' '}
-              {(mergingSubmission?.reviewCount ?? 0) === 1 ? 'Review' : 'Reviews'} will be
-              repointed to the selected canonical Fragrance. If a Collector already owns
-              the canonical Fragrance, their entry is merged without losing data.
-            </p>
+          <div className="admin-merge-diff" aria-label="Atomic merge comparison">
+            <div className="admin-merge-diff-col is-source">
+              <span className="admin-merge-diff-tag">Pending duplicate</span>
+              <span className="admin-merge-diff-name">
+                {mergingSubmission?.name ?? 'Pending submission'}
+              </span>
+              <span className="admin-merge-diff-sub">
+                {mergingSubmission?.house.name}
+                {mergingSubmission ? ` · ${mergingSubmission.concentration}` : ''}
+              </span>
+            </div>
+
+            <div className="admin-merge-diff-col is-target">
+              <span className="admin-merge-diff-tag">Canonical target</span>
+              {selectedTarget ? (
+                <>
+                  <span className="admin-merge-diff-name">{selectedTarget.name}</span>
+                  <span className="admin-merge-diff-sub">
+                    {selectedTarget.houseName} · {selectedTarget.concentration}
+                    {selectedTarget.priceTier ? ` · ${selectedTarget.priceTier}` : ''}
+                  </span>
+                </>
+              ) : (
+                <span className="admin-merge-diff-placeholder">
+                  Select a published Fragrance below
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="admin-merge-impact-bar">
+            <span>Migrating atomically:</span>
+            <span className="admin-merge-impact-metrics">
+              <span>
+                {mergingSubmission?.shelfEntryCount ?? 0} Shelf{' '}
+                {(mergingSubmission?.shelfEntryCount ?? 0) === 1 ? 'entry' : 'entries'}
+              </span>
+              <span>·</span>
+              <span>
+                {mergingSubmission?.reviewCount ?? 0}{' '}
+                {(mergingSubmission?.reviewCount ?? 0) === 1 ? 'Review' : 'Reviews'}
+              </span>
+            </span>
           </div>
 
           <div className="admin-field">
