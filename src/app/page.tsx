@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/ssr';
-import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
+import '@/styles/beli-discover-catalog.css';
+import { getFragranceScoreSummaries } from '@/app/_lib/discover-catalog-metrics';
 import { DiscoverControls } from '@/components/discover/DiscoverControls';
+import { DiscoverSpecimenBoard } from '@/components/discover/DiscoverSpecimenBoard';
 import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
 import { getDiscoverCatalog } from '@/db/queries/catalog';
 import { getViewerShelfEntryBadges } from '@/db/queries/shelf';
@@ -58,13 +60,14 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
   ]);
 
   const viewerAuth = toViewerShelfAuthState(viewer);
+  const itemIds = items.map((item) => item.id);
 
-  const initialShelfEntries = viewer.collector
-    ? await getViewerShelfEntryBadges(
-        viewer.collector.id,
-        items.map((item) => item.id),
-      )
-    : [];
+  const [initialShelfEntries, scoresById] = await Promise.all([
+    viewer.collector
+      ? getViewerShelfEntryBadges(viewer.collector.id, itemIds)
+      : Promise.resolve([]),
+    getFragranceScoreSummaries(itemIds),
+  ]);
 
   const hasActiveFilters = Boolean(q || wear || origin || price || dupe);
   const hasMoreFilteredMatches = hasActiveFilters && totalMatched > items.length;
@@ -90,6 +93,8 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
         ? `Showing ${items.length.toLocaleString('en-US')} of ${totalMatched.toLocaleString('en-US')} matching Fragrances (${totalPublished.toLocaleString('en-US')} published total).`
         : `Showing all ${totalMatched.toLocaleString('en-US')} matching ${totalMatched === 1 ? 'Fragrance' : 'Fragrances'} (${totalPublished.toLocaleString('en-US')} published total).`;
 
+  const toolbarLabel = hasActiveFilters ? 'Filtered Leaderboard' : 'Philippine Ranked Leaderboard';
+
   return (
     <>
       <h1 className="sr-only">Discover Philippine, Middle Eastern, and Global Fragrances</h1>
@@ -108,14 +113,16 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
         viewerAuth={viewerAuth}
         initialEntries={initialShelfEntries}
       >
-        <section className="catalog-grid" aria-label="Fragrance catalog">
-          {items.length > 0 ? (
-            items.map((item) => (
-              <CatalogSpecimenCard key={item.id} item={item} enableQuickShelf />
-            ))
-          ) : (
-            <div className="catalog-empty">
-              <p>
+        <DiscoverSpecimenBoard
+          items={items}
+          scoresById={scoresById}
+          defaultView="list"
+          ariaLabel="Fragrance catalog"
+          toolbarLabel={toolbarLabel}
+          enableQuickShelf
+          emptyState={
+            <div className="catalog-empty beli-empty-recovery">
+              <p className="beli-empty-recovery-copy">
                 No published Fragrances match those filters yet. Try clearing a Wear Context, Origin,
                 or Price Tier filter.
               </p>
@@ -125,8 +132,8 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
                 </Link>
               ) : null}
             </div>
-          )}
-        </section>
+          }
+        />
       </CatalogShelfQuickAddProvider>
 
       <section className="discover-catalog-cta" aria-label="Browse full catalog">

@@ -15,10 +15,13 @@ import {
   SunHorizon,
   WarningCircle,
 } from '@phosphor-icons/react';
-import { CatalogSpecimenCard } from '@/components/discover/CatalogSpecimenCard';
-import { SpecimenPlinth } from '@/components/discover/SpecimenPlinth';
-import { CatalogShelfQuickAddProvider } from '@/components/shelf/CatalogShelfQuickAdd';
+import {
+  CatalogShelfQuickAddProvider,
+  QuickShelfButton,
+} from '@/components/shelf/CatalogShelfQuickAdd';
 import { resolveViewerAuthRedirect } from '@/components/shelf/LazyShelfEntrySheet';
+import { BeliPlinth } from '@/components/ui/BeliPlinth';
+import { ScoreRing } from '@/components/ui/ScoreRing';
 import type { DiscoverSpecimen } from '@/db/queries/catalog';
 import {
   PRICE_TIERS,
@@ -491,11 +494,11 @@ export function CopilotClient({
             <Sparkle size={14} weight="light" aria-hidden="true" />
             {viewerAuth.kind === 'collector' ? (
               <span className="tabular">
-                {quota.remaining} / {quota.limit} daily calls remaining
+                {quota.remaining} / {quota.limit} daily calls remaining · Manila
               </span>
             ) : (
               <span className="tabular">
-                {quota.limit} daily calls ·{' '}
+                {quota.limit} daily calls · Manila ·{' '}
                 <Link
                   href={
                     resolveViewerAuthRedirect(
@@ -531,7 +534,17 @@ export function CopilotClient({
             className={`pill-tab ${activeTab === 'vibe-dupe' ? 'is-active' : ''}`.trim()}
             onClick={() => switchTab('vibe-dupe')}
           >
-            Vibe / Dupe Finder
+            Vibe / Dupe
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'what-to-wear'}
+            data-copilot-tab="what-to-wear"
+            className={`pill-tab ${activeTab === 'what-to-wear' ? 'is-active' : ''}`.trim()}
+            onClick={() => switchTab('what-to-wear')}
+          >
+            What to Wear
           </button>
           <button
             type="button"
@@ -542,16 +555,6 @@ export function CopilotClient({
             onClick={() => switchTab('shelf-audit')}
           >
             Shelf Audit
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'what-to-wear'}
-            data-copilot-tab="what-to-wear"
-            className={`pill-tab ${activeTab === 'what-to-wear' ? 'is-active' : ''}`.trim()}
-            onClick={() => switchTab('what-to-wear')}
-          >
-            What to Wear Today
           </button>
         </div>
 
@@ -800,22 +803,72 @@ export function CopilotClient({
 
                 <div className="copilot-rec-grid">
                   {vibeResult.recommendations.map((rec) => (
-                    <div
+                    <article
                       key={rec.fragrance.id}
                       className="copilot-rec-item"
                       data-copilot-rec-slug={rec.fragrance.slug}
                       data-copilot-rec-id={rec.fragrance.id}
                     >
-                      <CatalogSpecimenCard item={rec.fragrance} enableQuickShelf />
+                      <div className="copilot-match-media">
+                        <Link
+                          href={`/fragrances/${rec.fragrance.slug}`}
+                          className="copilot-match-media-link"
+                          prefetch={false}
+                        >
+                          <BeliPlinth
+                            name={rec.fragrance.name}
+                            houseName={rec.fragrance.house.name}
+                            imageUrl={rec.fragrance.imageUrl}
+                            imageFraming={rec.fragrance.imageFraming}
+                            imageWidePad={rec.fragrance.imageWidePad}
+                            imageSoftBg={rec.fragrance.imageSoftBg}
+                            accords={rec.fragrance.accords}
+                            topNotes={rec.fragrance.notes.top}
+                            size="card"
+                          />
+                        </Link>
+                        <QuickShelfButton
+                          fragrance={{
+                            id: rec.fragrance.id,
+                            slug: rec.fragrance.slug,
+                            name: rec.fragrance.name,
+                            houseName: rec.fragrance.house.name,
+                          }}
+                        />
+                      </div>
+
+                      <div className="copilot-match-head">
+                        <div className="copilot-match-identity">
+                          <span className="copilot-match-house">
+                            {rec.fragrance.house.name}
+                          </span>
+                          <Link
+                            href={`/fragrances/${rec.fragrance.slug}`}
+                            className="copilot-match-name"
+                            prefetch={false}
+                          >
+                            {rec.fragrance.name}
+                          </Link>
+                          <span className="copilot-match-specs tabular">
+                            {rec.fragrance.concentration}
+                            {rec.fragrance.priceTier
+                              ? ` · ${rec.fragrance.priceTier}`
+                              : ''}
+                          </span>
+                        </div>
+                        <ScoreRing
+                          score={rec.avgRating}
+                          scale="5"
+                          size="sm"
+                          ariaLabel={`${rec.fragrance.house.name} ${rec.fragrance.name} score`}
+                        />
+                      </div>
 
                       <div className="copilot-rec-dossier">
                         <div className="copilot-rec-badges">
                           <span className="ownership-badge">{rec.matchLabel}</span>
                           {rec.reviewCount > 0 ? (
                             <span className="mini-tag tabular">
-                              {rec.avgRating !== null
-                                ? `★ ${rec.avgRating.toFixed(1)} · `
-                                : ''}
                               {rec.reviewCount}{' '}
                               {rec.reviewCount === 1 ? 'review' : 'reviews'}
                               {rec.topLongevity ? ` · ${rec.topLongevity}` : ''}
@@ -825,7 +878,7 @@ export function CopilotClient({
                         <p className="copilot-rec-reason">{rec.reason}</p>
                         <p className="copilot-rec-tip">{rec.wearTip}</p>
                       </div>
-                    </div>
+                    </article>
                   ))}
                 </div>
 
@@ -968,13 +1021,65 @@ export function CopilotClient({
 
                 <div className="copilot-rec-grid">
                   {auditResult.recommendations.map((rec) => (
-                    <div
+                    <article
                       key={rec.fragrance.id}
                       className="copilot-rec-item"
                       data-audit-rec-id={rec.fragrance.id}
                       data-audit-rec-slug={rec.fragrance.slug}
                     >
-                      <CatalogSpecimenCard item={rec.fragrance} enableQuickShelf />
+                      <div className="copilot-match-media">
+                        <Link
+                          href={`/fragrances/${rec.fragrance.slug}`}
+                          className="copilot-match-media-link"
+                          prefetch={false}
+                        >
+                          <BeliPlinth
+                            name={rec.fragrance.name}
+                            houseName={rec.fragrance.house.name}
+                            imageUrl={rec.fragrance.imageUrl}
+                            imageFraming={rec.fragrance.imageFraming}
+                            imageWidePad={rec.fragrance.imageWidePad}
+                            imageSoftBg={rec.fragrance.imageSoftBg}
+                            accords={rec.fragrance.accords}
+                            topNotes={rec.fragrance.notes.top}
+                            size="card"
+                          />
+                        </Link>
+                        <QuickShelfButton
+                          fragrance={{
+                            id: rec.fragrance.id,
+                            slug: rec.fragrance.slug,
+                            name: rec.fragrance.name,
+                            houseName: rec.fragrance.house.name,
+                          }}
+                        />
+                      </div>
+
+                      <div className="copilot-match-head">
+                        <div className="copilot-match-identity">
+                          <span className="copilot-match-house">
+                            {rec.fragrance.house.name}
+                          </span>
+                          <Link
+                            href={`/fragrances/${rec.fragrance.slug}`}
+                            className="copilot-match-name"
+                            prefetch={false}
+                          >
+                            {rec.fragrance.name}
+                          </Link>
+                          <span className="copilot-match-specs tabular">
+                            {rec.fragrance.concentration}
+                            {rec.fragrance.priceTier
+                              ? ` · ${rec.fragrance.priceTier}`
+                              : ''}
+                          </span>
+                        </div>
+                        <ScoreRing
+                          score={null}
+                          size="sm"
+                          ariaLabel={`${rec.fragrance.house.name} ${rec.fragrance.name} score`}
+                        />
+                      </div>
 
                       <div className="copilot-rec-dossier">
                         <div className="copilot-rec-badges">
@@ -983,7 +1088,7 @@ export function CopilotClient({
                         <p className="copilot-rec-reason">{rec.reason}</p>
                         <p className="copilot-rec-tip">{rec.wearTip}</p>
                       </div>
-                    </div>
+                    </article>
                   ))}
                 </div>
               </section>
@@ -1152,37 +1257,51 @@ export function CopilotClient({
                     href={`/fragrances/${wearResult.primaryPick.entry.fragrance.slug}`}
                     className="copilot-wear-hero-media"
                   >
-                    <SpecimenPlinth
-                      item={{
-                        ...wearResult.primaryPick.entry.fragrance,
-                        needsSpotCheck: false,
-                        inspiredTargetName: null,
-                        dupeCount: 0,
-                      }}
+                    <BeliPlinth
+                      name={wearResult.primaryPick.entry.fragrance.name}
+                      houseName={wearResult.primaryPick.entry.fragrance.house.name}
+                      imageUrl={wearResult.primaryPick.entry.fragrance.imageUrl}
+                      imageFraming={wearResult.primaryPick.entry.fragrance.imageFraming}
+                      imageWidePad={wearResult.primaryPick.entry.fragrance.imageWidePad}
+                      imageSoftBg={wearResult.primaryPick.entry.fragrance.imageSoftBg}
+                      accords={wearResult.primaryPick.entry.fragrance.accords}
+                      topNotes={wearResult.primaryPick.entry.fragrance.notes.top}
+                      size="card"
                     />
                   </Link>
 
                   <div className="copilot-wear-hero-body">
-                    <div className="copilot-rec-badges">
-                      <span className="ownership-badge">
-                        Today&apos;s Pick · Owned {wearResult.primaryPick.entry.bottleFormat}
-                      </span>
-                      <span className="mini-tag tabular">
-                        {wearResult.primaryPick.entry.fragrance.concentration}
-                      </span>
-                    </div>
+                    <div className="copilot-wear-hero-top">
+                      <div>
+                        <div className="copilot-rec-badges">
+                          <span className="ownership-badge">
+                            Today&apos;s Pick · Owned {wearResult.primaryPick.entry.bottleFormat}
+                          </span>
+                          <span className="mini-tag tabular">
+                            {wearResult.primaryPick.entry.fragrance.concentration}
+                          </span>
+                        </div>
 
-                    <div className="frag-house">
-                      {wearResult.primaryPick.entry.fragrance.house.name}
+                        <div className="copilot-match-house">
+                          {wearResult.primaryPick.entry.fragrance.house.name}
+                        </div>
+                        <h3 className="copilot-wear-hero-title">
+                          <Link
+                            href={`/fragrances/${wearResult.primaryPick.entry.fragrance.slug}`}
+                            className="copilot-wear-title-link"
+                          >
+                            {wearResult.primaryPick.entry.fragrance.name}
+                          </Link>
+                        </h3>
+                      </div>
+
+                      <ScoreRing
+                        score={wearResult.primaryPick.entry.personalRating}
+                        scale="5"
+                        size="md"
+                        ariaLabel={`${wearResult.primaryPick.entry.fragrance.name} personal rating`}
+                      />
                     </div>
-                    <h3 className="copilot-wear-hero-title">
-                      <Link
-                        href={`/fragrances/${wearResult.primaryPick.entry.fragrance.slug}`}
-                        className="copilot-wear-title-link"
-                      >
-                        {wearResult.primaryPick.entry.fragrance.name}
-                      </Link>
-                    </h3>
 
                     <p className="copilot-rec-reason">
                       {wearResult.primaryPick.reason}

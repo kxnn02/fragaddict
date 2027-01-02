@@ -12,7 +12,9 @@ import {
   CaretDown,
   Check,
   Clock,
+  ImageSquare,
   LockSimple,
+  MapPin,
   PencilSimple,
   Plus,
   ShareNetwork,
@@ -21,16 +23,19 @@ import { LazyShelfEntrySheet } from '@/components/shelf/LazyShelfEntrySheet';
 import { ShelfArtifact } from '@/components/shelf/ShelfArtifact';
 import { LazySubmitFragranceSheet } from '@/components/submissions/LazySubmitFragranceSheet';
 import type { CatalogSubmissionSuccessPayload } from '@/components/submissions/SubmitFragranceSheet';
+import { ScoreRing } from '@/components/ui/ScoreRing';
 import { getFlatTopNotes } from '@/domain/catalog';
 import {
   BOTTLE_FORMATS,
   SHELF_STATUSES,
   WALL_CLIMATE_OPTIONS,
+  buildCollectorOgImagePath,
   buildPublicShelfHref,
   computeOwnedShelfBreakdown,
   countShelfEntriesByStatus,
   formatCollectorHandle,
   getWallMood,
+  selectOgShowcaseEntries,
   type BottleFormat,
   type OwnerShelfEntryDetail,
   type PublicCollectorProfile,
@@ -209,6 +214,11 @@ export function CollectorShelfClient({
     () => computeOwnedShelfBreakdown(localEntries),
     [localEntries],
   );
+  const topSignatureEntries = useMemo(
+    () => selectOgShowcaseEntries(localEntries, 4),
+    [localEntries],
+  );
+  const ogCardHref = buildCollectorOgImagePath(collector.handle);
 
   const entryBySlug = useMemo(() => {
     const map = new Map<string, PublicShelfEntry>();
@@ -679,7 +689,7 @@ export function CollectorShelfClient({
               >
                 <path
                   d="M 16 6 Q 160 40 304 6"
-                  stroke="#CFCBC2"
+                  stroke="#CBD7D9"
                   strokeWidth="1.25"
                   fill="none"
                 />
@@ -765,11 +775,11 @@ export function CollectorShelfClient({
 
             <div className="tray-balance-bar">
               <div className="balance-track" aria-hidden="true">
-                <span style={{ flex: Math.max(0.5, heatCount), backgroundColor: '#8E4A2B' }} />
-                <span style={{ flex: Math.max(0.5, officeCount), backgroundColor: '#2A5B63' }} />
+                <span style={{ flex: Math.max(0.5, heatCount), backgroundColor: '#C2572A' }} />
+                <span style={{ flex: Math.max(0.5, officeCount), backgroundColor: '#0E5B63' }} />
                 <span style={{ flex: Math.max(0.5, nightCount), backgroundColor: '#4B3D5C' }} />
               </div>
-              <span className="balance-legend tabular">
+              <span className="balance-legend mono-num">
                 Owned PH balance · Heat {heatCount} · Office {officeCount} · Night {nightCount}
               </span>
             </div>
@@ -837,8 +847,18 @@ export function CollectorShelfClient({
                 </span>
               ) : null}
             </div>
-            <h2 className="c-title">{activeEntry.fragrance.name}</h2>
-            <div className="c-meta tabular">
+            <div className="c-title-row">
+              <h2 className="c-title">{activeEntry.fragrance.name}</h2>
+              {activeEntry.personalRating ? (
+                <ScoreRing
+                  score={activeEntry.personalRating}
+                  scale="5"
+                  size="sm"
+                  ariaLabel={`Personal rating ${activeEntry.personalRating} out of 5`}
+                />
+              ) : null}
+            </div>
+            <div className="c-meta mono-num">
               {activeEntry.status} · {activeEntry.bottleFormat}
               {activeEntry.personalRating ? ` · ${activeEntry.personalRating}/5` : ''} ·{' '}
               {activeEntry.fragrance.concentration}
@@ -1003,9 +1023,33 @@ export function CollectorShelfClient({
     >
       <header className="shelf-abc-header">
         <div className="shelf-abc-top">
-          <div className="shelf-handle-group">
-            <h1 className="shelf-handle-title">{displayHandle}</h1>
-            <span className="shelf-display-inline">{collector.displayName}</span>
+          <div className="shelf-profile-identity">
+            <div className="shelf-handle-group">
+              <h1 className="shelf-handle-title">{displayHandle}</h1>
+              <span className="shelf-display-inline">{collector.displayName}</span>
+            </div>
+            <div className="shelf-header-meta-row">
+              {collector.location ? (
+                <span className="shelf-header-location">
+                  <MapPin size={13} weight="light" aria-hidden="true" />
+                  <span>{collector.location}</span>
+                </span>
+              ) : null}
+              <div className="shelf-stats-strip" aria-label="Collector Shelf totals">
+                <span className="shelf-stat-chip is-owned">
+                  <span className="shelf-stat-val">{liveCounts.Owned}</span>
+                  <span>Owned</span>
+                </span>
+                <span className="shelf-stat-chip">
+                  <span className="shelf-stat-val">{liveCounts.Wishlist}</span>
+                  <span>Wishlist</span>
+                </span>
+                <span className="shelf-stat-chip">
+                  <span className="shelf-stat-val">{liveCounts.Tried}</span>
+                  <span>Tried</span>
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="shelf-top-right">
@@ -1014,8 +1058,8 @@ export function CollectorShelfClient({
             </span>
             {isOwner ? (
               <>
-                <Link href="/catalog" className="share-pill-btn shelf-add-link" prefetch={false}>
-                  <Plus size={13} weight="light" aria-hidden="true" />
+                <Link href="/catalog" className="share-pill-btn is-accent shelf-add-link" prefetch={false}>
+                  <Plus size={14} weight="light" aria-hidden="true" />
                   <span>Add</span>
                 </Link>
                 <button
@@ -1028,15 +1072,24 @@ export function CollectorShelfClient({
                 </button>
               </>
             ) : null}
+            <a
+              href={ogCardHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="share-pill-btn"
+            >
+              <ImageSquare size={14} weight="light" aria-hidden="true" />
+              <span>Share Card</span>
+            </a>
             <button
               type="button"
-              className="share-pill-btn"
+              className={`share-pill-btn ${isOwner ? '' : 'is-accent'}`.trim()}
               onClick={handleShareClick}
             >
               {justCopied ? (
-                <Check size={13} weight="light" aria-hidden="true" />
+                <Check size={14} weight="light" aria-hidden="true" />
               ) : (
-                <ShareNetwork size={13} weight="light" aria-hidden="true" />
+                <ShareNetwork size={14} weight="light" aria-hidden="true" />
               )}
               <span>{justCopied ? 'Copied' : 'Share'}</span>
             </button>
@@ -1140,6 +1193,51 @@ export function CollectorShelfClient({
           </div>
         </div>
       </header>
+
+      {topSignatureEntries.length > 0 ? (
+        <section
+          className="shelf-signature-showcase"
+          aria-label="Top-4 Signature Rotation"
+        >
+          <div className="shelf-signature-head">
+            <h2 className="shelf-signature-title">Signature Rotation</h2>
+            <span className="shelf-signature-sub mono-num">
+              Top {topSignatureEntries.length}
+            </span>
+          </div>
+          <div className="shelf-signature-grid">
+            {topSignatureEntries.map((entry, idx) => (
+              <button
+                key={`sig-${entry.id}`}
+                type="button"
+                className="shelf-signature-card"
+                onClick={() => jumpToSpotlight(entry.fragrance.slug, entry.status)}
+                aria-label={`Open ${entry.fragrance.house.name} ${entry.fragrance.name} in Spotlight`}
+              >
+                <div className="shelf-signature-plinth">
+                  <ShelfArtifact
+                    entry={entry}
+                    variant="archive"
+                    goldCap={idx % 2 === 1}
+                  />
+                </div>
+                <div className="shelf-signature-info">
+                  <span className="shelf-signature-house">{entry.fragrance.house.name}</span>
+                  <span className="shelf-signature-name">{entry.fragrance.name}</span>
+                  <div className="shelf-signature-format-row">
+                    <span className="shelf-format-tag">{entry.bottleFormat}</span>
+                    {entry.personalRating ? (
+                      <span className="shelf-signature-rating">
+                        {entry.personalRating}/5
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {SHELF_STATUSES.map((status) => (
         <Tabs.Panel key={status} value={status} className="shelf-tab-panel">

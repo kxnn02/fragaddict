@@ -13,9 +13,16 @@ type OwnedShelfBreakdownProps = {
 };
 
 const FORMAT_BAR_COLORS: Record<string, string> = {
-  'Full Bottle': '#141413',
-  Decant: '#6C6860',
-  Sample: '#B8B3A8',
+  'Full Bottle': '#0E5B63',
+  Decant: '#4A575D',
+  Sample: '#CBD7D9',
+};
+
+const ORIGIN_BAR_COLORS: Record<string, string> = {
+  'Filipino Local': '#0E5B63',
+  'Middle Eastern': '#B4620A',
+  Designer: '#4A575D',
+  Niche: '#16794B',
 };
 
 export function OwnedShelfBreakdown({
@@ -206,12 +213,32 @@ export function OwnedShelfBreakdown({
                 ))}
               </div>
               {originTierDistribution.length > 0 ? (
-                <div className="bd-pills">
-                  {originTierDistribution.map((item) => (
-                    <span className="bd-pill" key={item.originTier}>
-                      {item.originTier} · {item.count}
+                <div className="bd-origin-bar-block">
+                  <div className="bd-origin-bar-head">
+                    <span>Origin Tier Mix</span>
+                    <span className="bd-card-sub mono-num">
+                      {originTierDistribution.length}{' '}
+                      {originTierDistribution.length === 1 ? 'tier' : 'tiers'}
                     </span>
-                  ))}
+                  </div>
+                  <div className="bd-stacked-track" aria-hidden="true">
+                    {originTierDistribution.map((item) => (
+                      <span
+                        key={`${item.originTier}-bar`}
+                        style={{
+                          flex: item.count,
+                          backgroundColor: ORIGIN_BAR_COLORS[item.originTier] ?? '#68767C',
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div className="bd-pills">
+                    {originTierDistribution.map((item) => (
+                      <span className="bd-pill mono-num" key={item.originTier}>
+                        {item.originTier} · {item.count}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               ) : null}
             </div>

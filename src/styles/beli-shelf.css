@@ -1,0 +1,1554 @@
+/* ==========================================================================
+   Halimuyak — Beli OS Collector Shelf, Directory & Edit Sheet Styles (#67)
+   Pure white canvas (#FFFFFF), cool-mist stepped plinths (#F5F8F8),
+   1px hairlines (#E2E9EA), Beli Teal (#0E5B63) primary actions,
+   and DM Mono tabular-nums strictly for numeric telemetry.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Public /@[handle] Profile Header & Controls
+   -------------------------------------------------------------------------- */
+.collector-shelf-page {
+  background: var(--beli-bg);
+}
+
+.shelf-abc-header {
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.shelf-abc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.shelf-profile-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.shelf-handle-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.shelf-handle-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--beli-ink);
+}
+
+.shelf-display-inline {
+  display: inline;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--beli-ink-2);
+}
+
+.shelf-header-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.shelf-header-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--beli-ink-3);
+}
+
+.shelf-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.shelf-stat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  white-space: nowrap;
+}
+
+.shelf-stat-chip.is-owned {
+  background: var(--beli-teal-soft);
+  border-color: var(--beli-teal-border);
+  color: var(--beli-teal);
+}
+
+.shelf-stat-val {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--beli-ink);
+}
+
+.shelf-stat-chip.is-owned .shelf-stat-val {
+  color: var(--beli-teal);
+}
+
+.shelf-counts-inline {
+  display: none;
+}
+
+.shelf-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-pill);
+  background: var(--beli-bg);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--beli-ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.share-pill-btn.is-accent {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+.share-pill-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .share-pill-btn:hover {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+
+  .share-pill-btn.is-accent:hover {
+    background: var(--beli-teal-hover);
+    border-color: var(--beli-teal-hover);
+    color: #ffffff;
+  }
+}
+
+/* Top-4 Signature Rotation Showcase (Contract #6: zero isolating wrappers) */
+.shelf-signature-showcase {
+  padding: 12px 16px 14px;
+  background: var(--beli-bg);
+  border-bottom: 1px solid var(--beli-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shelf-signature-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shelf-signature-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--beli-ink);
+  letter-spacing: -0.01em;
+}
+
+.shelf-signature-sub {
+  font-size: 0.75rem;
+  color: var(--beli-ink-3);
+}
+
+.shelf-signature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shelf-signature-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  background: var(--beli-bg);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shelf-signature-card:hover {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+  }
+}
+
+.shelf-signature-plinth {
+  width: 100%;
+  height: 108px;
+  padding: 10px 8px;
+  border-radius: var(--r-sm);
+  background: var(--beli-surface);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.shelf-signature-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shelf-signature-house {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--beli-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-signature-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--beli-ink);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-signature-format-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.shelf-format-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  white-space: nowrap;
+}
+
+.shelf-signature-rating {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--beli-teal);
+}
+
+/* Segmented Tabs, Format Filter & Layout Switch */
+.shelf-abc-navrow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pill-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface-2);
+  border: 1px solid var(--beli-border);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.pill-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill-tab:hover {
+    color: var(--beli-ink);
+    border-color: transparent;
+  }
+}
+
+.pill-tab[aria-selected='true'],
+.pill-tab[data-active] {
+  background: var(--beli-bg);
+  border-color: var(--beli-border);
+  color: var(--beli-teal);
+  font-weight: 600;
+}
+
+.pill-tab-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.shelf-controls-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.format-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: visible;
+}
+
+.format-filter-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .format-filter-btn:hover {
+    border-color: var(--beli-border-strong);
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+}
+
+.format-filter-btn[aria-pressed='true'] {
+  background: var(--beli-teal-soft);
+  border-color: var(--beli-teal);
+  color: var(--beli-teal);
+  font-weight: 600;
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-surface-2);
+}
+
+.mode-btn {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode-btn:hover {
+    color: var(--beli-ink);
+  }
+}
+
+.mode-btn[aria-pressed='true'] {
+  background: var(--beli-bg);
+  border-color: var(--beli-border);
+  color: var(--beli-teal);
+}
+
+.shelf-empty-stage {
+  padding: 32px 16px;
+  border-top: none;
+  background: var(--beli-bg);
+}
+
+/* --------------------------------------------------------------------------
+   2. WALL MODE — Beli OS Stepped Plinth Tiers & Night Vitrine
+   -------------------------------------------------------------------------- */
+.wall-canvas {
+  padding: 20px 0 28px;
+  background: var(--beli-surface);
+  border-top: none;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  transition: background-color 280ms var(--ease-out);
+}
+
+.wall-canvas[data-mood='heat'] {
+  background: linear-gradient(135deg, #fdf8ee 0%, #f5f8f8 65%);
+}
+
+.wall-canvas[data-mood='office'] {
+  background: #eff5f6;
+}
+
+.wall-canvas[data-mood='rain'] {
+  background: #eef4f3;
+}
+
+.wall-tier-label {
+  padding: 0 16px;
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--beli-ink-2);
+}
+
+.wall-bottles-row {
+  padding: 12px 14px 0;
+  background: var(--beli-surface);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+
+.wall-canvas[data-mood='night'] .wall-bottles-row {
+  background-color: #1d1c1a;
+  background-image: radial-gradient(
+    ellipse 75% 80% at 50% 0%,
+    rgba(255, 228, 182, 0.18) 0%,
+    rgba(29, 28, 26, 0) 70%
+  );
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  padding-top: 22px;
+}
+
+.wall-canvas[data-mood='night'] .wall-bottle-img {
+  mix-blend-mode: normal;
+  background: transparent;
+  padding: 0;
+  filter: drop-shadow(0 0 12px rgba(255, 224, 178, 0.24))
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+}
+
+.stone-slab {
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  box-shadow: none;
+  padding: 9px 14px;
+}
+
+.stone-slab.is-slim {
+  background: var(--beli-bg);
+  padding: 8px 14px;
+}
+
+.wall-canvas[data-mood='night'] .stone-slab {
+  background: #272523;
+  border-color: #3a3733;
+}
+
+.slab-caption {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+.wall-canvas[data-mood='night'] .slab-caption {
+  color: #f1f4f5;
+}
+
+/* Beli OS Physical Artifacts (Archival Box, Decant, Sample) */
+.archival-box {
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-sm);
+  box-shadow: 4px 0 0 var(--beli-surface-2);
+}
+
+.archival-box-house {
+  color: var(--beli-ink-3);
+}
+
+.archival-box-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.archival-box-foot {
+  font-family: var(--font-mono);
+  color: var(--beli-ink-3);
+}
+
+.folded-sample {
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  border-radius: 6px;
+  box-shadow: 4px 0 0 var(--beli-surface-2);
+}
+
+.folded-sample-house {
+  color: var(--beli-ink-3);
+}
+
+.folded-sample-name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.folded-sample-ml {
+  font-family: var(--font-mono);
+  font-style: normal;
+  color: var(--beli-teal);
+}
+
+.atomizer-glass {
+  border-color: var(--beli-border-strong);
+}
+
+.atomizer-lbl {
+  background: var(--beli-bg);
+  border-color: var(--beli-border);
+}
+
+.atomizer-lbl-name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.atomizer-ml {
+  font-family: var(--font-mono);
+  color: var(--beli-ink-2);
+}
+
+/* Climate Dock Pill */
+.wall-climate-dock {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.wall-climate-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border);
+  box-shadow: none;
+}
+
+.climate-pill-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  border: none;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .climate-pill-btn:hover {
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+}
+
+.climate-pill-btn[aria-pressed='true'] {
+  background: var(--beli-teal);
+  color: #ffffff;
+}
+
+.climate-dock-note {
+  font-size: 0.75rem;
+  color: var(--beli-ink-3);
+  text-align: center;
+}
+
+.climate-dock-note.is-gap {
+  color: var(--score-mid);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   3. TRAY MODE — Beli OS Signature Tray & Archive Rail
+   -------------------------------------------------------------------------- */
+.tray-canvas {
+  border-top: none;
+  background: var(--beli-bg);
+}
+
+.tray-hero-stage {
+  background: var(--beli-surface);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.sculpted-tray-dish {
+  background: linear-gradient(180deg, #ffffff 0%, #ecf2f2 100%);
+  border: 1px solid var(--beli-border-strong);
+  box-shadow: none;
+}
+
+.tray-curve-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+.tray-archive-drawer {
+  background: var(--beli-bg);
+}
+
+.archive-head {
+  font-size: 0.8125rem;
+  color: var(--beli-ink-2);
+}
+
+.archive-head strong {
+  color: var(--beli-ink);
+}
+
+.archive-card {
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  background: var(--beli-bg);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .archive-card:hover {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+  }
+}
+
+.archive-thumb {
+  background: var(--beli-surface);
+  border-radius: var(--r-sm);
+}
+
+.archive-house {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--beli-ink-3);
+}
+
+.archive-title {
+  font-family: var(--font-title);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--beli-ink);
+}
+
+.archive-status {
+  font-size: 0.75rem;
+  color: var(--beli-ink-3);
+}
+
+.balance-track {
+  height: 6px;
+  background: var(--beli-surface-2);
+}
+
+.balance-legend {
+  font-size: 0.75rem;
+  color: var(--beli-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+   4. SPOTLIGHT MODE — Beli OS Hero Plinth, Dossier & Numbered Rail
+   -------------------------------------------------------------------------- */
+.spotlight-canvas {
+  border-top: none;
+  background: var(--beli-bg);
+}
+
+.c-hero-stage {
+  padding: 20px 16px 14px;
+  background: var(--beli-surface);
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.c-floating-plinth {
+  width: 176px;
+  height: 12px;
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-pill);
+  box-shadow: none;
+}
+
+.c-dossier {
+  padding: 18px 16px 22px;
+  gap: 10px;
+}
+
+.c-house-link {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--beli-teal);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .c-house-link:hover {
+    color: var(--beli-teal-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.c-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.c-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--beli-ink);
+}
+
+.c-meta {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--beli-ink-2);
+}
+
+.c-tag {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  border: 1px solid var(--beli-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+.c-catalog-desc {
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--beli-ink-2);
+}
+
+.c-catalog-notes-line {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--beli-ink-3);
+}
+
+/* Owner-only private note — clean Beli OS grouped card, zero border-left side-tab */
+.c-private-note {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--beli-teal-border);
+  border-radius: var(--r-md);
+  background: var(--beli-teal-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.c-private-note-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--beli-teal);
+}
+
+.c-private-note-text {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--beli-ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.paired-strip {
+  padding: 10px 12px;
+  background: var(--score-high-bg);
+  color: var(--score-high);
+  border: 1px solid #ccebd9;
+  border-radius: var(--r-md);
+  font-size: 0.8125rem;
+}
+
+.reorder-group {
+  border: 1px solid var(--beli-border-strong);
+  border-radius: var(--r-pill);
+  background: var(--beli-bg);
+}
+
+.reorder-btn {
+  width: 40px;
+  height: 40px;
+  color: var(--beli-ink-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reorder-btn:hover:not(:disabled) {
+    background: var(--beli-surface);
+    color: var(--beli-teal);
+  }
+}
+
+.c-rail-section {
+  border-top: 1px solid var(--beli-border);
+  background: var(--beli-surface);
+  padding: 16px 0 18px;
+}
+
+.c-rail-plank {
+  height: 4px;
+  background: var(--beli-border);
+  border: none;
+  border-radius: var(--r-pill);
+  box-shadow: none;
+}
+
+.c-rail-underline {
+  height: 4px;
+  border-radius: var(--r-pill);
+}
+
+.c-rail-underline.is-active {
+  background: var(--beli-teal);
+}
+
+.c-rail-num {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--beli-ink-3);
+}
+
+.c-rail-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--beli-ink-2);
+}
+
+.c-rail-lbl.is-active .c-rail-num,
+.c-rail-lbl.is-active .c-rail-name {
+  color: var(--beli-teal);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   5. Collector Dossier & Deterministic Owned Shelf Breakdown
+   -------------------------------------------------------------------------- */
+.shelf-lower-band {
+  border-top: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+}
+
+.collector-dossier-strip {
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  gap: 8px;
+}
+
+.collector-display-name {
+  font-family: var(--font-title);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--beli-ink);
+}
+
+.collector-handle-muted {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--beli-teal);
+}
+
+.collector-location {
+  font-size: 0.8125rem;
+  color: var(--beli-ink-3);
+}
+
+.collector-bio {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--beli-ink-2);
+}
+
+.bd-section {
+  padding: 20px 16px 32px;
+  gap: 16px;
+}
+
+.bd-ledger-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  border: none;
+  background: transparent;
+}
+
+.bd-card {
+  padding: 16px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-md);
+  background: var(--beli-bg);
+  gap: 14px;
+}
+
+.bd-card:last-child {
+  border-bottom: 1px solid var(--beli-border);
+}
+
+.bd-card-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--beli-ink);
+}
+
+.bd-card-sub {
+  font-size: 0.75rem;
+  color: var(--beli-ink-3);
+}
+
+.bd-bar-track {
+  height: 8px;
+  background: var(--beli-surface-2);
+  border-radius: var(--r-pill);
+}
+
+.bd-bar-fill {
+  border-radius: var(--r-pill);
+}
+
+.bd-bar-val,
+.bd-kv-val {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--beli-ink-2);
+}
+
+.bd-gap-badge {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--score-mid-bg);
+  color: var(--score-mid);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.bd-stacked-track {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--beli-surface-2);
+  gap: 2px;
+}
+
+.bd-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+}
+
+.bd-origin-bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--beli-border);
+}
+
+.bd-origin-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+.bd-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-pill);
+  background: var(--beli-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+   6. Signed-Out /shelf Directory (Beli OS)
+   -------------------------------------------------------------------------- */
+.shelf-directory-page {
+  background: var(--beli-bg);
+}
+
+.shelf-directory-hero {
+  padding: 24px 16px 20px;
+  border-bottom: 1px solid var(--beli-border);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shelf-directory-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--beli-ink);
+}
+
+.shelf-directory-body {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--beli-ink-2);
+}
+
+.shelf-directory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.shelf-browse-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--beli-teal);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shelf-browse-link:hover {
+    color: var(--beli-teal-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.shelf-directory-section {
+  padding: 20px 16px 32px;
+  gap: 16px;
+}
+
+.collector-dir-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  border: none;
+  background: transparent;
+}
+
+.collector-dir-card {
+  border: 1px solid var(--beli-border);
+  border-radius: var(--r-lg);
+  background: var(--beli-bg);
+  overflow: hidden;
+  transition: border-color 150ms var(--ease-out);
+}
+
+.collector-dir-card:last-child {
+  border-bottom: 1px solid var(--beli-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .collector-dir-card:hover {
+    border-color: var(--beli-teal-border);
+  }
+}
+
+.collector-dir-main {
+  background: var(--beli-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .collector-dir-main:hover {
+    background: var(--beli-bg);
+  }
+}
+
+.collector-dir-stage {
+  background: var(--beli-surface);
+  border-bottom: 1px solid var(--beli-border);
+  height: 120px;
+  padding: 14px 16px 12px;
+}
+
+.dir-mini-box {
+  background: var(--beli-bg);
+  border: 1px solid var(--beli-border-strong);
+  border-radius: 6px;
+  box-shadow: 3px 0 0 var(--beli-surface-2);
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: var(--beli-ink);
+}
+
+.dir-mini-vial {
+  background: linear-gradient(90deg, #ffffff 0%, #ecf2f2 58%, #dce5e6 100%);
+  border-color: var(--beli-border-strong);
+  font-family: var(--font-mono);
+  color: var(--beli-ink-2);
+}
+
+.dir-mini-sample {
+  background: var(--beli-bg);
+  border-color: var(--beli-border-strong);
+  border-radius: 4px;
+  box-shadow: 3px 0 0 var(--beli-surface-2);
+  font-family: var(--font-mono);
+  color: var(--beli-teal);
+}
+
+.collector-dir-body {
+  padding: 14px 16px;
+  gap: 6px;
+}
+
+.collector-dir-handle {
+  font-family: var(--font-title);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--beli-ink);
+}
+
+.collector-dir-counts {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--beli-teal-soft);
+  color: var(--beli-teal);
+}
+
+.collector-dir-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+.collector-dir-loc {
+  font-size: 0.75rem;
+  color: var(--beli-ink-3);
+}
+
+.collector-dir-bio {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--beli-ink-2);
+}
+
+.collector-dir-specs {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--beli-ink-3);
+}
+
+.collector-dir-modes {
+  padding: 10px 16px;
+  border-top: 1px solid var(--beli-border);
+  background: var(--beli-surface);
+  gap: 6px;
+}
+
+.dir-mode-link {
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--beli-border);
+  background: var(--beli-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--beli-ink-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dir-mode-link:hover {
+    border-color: var(--beli-teal-border);
+    color: var(--beli-teal);
+  }
+}
+
+.dir-open-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--beli-teal);
+}
+
+/* --------------------------------------------------------------------------
+   7. ShelfEntrySheet — Beli OS Controls & Owner-Only Privacy Styling
+   -------------------------------------------------------------------------- */
+.rsheet-seg-btn {
+  min-height: 44px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  color: var(--beli-ink-2);
+  transition:
+    border-color 140ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+.rsheet-seg-btn[aria-pressed='true'] {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rsheet-seg-btn:not([aria-pressed='true']):hover:not(:disabled) {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+}
+
+.rsheet-rating-btn {
+  min-height: 42px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--beli-border-strong);
+  background: var(--beli-bg);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--beli-ink-2);
+}
+
+.rsheet-rating-btn[aria-pressed='true'] {
+  background: var(--beli-teal);
+  border-color: var(--beli-teal);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rsheet-rating-btn:not([aria-pressed='true']):hover:not(:disabled) {
+    border-color: var(--beli-teal-border);
+    background: var(--beli-surface);
+    color: var(--beli-ink);
+  }
+}
+
+.rsheet-owner-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--beli-teal-soft);
+  border: 1px solid var(--beli-teal-border);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--beli-teal);
+}
+
+.rsheet-textarea {
+  border-radius: var(--r-md);
+  border-color: var(--beli-border-strong);
+  font-size: 16px;
+}
+
+.rsheet-textarea:focus {
+  border-color: var(--beli-teal);
+  background: var(--beli-bg);
+}
+
+.rsheet-char-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   8. Toast & Responsive Desktop Layout (820px+)
+   -------------------------------------------------------------------------- */
+.shelf-toast-root {
+  background: var(--beli-ink);
+  color: var(--beli-bg);
+  border: 1px solid var(--beli-ink);
+  border-radius: var(--r-md);
+}
+
+@media (max-width: 819px) {
+  .shelf-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shelf-abc-header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .shelf-abc-top {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+
+  .shelf-handle-title {
+    font-size: 1.25rem;
+    line-height: 1.15;
+  }
+
+  .shelf-display-inline,
+  .shelf-header-meta-row,
+  .format-filter-group {
+    display: none;
+  }
+
+  .shelf-top-right {
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .shelf-top-right .share-pill-btn {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+
+  .shelf-abc-navrow {
+    gap: 8px;
+  }
+
+  .shelf-controls-right {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .shelf-signature-showcase {
+    order: 3;
+  }
+}
+
+@media (min-width: 820px) {
+  .shelf-abc-header {
+    padding: 20px 24px 16px;
+    gap: 14px;
+  }
+
+  .shelf-handle-title {
+    font-size: 1.875rem;
+  }
+
+  .shelf-abc-navrow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .shelf-signature-showcase {
+    padding: 14px 24px 16px;
+  }
+
+  .shelf-signature-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .shelf-signature-plinth {
+    height: 120px;
+  }
+
+  .wall-tier-label {
+    padding: 0 24px;
+  }
+
+  .c-title {
+    font-size: 1.875rem;
+  }
+
+  .collector-dossier-strip {
+    padding: 20px 24px;
+  }
+
+  .bd-section {
+    padding: 24px 24px 36px;
+  }
+
+  .bd-ledger-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .bd-card:nth-child(odd) {
+    border-right: 1px solid var(--beli-border);
+  }
+
+  .bd-card:nth-last-child(-n + 2) {
+    border-bottom: 1px solid var(--beli-border);
+  }
+
+  .shelf-directory-hero {
+    padding: 28px 24px 24px;
+  }
+
+  .shelf-directory-section {
+    padding: 24px 24px 36px;
+  }
+
+  .collector-dir-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .collector-dir-card {
+    border: 1px solid var(--beli-border);
+  }
+
+  .collector-dir-card:last-child {
+    border-right: 1px solid var(--beli-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-pill-btn,
+  .pill-tab,
+  .format-filter-btn,
+  .mode-btn,
+  .climate-pill-btn,
+  .wall-canvas,
+  .shelf-signature-card,
+  .archive-card,
+  .collector-dir-card,
+  .rsheet-seg-btn {
+    transition: none;
+  }
+
+  .share-pill-btn:active {
+    transform: none;
+  }
+}

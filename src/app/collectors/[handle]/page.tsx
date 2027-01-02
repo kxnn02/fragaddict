@@ -2,6 +2,7 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import '@/styles/beli-shelf.css';
 import { CollectorShelfClient } from '@/components/shelf/CollectorShelfClient';
 import { OwnedShelfBreakdown } from '@/components/shelf/OwnedShelfBreakdown';
 import { BRAND } from '@/config/brand';

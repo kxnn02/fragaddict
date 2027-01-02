@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Tabs } from '@base-ui/react/tabs';
-import { ArrowRight } from '@phosphor-icons/react';
+import { ArrowRight, ArrowUUpLeft } from '@phosphor-icons/react';
 import { BRAND } from '@/config/brand';
 import {
   buildOnboardingRedirectHref,
@@ -43,6 +43,35 @@ function FacebookMark() {
   );
 }
 
+function getReturnContextCopy(nextPath: string): string | null {
+  const pathname = nextPath.split('?')[0].split('#')[0];
+  if (!pathname || pathname === '/' || pathname === '/shelf') {
+    return null;
+  }
+  if (pathname.startsWith('/fragrances/')) {
+    return 'Sign in to return to this Fragrance and save it to your Shelf.';
+  }
+  if (pathname.startsWith('/houses/')) {
+    return 'Sign in to return to this House page.';
+  }
+  if (pathname.startsWith('/admin')) {
+    return 'Sign in with a moderator account to open the Moderation Queue.';
+  }
+  if (pathname.startsWith('/recs')) {
+    return 'Sign in to return to Recommendations.';
+  }
+  if (pathname.startsWith('/copilot')) {
+    return 'Sign in to return to Scent Copilot.';
+  }
+  if (pathname.startsWith('/onboarding')) {
+    return 'Sign in to claim your @handle and set up your Shelf.';
+  }
+  if (pathname.startsWith('/@')) {
+    return `Sign in to return to ${pathname}.`;
+  }
+  return 'Sign in to return where you left off.';
+}
+
 export function LoginClient({
   googleEnabled,
   facebookEnabled,
@@ -60,6 +89,7 @@ export function LoginClient({
   const hasSocial = googleEnabled || facebookEnabled;
   const postAuthTarget = buildPostAuthRedirectTarget(nextPath);
   const onboardingTarget = buildOnboardingRedirectHref(nextPath);
+  const contextCopy = getReturnContextCopy(nextPath);
 
   function handleTabChange(value: string) {
     if (value === 'signin' || value === 'register') {
@@ -175,6 +205,15 @@ export function LoginClient({
           </p>
         </div>
 
+        {contextCopy ? (
+          <div className="auth-context-banner" data-testid="auth-context-banner">
+            <span className="auth-context-icon" aria-hidden="true">
+              <ArrowUUpLeft size={16} weight="light" />
+            </span>
+            <span>{contextCopy}</span>
+          </div>
+        ) : null}
+
         <Tabs.Root value={tab} onValueChange={handleTabChange} className="auth-tabs">
           <Tabs.List className="auth-tab-list" aria-label="Authentication mode">
             <Tabs.Tab value="signin" className="auth-tab">
@@ -233,6 +272,7 @@ export function LoginClient({
                   id="signin-email"
                   name="email"
                   type="email"
+                  inputMode="email"
                   autoComplete="email"
                   className="auth-input"
                   value={email}
@@ -296,6 +336,7 @@ export function LoginClient({
                   id="register-email"
                   name="email"
                   type="email"
+                  inputMode="email"
                   autoComplete="email"
                   className="auth-input"
                   value={email}
