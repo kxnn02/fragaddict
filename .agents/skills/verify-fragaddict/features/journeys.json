@@ -8,7 +8,7 @@
       "spec": "tests/e2e/discover.spec.ts",
       "captures": [
         { "name": "discover-home", "path": "/", "fullPage": true },
-        { "name": "discover-dupes", "path": "/?dupe=1", "fullPage": false }
+        { "name": "discover-hot-humid", "path": "/?wear=Hot+%26+Humid", "fullPage": false }
       ]
     },
     {
@@ -97,7 +97,7 @@
       "captures": [
         { "name": "auth-login", "path": "/login", "fullPage": false },
         { "name": "auth-login-register", "path": "/login?tab=register", "fullPage": false },
-        { "name": "auth-shelf-signed-out", "path": "/shelf", "fullPage": false }
+        { "name": "auth-shelf-signed-out", "path": "/collection", "fullPage": false }
       ]
     },
     {
@@ -170,17 +170,17 @@
       "captures": [
         {
           "name": "rec-requests-feed",
-          "path": "/recs",
+          "path": "/ask",
           "fullPage": true
         },
         {
           "name": "rec-requests-filtered",
-          "path": "/recs?wearContext=Commute+%2F+Heat&priceTier=%E2%82%B1%E2%82%B1",
+          "path": "/ask?wearContext=Hot+%26+Humid&priceTier=%E2%82%B1%E2%82%B1",
           "fullPage": false
         },
         {
           "name": "rec-requests-detail-seeded",
-          "path": "/recs/a5000001-0000-4000-8000-000000000001",
+          "path": "/ask/a5000001-0000-4000-8000-000000000001",
           "fullPage": true
         }
       ]
@@ -194,7 +194,7 @@
       "captures": [
         {
           "name": "copilot-landing",
-          "path": "/copilot",
+          "path": "/guide",
           "fullPage": true
         }
       ]
@@ -208,12 +208,12 @@
       "captures": [
         {
           "name": "copilot-audit-landing",
-          "path": "/copilot?tool=shelf-audit",
+          "path": "/guide?tool=shelf-audit",
           "fullPage": false
         },
         {
           "name": "copilot-wear-landing",
-          "path": "/copilot?tool=what-to-wear",
+          "path": "/guide?tool=what-to-wear",
           "fullPage": false
         }
       ]
