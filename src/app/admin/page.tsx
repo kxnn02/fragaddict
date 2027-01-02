@@ -50,7 +50,7 @@ export default async function AdminModerationPage() {
               Back to Discover
             </Link>
             <Link href="/collection" className="admin-btn-secondary">
-              View Your Shelf
+              View Your Collection
             </Link>
           </div>
         </div>

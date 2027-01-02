@@ -160,14 +160,14 @@ export function LoginClient({
       });
 
       if (result.error) {
-        setError(result.error.message || 'Unable to create your account right now.');
+        setError(result.error.message || 'Unable to create your collector profile right now.');
         setPending(false);
         return;
       }
 
       window.location.assign(onboardingTarget);
     } catch {
-      setError('Unable to create your account right now. Check your connection and try again.');
+      setError('Unable to create your collector profile right now. Check your connection and try again.');
       setPending(false);
     }
   }

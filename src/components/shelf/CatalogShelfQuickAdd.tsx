@@ -133,8 +133,8 @@ export function QuickShelfButton({ fragrance }: QuickShelfButtonProps) {
   const entry = ctx.getEntry(fragrance.id);
   const isSaved = Boolean(entry);
   const label = entry
-    ? `Edit ${fragrance.name} on Shelf (${entry.status}, ${entry.bottleFormat})`
-    : `Add ${fragrance.name} to Shelf`;
+    ? `Edit ${fragrance.name} in Collection (${entry.status}, ${entry.bottleFormat})`
+    : `Add ${fragrance.name} to Collection`;
 
   return (
     <button

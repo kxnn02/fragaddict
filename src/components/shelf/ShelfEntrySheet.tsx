@@ -231,7 +231,7 @@ export function ShelfEntrySheet({
       <div
         className="rsheet-foot-row is-confirming"
         role="group"
-        aria-label="Confirm removal from Shelf"
+        aria-label="Confirm removal from collection"
         data-confirm-destructive="remove-shelf"
       >
         <span className="rsheet-confirm-copy">
@@ -273,7 +273,7 @@ export function ShelfEntrySheet({
             }}
             disabled={isBusy}
           >
-            Remove from Shelf
+            Remove from Collection
           </button>
         ) : (
           <span />
@@ -288,7 +288,7 @@ export function ShelfEntrySheet({
             ? 'Saving…'
             : isEditing
               ? 'Save Changes'
-              : 'Save to Shelf'}
+              : 'Save to Collection'}
         </button>
       </div>
     );
@@ -327,8 +327,8 @@ export function ShelfEntrySheet({
         ) : null}
 
         <div className="rsheet-group">
-          <span className="rsheet-label">1. Shelf Status</span>
-          <div className="rsheet-seg-row" role="group" aria-label="Shelf Status">
+          <span className="rsheet-label">1. Collection Status</span>
+          <div className="rsheet-seg-row" role="group" aria-label="Collection Status">
             {SHELF_STATUSES.map((option) => (
               <button
                 key={option}

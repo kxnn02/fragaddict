@@ -48,3 +48,8 @@ WHERE "wear_context" IN (
 );
 --> statement-breakpoint
 DELETE FROM "copilot_shelf_audit_cache";
+--> statement-breakpoint
+-- Clear fragrance_embeddings so ensureFragranceEmbeddings() re-indexes when
+-- indexedCount < publishedCount, rebuilding search_document and vectors with
+-- the unified Best for taxonomy on Staging and Production deploys.
+DELETE FROM "fragrance_embeddings";

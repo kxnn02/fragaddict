@@ -19,7 +19,7 @@ import {
 
 export async function POST(request: Request) {
   const auth = await requireAuthenticatedCollector(request, {
-    unauthenticated: 'Please sign in to use What to Wear Today.',
+    unauthenticated: 'Sign in to use What to Wear Today.',
     needsOnboarding: 'Claim your @handle first to use What to Wear Today.',
   });
   if (!auth.ok) {
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
           kind: 'empty_shelf' as const,
           quota: currentQuota,
           message:
-            'Your Owned Shelf is empty. Add at least one Owned Fragrance first so Copilot can pick strictly from bottles you actually own.',
+            'Your owned collection is empty. Add at least one owned fragrance first so Guide can pick strictly from bottles you actually own.',
         },
         { status: 200, headers: PRIVATE_SHELF_HEADERS },
       );
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
         {
           code: 'grounding_validation_failed',
           error:
-            'Copilot recommended a fragrance outside your Owned Shelf and it was rejected.',
+            'Guide recommended a fragrance outside your owned collection and it was rejected.',
           quota: reservation.quota,
         },
         { status: 422, headers: PRIVATE_SHELF_HEADERS },
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[POST /api/copilot/what-to-wear] Failed:', error);
     return NextResponse.json(
-      { error: 'Unable to pick What to Wear Today right now. Please try again.' },
+      { error: 'Unable to pick What to Wear Today right now. Try again in a moment.' },
       { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }

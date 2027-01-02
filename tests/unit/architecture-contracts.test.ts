@@ -551,9 +551,7 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
         if (
           relativePath.startsWith('src/app/api/') ||
           relativePath.startsWith('src/app/admin/') ||
-          relativePath.startsWith('src/components/admin/') ||
-          relativePath === 'src/app/page.tsx' ||
-          relativePath === 'src/components/discover/DiscoverControls.tsx'
+          relativePath.startsWith('src/components/admin/')
         ) {
           continue;
         }

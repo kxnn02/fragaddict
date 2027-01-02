@@ -104,7 +104,7 @@ export function ReviewSheet({
     if (isBusy) return;
 
     if (wearContexts.length === 0) {
-      setError('Select at least one tropical Wear Context.');
+      setError('Select at least one Best for tag.');
       return;
     }
 
@@ -192,7 +192,7 @@ export function ReviewSheet({
       onOpenChange={onOpenChange}
       contextLabel={fragrance.houseName}
       title={isEditing ? `Edit Review — ${fragrance.name}` : `Write Review — ${fragrance.name}`}
-      description="Share how this performs in Philippine heat, aircon, or evening wear. Your Ownership Badge syncs automatically from your Shelf."
+      description="Share how this performs in Philippine heat, aircon, or evening wear. Your Ownership Badge syncs automatically from your Collection."
       maxWidth="md"
       footer={
         isEditing && confirmingDelete ? (
@@ -283,10 +283,10 @@ export function ReviewSheet({
 
         <div className="rsheet-group">
           <div className="rsheet-label-row">
-            <span className="rsheet-label">Tropical Wear Context</span>
+            <span className="rsheet-label">Best for</span>
             <span className="rsheet-hint">Select one or more</span>
           </div>
-          <div className="rsheet-chip-grid" role="group" aria-label="Tropical Wear Context">
+          <div className="rsheet-chip-grid" role="group" aria-label="Best for">
             {WEAR_CONTEXTS.map((ctx) => {
               const selected = wearContexts.includes(ctx);
               return (

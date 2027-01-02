@@ -313,7 +313,7 @@ test.describe('Catalog Submission (Instant Pending on Submitter Shelf) + R2 Stub
       .getByRole('button', { name: '₱₱', exact: true })
       .click();
     await sheet
-      .getByRole('group', { name: 'Initial Shelf Status' })
+      .getByRole('group', { name: 'Initial Collection Status' })
       .getByRole('button', { name: 'Wishlist' })
       .click();
     await sheet.getByRole('button', { name: 'Submit & Add to Collection' }).click();

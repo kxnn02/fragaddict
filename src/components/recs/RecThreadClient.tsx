@@ -112,7 +112,7 @@ export function RecThreadClient({
 
     const trimmed = explanation.trim();
     if (taggedFragrances.length < REC_REPLY_MIN_FRAGRANCES) {
-      setComposerError('Tag at least 1 published Fragrance before posting your reply.');
+      setComposerError('Tag at least 1 catalog fragrance before posting your reply.');
       return;
     }
     if (trimmed.length < REC_REPLY_EXPLANATION_MIN_LENGTH) {
@@ -650,7 +650,7 @@ export function RecThreadClient({
                   setExplanation(e.target.value);
                   if (composerError) setComposerError(null);
                 }}
-                placeholder="Share how they wear in Philippine humidity, how they complement the requester's Owned Shelf, or how to sample them first."
+                placeholder="Share how they wear in Philippine humidity, how they complement the requester's owned collection, or how to sample them first."
               />
               <div className="rsheet-note-meta">
                 <span>Concise human advice only—no external store checkout links.</span>

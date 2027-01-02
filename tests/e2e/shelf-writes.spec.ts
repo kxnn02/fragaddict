@@ -57,9 +57,9 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await page.locator('[data-quick-shelf="lattafa-khamrah"]').click();
     await expect(page).toHaveURL(/\/login\?next=%2Fcatalog%3Fq%3Dkamrah/);
 
-    // Fragrance Detail Add to Shelf redirects to /login?next=/fragrances/lattafa-khamrah
+    // Fragrance Detail Add to Collection redirects to /login?next=/fragrances/lattafa-khamrah
     await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
-    await page.getByRole('button', { name: /Add to Shelf/i }).click();
+    await page.getByRole('button', { name: /Add to Collection/i }).click();
     await expect(page).toHaveURL(/\/login\?next=%2Ffragrances%2Flattafa-khamrah/);
 
     // Signing in returns directly to /fragrances/lattafa-khamrah
@@ -67,7 +67,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await page.getByLabel('Password').fill(password);
     await page.locator('form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
-    await expect(page.getByRole('button', { name: /Add to Shelf/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Add to Collection/i })).toBeVisible();
 
     // New account sign-up also preserves `next` through /onboarding?next=...
     const newEmail = `retnew.${projTag}.${stamp}@example.test`;
@@ -79,7 +79,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await expect(page.locator('header').getByRole('link', { name: 'Sign in' })).toBeVisible();
 
     await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
-    await page.getByRole('button', { name: /Add to Shelf/i }).click();
+    await page.getByRole('button', { name: /Add to Collection/i }).click();
     await expect(page).toHaveURL(/\/login\?next=%2Ffragrances%2Flattafa-khamrah/);
 
     await page.getByRole('tab', { name: 'Create account' }).click();
@@ -96,7 +96,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     ).toContainText(`@${newHandle} is available`);
     await page.locator('.onboard-submit-btn').click();
     await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
-    await expect(page.getByRole('button', { name: /Add to Shelf/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Add to Collection/i })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -152,7 +152,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
 
     // 1) Open ResponsiveSheet on /fragrances/lattafa-khamrah
     await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
-    const addBtn = page.getByRole('button', { name: /Add to Shelf/i });
+    const addBtn = page.getByRole('button', { name: /Add to Collection/i });
     await expect(addBtn).toBeVisible();
     const khamrahId = await addBtn.getAttribute('data-fragrance-id');
     expect(khamrahId).toBeTruthy();
@@ -185,7 +185,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     }
 
     // 2-tap selection: Owned + Decant + optional 4/5 rating + owner-only private note
-    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Owned' }).click();
+    await sheet.getByRole('group', { name: 'Collection Status' }).getByRole('button', { name: 'Owned' }).click();
     await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Decant' }).click();
     const ratingFour = sheet.getByRole('button', { name: '4 out of 5' });
     await ratingFour.click();
@@ -212,11 +212,11 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       fullPage: false,
     });
 
-    await sheet.getByRole('button', { name: 'Save to Shelf' }).click();
+    await sheet.getByRole('button', { name: 'Save to Collection' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.locator('.shelf-toast-root').last()).toContainText('Saved to your Shelf');
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Saved to your collection');
     await expect(page.locator(`[data-fragrance-id="${khamrahId}"]`)).toContainText(
-      'On Shelf · Owned · Decant',
+      'In Collection · Owned · Decant',
     );
 
     // Owner HTML on Fragrance Detail must NOT serialize privateNote via badge DTO
@@ -276,11 +276,11 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
 
     await page.locator('[data-quick-shelf="wren-atelier-smoky-gourmand"]').click();
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Wishlist' }).click();
+    await sheet.getByRole('group', { name: 'Collection Status' }).getByRole('button', { name: 'Wishlist' }).click();
     await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Sample' }).click();
-    await sheet.getByRole('button', { name: 'Save to Shelf' }).click();
+    await sheet.getByRole('button', { name: 'Save to Collection' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.locator('.shelf-toast-root').last()).toContainText('Saved to your Shelf');
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Saved to your collection');
     await expect(page.locator('[data-quick-shelf="wren-atelier-smoky-gourmand"]')).toHaveAttribute(
       'data-on-shelf',
       'true',
@@ -438,7 +438,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       'true',
     );
 
-    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Tried' }).click();
+    await sheet.getByRole('group', { name: 'Collection Status' }).getByRole('button', { name: 'Tried' }).click();
     await sheet.getByRole('button', { name: 'Save Changes' }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('tab', { name: /Owned/i })).toContainText('1');
@@ -448,14 +448,14 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
 
     await spotlight.getByRole('button', { name: 'Edit Entry' }).click();
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('group', { name: 'Shelf Status' }).getByRole('button', { name: 'Owned' }).click();
+    await sheet.getByRole('group', { name: 'Collection Status' }).getByRole('button', { name: 'Owned' }).click();
     await sheet.getByRole('group', { name: 'Bottle Format' }).getByRole('button', { name: 'Full Bottle' }).click();
     await sheet.getByRole('button', { name: '5 out of 5' }).click();
     await sheet.getByLabel(/Private Note/i).fill(updatedSecretNote);
     await sheet.getByRole('button', { name: 'Save Changes' }).click();
 
     await expect(sheet).toBeHidden();
-    await expect(page.locator('.shelf-toast-root').last()).toContainText('Shelf Entry updated');
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Collection entry updated');
     await expect(spotlight.locator('.c-meta')).toContainText('Owned · Full Bottle · 5/5');
     await expect(spotlight.locator('[data-owner-private-note="true"]')).toContainText(
       updatedSecretNote,
@@ -478,15 +478,15 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     // 6) Owner two-step removal confirmation: Cancel preserves entry + privateNote; Confirm removes cleanly
     await page.locator('[data-shelf-mode="spotlight"]').getByRole('button', { name: 'Edit Entry' }).click();
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('button', { name: 'Remove from Shelf' }).click();
+    await sheet.getByRole('button', { name: 'Remove from Collection' }).click();
 
     // First click must NOT delete; inline confirmation must appear in sticky footer
     const removeConfirm = sheet.locator('.rsheet-foot [data-confirm-destructive="remove-shelf"]');
     await expect(removeConfirm).toBeVisible();
-    await expect(removeConfirm).toContainText(/Confirm remove\?/i);
+    await expect(removeConfirm).toContainText(/Remove this entry\?/i);
     await removeConfirm.getByRole('button', { name: 'Cancel' }).click();
     await expect(removeConfirm).toHaveCount(0);
-    await expect(sheet.getByRole('button', { name: 'Remove from Shelf' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Remove from Collection' })).toBeVisible();
 
     // Close and reload to prove entry + owner-only private note are untouched after Cancel
     await sheet.getByRole('button', { name: isMobile ? 'Close sheet' : 'Close dialog' }).click();
@@ -496,16 +496,16 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
       updatedSecretNote,
     );
 
-    // Re-open, click Remove from Shelf -> Confirm Remove -> deletes cleanly
+    // Re-open, click Remove from Collection -> Confirm Remove -> deletes cleanly
     await page.locator('[data-shelf-mode="spotlight"]').getByRole('button', { name: 'Edit Entry' }).click();
     await expect(sheet).toBeVisible();
     await expect(sheet.getByLabel(/Private Note/i)).toHaveValue(updatedSecretNote);
-    await sheet.getByRole('button', { name: 'Remove from Shelf' }).click();
+    await sheet.getByRole('button', { name: 'Remove from Collection' }).click();
     await expect(removeConfirm).toBeVisible();
     await removeConfirm.locator('[data-confirm-remove="true"]').click();
 
     await expect(sheet).toBeHidden();
-    await expect(page.locator('.shelf-toast-root').last()).toContainText('Removed from your Shelf');
+    await expect(page.locator('.shelf-toast-root').last()).toContainText('Removed from your collection');
     await expect(page.getByRole('tab', { name: /Owned/i })).toContainText('1');
     await expect(page.locator('section[aria-label="Owned Shelf breakdown"]')).toContainText(
       '1 Owned Fragrance',

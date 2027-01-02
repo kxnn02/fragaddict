@@ -12,6 +12,8 @@ import {
 } from '@/domain/catalog';
 
 export const CATALOG_SEARCH_MAX_QUERY_LENGTH = 100;
+export const CATALOG_SEARCH_PLACEHOLDER =
+  'Try "Aventus", "BR540", "Lattafa", or "Symmetry Lab"…';
 export const DISCOVER_CURATED_LIMIT = 24;
 export const CATALOG_PAGE_SIZE = 24;
 export const CATALOG_MAX_PAGE_SIZE = 48;

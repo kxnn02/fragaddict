@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Sign in',
-  description: `Sign in or create your ${BRAND.name} Collector Shelf to claim your @handle and curate your collection.`,
+  description: `Sign in or create your ${BRAND.name} collector profile to claim your @handle and curate your collection.`,
 };
 
 type LoginPageProps = {

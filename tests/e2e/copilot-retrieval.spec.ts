@@ -304,11 +304,11 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
       fullPage: true,
     });
 
-    // 2-tap Add to Shelf directly from the Copilot card
+    // 2-tap Add to Collection directly from the Guide card
     const quickShelfBtn = firstRecCard.locator(`[data-quick-shelf="${firstRecSlug}"]`);
     await expect(quickShelfBtn).toHaveAttribute('data-on-shelf', 'false');
     await quickShelfBtn.click();
-    const saveShelfBtn = page.getByRole('button', { name: /Save to Shelf/i });
+    const saveShelfBtn = page.getByRole('button', { name: /Save to Collection/i });
     await expect(saveShelfBtn).toBeVisible();
     await saveShelfBtn.click();
     await expect(quickShelfBtn).toHaveAttribute('data-on-shelf', 'true');

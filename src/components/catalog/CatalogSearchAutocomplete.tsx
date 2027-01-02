@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { ArrowRight, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
-import { normalizeSearchQuery } from '@/domain/catalog-search';
+import {
+  CATALOG_SEARCH_PLACEHOLDER,
+  normalizeSearchQuery,
+} from '@/domain/catalog-search';
 
 type CatalogSearchAutocompleteProps = {
   initialQuery: string;
@@ -24,7 +27,7 @@ const DEBOUNCE_MS = 140;
 
 export function CatalogSearchAutocomplete({
   initialQuery,
-  placeholder = 'Try "Aventus", "BR540", "Lattafa", or "Symmetry Lab"…',
+  placeholder = CATALOG_SEARCH_PLACEHOLDER,
   ariaLabel = 'Search catalog',
   onSubmitQuery,
   onClearQuery,

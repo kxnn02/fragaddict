@@ -22,8 +22,8 @@ import {
 
 export async function POST(request: Request) {
   const auth = await requireAuthenticatedCollector(request, {
-    unauthenticated: 'Please sign in to run a Shelf Audit.',
-    needsOnboarding: 'Claim your @handle first to run a Shelf Audit.',
+    unauthenticated: 'Sign in to run a Collection Audit.',
+    needsOnboarding: 'Claim your @handle first to run a Collection Audit.',
   });
   if (!auth.ok) {
     return auth.response;
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
           breakdown,
           quota: currentQuota,
           message:
-            'Add at least one Owned Fragrance to your Shelf so Copilot can audit your rotation gaps.',
+            'Add at least one owned fragrance to your collection so Guide can audit your rotation gaps.',
         },
         { status: 200, headers: PRIVATE_SHELF_HEADERS },
       );
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
           breakdown,
           quota: currentQuota,
           message:
-            'You already own every published Fragrance in the current catalog—check back as more PH and global bottles are approved.',
+            'You already own every fragrance in the current catalog — check back as more PH and global bottles are added.',
         },
         { status: 200, headers: PRIVATE_SHELF_HEADERS },
       );
@@ -178,7 +178,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[POST /api/copilot/shelf-audit] Failed:', error);
     return NextResponse.json(
-      { error: 'Unable to run Shelf Audit right now. Please try again.' },
+      { error: 'Unable to run Collection Audit right now. Try again in a moment.' },
       { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }

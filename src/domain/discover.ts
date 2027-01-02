@@ -1,8 +1,10 @@
 import type { HouseOriginTier, WearContext } from '@/domain/catalog';
-import { parseDupeFilter } from '@/domain/catalog-search';
+import {
+  CATALOG_SEARCH_PLACEHOLDER,
+  parseDupeFilter,
+} from '@/domain/catalog-search';
 
-export const DISCOVER_SEARCH_PLACEHOLDER =
-  'Try "Aventus", "BR540", "Lattafa", or "Symmetry Lab"…';
+export const DISCOVER_SEARCH_PLACEHOLDER = CATALOG_SEARCH_PLACEHOLDER;
 
 export const FILIPINO_HOUSE_ORIGIN_TIERS: readonly HouseOriginTier[] = [
   'Filipino Artisan',

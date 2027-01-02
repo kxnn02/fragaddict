@@ -13,6 +13,7 @@ import {
 } from '@/domain/catalog';
 import {
   buildCatalogHref,
+  formatDupeFilterLabel,
   hasActiveCatalogFilters,
   type CatalogSearchFilters,
   type DupeFilter,
@@ -38,9 +39,9 @@ const PRICE_ITEMS: readonly { value: PriceTier; label: string }[] = [
 ];
 
 const DUPE_ITEMS: readonly { value: DupeFilter; label: string }[] = [
-  { value: 'has-dupes', label: 'Has alternatives' },
-  { value: 'is-dupe', label: 'Inspired by another' },
-  { value: 'any', label: 'Any alternative link' },
+  { value: 'has-dupes', label: formatDupeFilterLabel('has-dupes') },
+  { value: 'is-dupe', label: formatDupeFilterLabel('is-dupe') },
+  { value: 'any', label: formatDupeFilterLabel('any') },
 ];
 
 export function CatalogFacetSidebar({ filters, counts }: CatalogFacetSidebarProps) {

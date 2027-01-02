@@ -1121,8 +1121,8 @@ export function SubmitFragranceSheet({
 
         {/* 8. Instant Pending Shelf Entry placement */}
         <div className="rsheet-group">
-          <span className="rsheet-label">Add to Your Shelf As</span>
-          <div className="rsheet-seg-row" role="group" aria-label="Initial Shelf Status">
+          <span className="rsheet-label">Add to Your Collection As</span>
+          <div className="rsheet-seg-row" role="group" aria-label="Initial Collection Status">
             {SHELF_STATUSES.map((option) => (
               <button
                 key={option}

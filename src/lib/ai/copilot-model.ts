@@ -479,7 +479,7 @@ export function resolveLiveLanguageModel(
   return {
     ok: false,
     error:
-      'Live AI Copilot provider is not configured (set GOOGLE_GENERATIVE_AI_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY).',
+      'Live Guide provider is not configured (set GOOGLE_GENERATIVE_AI_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY).',
   };
 }
 
@@ -499,7 +499,7 @@ function classifyUpstreamModelError(
   ) {
     return {
       code: 'model_unavailable',
-      error: 'Copilot is temporarily busy right now. Please try again in a moment.',
+      error: 'Guide is temporarily busy right now. Try again in a moment.',
     };
   }
   return {
@@ -624,7 +624,7 @@ export async function generateGroundedVibeDupeRecommendations(input: {
       return {
         ok: false,
         code: 'schema_validation_failed',
-        error: 'Copilot returned an invalid response format. No unverified bottles were shown.',
+        error: 'Guide returned an invalid response format. No unverified bottles were shown.',
       };
     }
 
@@ -646,7 +646,7 @@ export async function generateGroundedVibeDupeRecommendations(input: {
         ok: false,
         code: 'schema_validation_failed',
         error:
-          'Copilot output failed catalog grounding validation and was rejected to prevent hallucinated bottles.',
+          'Guide output failed catalog grounding validation and was rejected to prevent unverified bottles.',
         rejectedIds,
       };
     }
@@ -662,7 +662,7 @@ export async function generateGroundedVibeDupeRecommendations(input: {
       ok: false,
       ...classifyUpstreamModelError(
         error,
-        'Unable to generate Copilot recommendations right now. Please try again.',
+        'Unable to generate Guide recommendations right now. Try again in a moment.',
       ),
     };
   }
@@ -701,7 +701,7 @@ function buildMockShelfAuditResponse(input: {
   const topAccord = input.breakdown.dominantAccords[0];
   if (topAccord) {
     gapHighlights.push(
-      `Your Owned Shelf leans ${topAccord.accord} (${topAccord.sharePct}% share).`,
+      `Your owned collection leans ${topAccord.accord} (${topAccord.sharePct}% share).`,
     );
   }
   if (gapHighlights.length === 0) {
@@ -846,7 +846,7 @@ export async function generateGroundedShelfAuditRecommendations(input: {
       return {
         ok: false,
         code: 'schema_validation_failed',
-        error: 'Shelf Audit returned an invalid response format.',
+        error: 'Collection Audit returned an invalid response format.',
       };
     }
 
@@ -855,7 +855,7 @@ export async function generateGroundedShelfAuditRecommendations(input: {
       return {
         ok: false,
         code: 'schema_validation_failed',
-        error: 'Shelf Audit output failed catalog grounding validation and was rejected.',
+        error: 'Collection Audit output failed catalog grounding validation and was rejected.',
       };
     }
 
@@ -870,7 +870,7 @@ export async function generateGroundedShelfAuditRecommendations(input: {
       ok: false,
       ...classifyUpstreamModelError(
         error,
-        'Unable to run Shelf Audit right now. Please try again.',
+        'Unable to run Collection Audit right now. Try again in a moment.',
       ),
     };
   }
@@ -1092,7 +1092,7 @@ export async function generateGroundedWhatToWearRecommendation(input: {
         ok: false,
         code: 'schema_validation_failed',
         error:
-          'Copilot recommended a fragrance outside your Owned Shelf and it was rejected.',
+          'Guide recommended a fragrance outside your owned collection and it was rejected.',
         rejectedIds,
       };
     }
@@ -1108,7 +1108,7 @@ export async function generateGroundedWhatToWearRecommendation(input: {
       ok: false,
       ...classifyUpstreamModelError(
         error,
-        'Unable to pick What to Wear Today right now. Please try again.',
+        'Unable to pick What to Wear Today right now. Try again in a moment.',
       ),
     };
   }

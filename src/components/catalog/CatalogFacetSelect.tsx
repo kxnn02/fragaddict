@@ -3,6 +3,7 @@
 import { Select } from '@base-ui/react/select';
 import { CaretDown, Check } from '@phosphor-icons/react';
 import { CONCENTRATIONS, HOUSE_ORIGIN_TIERS } from '@/domain/catalog';
+import { formatDupeFilterLabel } from '@/domain/catalog-search';
 
 export const CATALOG_ORIGIN_OPTIONS = [
   { value: 'All', label: 'All Houses' },
@@ -20,9 +21,9 @@ export const CATALOG_PRICE_OPTIONS = [
 
 export const CATALOG_DUPE_OPTIONS = [
   { value: 'All', label: 'All matches' },
-  { value: 'has-dupes', label: 'Has alternatives' },
-  { value: 'is-dupe', label: 'Inspired by another' },
-  { value: 'any', label: 'Any alternative link' },
+  { value: 'has-dupes', label: formatDupeFilterLabel('has-dupes') },
+  { value: 'is-dupe', label: formatDupeFilterLabel('is-dupe') },
+  { value: 'any', label: formatDupeFilterLabel('any') },
 ] as const;
 
 export const CATALOG_CONCENTRATION_OPTIONS = [
