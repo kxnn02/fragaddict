@@ -38,7 +38,7 @@ export async function generateMetadata({
   return {
     title: parts.join(' · '),
     description:
-      'Human-only FragCom PH fragrance recommendation threads with attached public Owned Collections and catalog-linked replies.',
+      'Human-only Philippine fragrance recommendation threads with attached collections and catalog-linked replies.',
   };
 }
 
@@ -69,8 +69,8 @@ export default async function AskPage({ searchParams }: AskPageProps) {
         <div className="recs-header-copy">
           <h1 className="recs-title">Ask</h1>
           <p className="recs-subtitle">
-            Ask FragCom PH what to wear or explore next—with your public Owned Collection
-            attached and catalog-linked replies from human Collectors only.
+            Ask Filipino collectors what to wear or explore next — with your collection
+            attached and catalog-linked replies.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default async function AskPage({ searchParams }: AskPageProps) {
           <span className="recs-human-pill">100% Human Replies</span>
           <span className="recs-human-copy">
             <span className="recs-human-copy-full">
-              Zero AI auto-replies in Ask threads. Want catalog-grounded AI tools instead?{' '}
+              Real replies from Filipino collectors — no AI bots. Want instant catalog picks instead?{' '}
             </span>
             <Link href="/guide" className="recs-copilot-link">
               <Sparkle size={13} weight="light" aria-hidden="true" />
@@ -103,13 +103,13 @@ export default async function AskPage({ searchParams }: AskPageProps) {
           <div className="rec-empty-box" data-recs-empty="true">
             <p className="rec-empty-title">
               {hasFilters
-                ? 'No Ask threads match the active Best for and Price Tier filters.'
+                ? 'No Ask threads match the active filters.'
                 : 'No open Ask threads yet.'}
             </p>
             <p className="rec-empty-copy">
               {hasFilters
-                ? 'Clear one of the filters or post a new question for FragCom PH.'
-                : 'Be the first Collector to ask for Philippine-weather recommendations.'}
+                ? 'Clear one of the filters or post a new question for Filipino collectors.'
+                : 'Be the first collector to ask for Philippine-weather recommendations.'}
             </p>
             {hasFilters ? (
               <Link href="/ask" className="btn-secondary">
@@ -190,8 +190,8 @@ export default async function AskPage({ searchParams }: AskPageProps) {
                   <Books size={14} weight="light" aria-hidden="true" />
                   <span className="tabular">
                     {item.shelfSnapshotCount > 0
-                      ? `Owned Collection attached (${item.shelfSnapshotCount})`
-                      : 'No Owned Fragrances attached'}
+                      ? `Collection attached (${item.shelfSnapshotCount})`
+                      : 'No owned fragrances attached'}
                   </span>
                   {item.shelfSnapshotPreview.length > 0 ? (
                     <span className="rec-snapshot-preview-names">
@@ -207,7 +207,7 @@ export default async function AskPage({ searchParams }: AskPageProps) {
                 </div>
 
                 <Link href={`/ask/${item.id}`} className="rec-open-link">
-                  View thread →
+                  See replies →
                 </Link>
               </div>
             </article>

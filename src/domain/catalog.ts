@@ -44,7 +44,7 @@ export const DOMAIN_HELP_COPY = {
   },
   bottleFormat: {
     title: 'Bottle Format',
-    body: 'Full Bottle is a retail flacon, Decant is a hand-poured travel atomizer (typically 5–10ml), and Sample is a 1–2ml discovery vial or card. Each displays as its own physical artifact on your Shelf.',
+    body: 'Full Bottle is a retail flacon, Decant is a hand-poured travel atomizer (typically 5–10ml), and Sample is a 1–2ml discovery vial or card. Each displays in its own format in your collection.',
   },
 } as const;
 

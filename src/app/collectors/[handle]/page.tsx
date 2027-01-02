@@ -72,7 +72,7 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(' ');
 
-  const title = `${displayHandle} — ${shelf.collector.displayName}’s Shelf`;
+  const title = `${displayHandle} — ${shelf.collector.displayName}’s Collection`;
   const description = truncateMetaDescription(summary);
   const headerList = await headers();
   const origin = resolveSiteOriginFromHeaders(
@@ -82,7 +82,7 @@ export async function generateMetadata({
   );
   const canonicalUrl = `${origin}/${displayHandle}`;
   const ogImageUrl = `${origin}${buildCollectorOgImagePath(shelf.collector.handle)}`;
-  const ogImageAlt = `${displayHandle}’s Collector Shelf on ${BRAND.name} (${shelf.counts.Owned} Owned)`;
+  const ogImageAlt = `${displayHandle}’s Collection on ${BRAND.name} (${shelf.counts.Owned} Owned)`;
 
   return {
     title,

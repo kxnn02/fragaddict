@@ -266,13 +266,13 @@ export function TropicalWearContextSection() {
   const statsByContext = new Map(aggregates.wearContexts.map((w) => [w.context, w]));
 
   return (
-    <section className="detail-section" aria-label="Tropical Wear Context and performance">
+    <section className="detail-section" aria-label="Best for and performance">
       <div className="section-head">
-        <h2 className="section-title">Tropical Wear Context</h2>
+        <h2 className="section-title">Best for</h2>
         <span className="section-sub">
           {hasLiveReviews
-            ? `${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'Review' : 'Reviews'} · Tap a ring to filter`
-            : '0 community Reviews yet · Estimated from catalog profile'}
+            ? `${aggregates.reviewCount} ${aggregates.reviewCount === 1 ? 'review' : 'reviews'} · Tap a ring to filter`
+            : 'No reviews yet — estimated from notes'}
         </span>
       </div>
 
@@ -325,8 +325,8 @@ export function TropicalWearContextSection() {
 
           <div className="wear-estimated-cta-row">
             <p className="wear-footnote">
-              Inferred from accords and concentration. Live consensus bars activate after the
-              first Philippine wear report.
+              Estimated from notes and concentration. Live community ratings appear after
+              the first Philippine wear review.
             </p>
             <button
               type="button"

@@ -70,7 +70,7 @@ export function SimilarityVotesSection({
       if (!response.ok || typeof payload?.voted !== 'boolean' || typeof payload.voteCount !== 'number') {
         toastManager.add({
           title: 'Could not update vote',
-          description: payload?.error ?? 'Please try again.',
+          description: payload?.error ?? 'Try again in a moment.',
         });
         return;
       }
@@ -85,7 +85,7 @@ export function SimilarityVotesSection({
     } catch {
       toastManager.add({
         title: 'Network error',
-        description: 'Could not update your Similarity Vote.',
+        description: 'Could not update your similarity vote.',
       });
     } finally {
       setPendingId(null);

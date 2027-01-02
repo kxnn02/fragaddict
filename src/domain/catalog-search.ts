@@ -289,11 +289,11 @@ export function findMatchedAlias(
 export function formatDupeFilterLabel(dupe: DupeFilter): string {
   switch (dupe) {
     case 'has-dupes':
-      return 'Has Dupes';
+      return 'Has alternatives';
     case 'is-dupe':
-      return 'Is Dupe Of';
+      return 'Inspired by another';
     case 'any':
-      return 'Has or Is Dupe';
+      return 'Any alternative link';
   }
 }
 
@@ -318,7 +318,7 @@ export function buildCatalogPageTitle(filters: CatalogSearchFilters): string {
 export function buildCatalogMetaDescription(filters: CatalogSearchFilters): string {
   if (filters.q) {
     return truncateMetaDescription(
-      `Search published Philippine, Middle Eastern, and global Fragrances matching “${filters.q}” with typo-tolerant House, name, and alias matching.`,
+      `Search Philippine, Middle Eastern, and global fragrances matching “${filters.q}” by house, name, or nickname on ${BRAND.name}.`,
     );
   }
 
@@ -331,11 +331,11 @@ export function buildCatalogMetaDescription(filters: CatalogSearchFilters): stri
 
   if (facets.length > 0) {
     return truncateMetaDescription(
-      `Browse published Fragrances filtered by ${facets.join(', ')} on ${BRAND.name} — a non-ecommerce Philippine fragrance catalog.`,
+      `Browse fragrances filtered by ${facets.join(', ')} on ${BRAND.name} — the Philippine fragrance catalog.`,
     );
   }
 
   return truncateMetaDescription(
-    'Search and filter published Filipino Artisan, Filipino Inspired-By, Middle Eastern, and Global Fragrances by PHP Price Tier, Concentration, Wear Context, House origin, and Inspired-By status.',
+    `Search and filter local, Middle Eastern, and global fragrances by price tier, concentration, Philippine weather, house category, and inspired-by matches on ${BRAND.name}.`,
   );
 }

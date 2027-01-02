@@ -170,7 +170,7 @@ export function ShelfEntrySheet({
       } | null;
 
       if (!response.ok || !payload?.entry) {
-        setError(payload?.error ?? 'Unable to save to your Shelf right now.');
+        setError(payload?.error ?? 'Unable to save to your collection right now.');
         setSubmitting(false);
         return;
       }
@@ -180,12 +180,12 @@ export function ShelfEntrySheet({
       onOpenChange(false);
       toastManager.add({
         id: `shelf-save-${fragrance.id}-${Date.now()}`,
-        title: created ? 'Saved to your Shelf' : 'Shelf Entry updated',
+        title: created ? 'Saved to your collection' : 'Collection entry updated',
         description: `${fragrance.name} · ${payload.entry.status} · ${payload.entry.bottleFormat}`,
         timeout: 3200,
       });
     } catch {
-      setError('Network error while saving. Please try again.');
+      setError('Unable to save. Check your connection and try again.');
       setSubmitting(false);
     }
   }
@@ -206,7 +206,7 @@ export function ShelfEntrySheet({
       } | null;
 
       if (!response.ok || !payload?.removed) {
-        setError(payload?.error ?? 'Unable to remove this Shelf Entry right now.');
+        setError(payload?.error ?? 'Unable to remove this entry right now.');
         setRemoving(false);
         return;
       }
@@ -216,12 +216,12 @@ export function ShelfEntrySheet({
       onOpenChange(false);
       toastManager.add({
         id: `shelf-remove-${fragrance.id}-${Date.now()}`,
-        title: 'Removed from your Shelf',
+        title: 'Removed from your collection',
         description: fragrance.name,
         timeout: 3200,
       });
     } catch {
-      setError('Network error while removing. Please try again.');
+      setError('Unable to remove. Check your connection and try again.');
       setRemoving(false);
     }
   }
@@ -236,10 +236,10 @@ export function ShelfEntrySheet({
       >
         <span className="rsheet-confirm-copy">
           {noteLoadFailed
-            ? 'Remove from Shelf? Any saved private note will also be deleted.'
+            ? 'Remove from collection? Any saved private note will also be deleted.'
             : privateNote.trim()
-              ? 'Confirm remove? Private note will be deleted.'
-              : 'Confirm remove?'}
+              ? 'Remove this entry? Your private note will also be deleted.'
+              : 'Remove this entry from your collection?'}
         </span>
         <div className="rsheet-confirm-actions">
           <button
@@ -301,8 +301,8 @@ export function ShelfEntrySheet({
       title={fragrance.name}
       description={
         isEditing
-          ? 'Update Shelf status, Bottle Format, personal rating, or owner-only note.'
-          : 'Pick a status and Bottle Format in two taps to log this Fragrance.'
+          ? 'Update collection status, bottle format, personal rating, or private note.'
+          : 'Pick a status and bottle format in two taps to add this fragrance.'
       }
       footer={footer}
       snapPoints={[0.68, 1]}
@@ -436,7 +436,7 @@ export function ShelfEntrySheet({
             }
           />
           <div className="rsheet-note-meta">
-            <span>Never shown publicly or sent to Copilot.</span>
+            <span>Never shown publicly or sent to Guide.</span>
             <span className="rsheet-char-count mono-num">
               {privateNote.length} / {PRIVATE_NOTE_MAX_LENGTH}
             </span>

@@ -135,9 +135,9 @@ describe('catalog search domain helpers', () => {
   });
 
   it('formats dupe labels and SEO metadata cleanly', () => {
-    expect(formatDupeFilterLabel('has-dupes')).toBe('Has Dupes');
-    expect(formatDupeFilterLabel('is-dupe')).toBe('Is Dupe Of');
-    expect(formatDupeFilterLabel('any')).toBe('Has or Is Dupe');
+    expect(formatDupeFilterLabel('has-dupes')).toBe('Has alternatives');
+    expect(formatDupeFilterLabel('is-dupe')).toBe('Inspired by another');
+    expect(formatDupeFilterLabel('any')).toBe('Any alternative link');
 
     expect(buildCatalogPageTitle({})).toBe('Catalog Search & Filters');
     expect(buildCatalogPageTitle({ q: 'kamrah' })).toBe('Search “kamrah” — Catalog');

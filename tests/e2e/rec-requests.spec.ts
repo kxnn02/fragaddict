@@ -244,7 +244,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
       fullPage: false,
     });
 
-    await sheetPopup.getByRole('button', { name: 'Post Rec Request' }).click();
+    await sheetPopup.getByRole('button', { name: 'Post Question' }).click();
     await expect(page).toHaveURL(/\/ask\/[0-9a-f-]{36}$/);
 
     const recUrl = new URL(page.url()).pathname;
@@ -337,7 +337,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
 
       // Tag 3 Fragrances using Base UI ComboboxChips (including typo "kamrah", alias "cdnim", and Collector A's Owned bottle)
       const comboboxInput = pageB.getByRole('combobox', {
-        name: /Search and tag 1 to 3 published Fragrances/i,
+        name: /Search and tag 1 to 3 fragrances/i,
       });
       const comboboxFontSize = await comboboxInput.evaluate((el) =>
         Number.parseFloat(window.getComputedStyle(el).fontSize),

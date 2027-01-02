@@ -300,7 +300,7 @@ export function CopilotClient({
       setErrorState({
         code: 'quota_exceeded',
         message:
-          'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
+          'You have used all 5 searches for today. Your limit resets at midnight (Manila time).',
       });
       return;
     }
@@ -332,7 +332,7 @@ export function CopilotClient({
           message:
             typeof data?.error === 'string'
               ? data.error
-              : 'Unable to run Copilot right now. Please try again.',
+              : 'Unable to run Guide right now. Try again in a moment.',
           recRequestHref:
             typeof data?.recRequestHref === 'string'
               ? data.recRequestHref
@@ -345,7 +345,7 @@ export function CopilotClient({
     } catch {
       setVibeResult(null);
       setErrorState({
-        message: 'Network error while reaching Copilot. Please try again.',
+        message: 'Unable to reach Guide. Check your connection and try again.',
       });
     } finally {
       setVibeLoading(false);
@@ -383,7 +383,7 @@ export function CopilotClient({
           message:
             typeof data?.error === 'string'
               ? data.error
-              : 'Unable to run Shelf Audit right now.',
+              : 'Unable to run Collection Check right now.',
         });
         return;
       }
@@ -392,7 +392,7 @@ export function CopilotClient({
     } catch {
       setAuditResult(null);
       setErrorState({
-        message: 'Network error while running Shelf Audit. Please try again.',
+        message: 'Unable to reach Collection Check. Check your connection and try again.',
       });
     } finally {
       setAuditLoading(false);
@@ -415,7 +415,7 @@ export function CopilotClient({
       setErrorState({
         code: 'quota_exceeded',
         message:
-          'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).',
+          'You have used all 5 searches for today. Your limit resets at midnight (Manila time).',
       });
       return;
     }
@@ -446,7 +446,7 @@ export function CopilotClient({
           message:
             typeof data?.error === 'string'
               ? data.error
-              : 'Unable to pick What to Wear Today right now.',
+              : 'Unable to pick a scent right now.',
         });
         return;
       }
@@ -455,7 +455,7 @@ export function CopilotClient({
     } catch {
       setWearResult(null);
       setErrorState({
-        message: 'Network error while reaching Copilot. Please try again.',
+        message: 'Unable to reach Guide. Check your connection and try again.',
       });
     } finally {
       setWearLoading(false);
@@ -482,8 +482,8 @@ export function CopilotClient({
           <div className="copilot-header-copy">
             <h1 className="copilot-title">Guide</h1>
             <p className="copilot-subtitle">
-              Catalog-grounded matches from Halimuyak and your Owned
-              Collection—never invented bottles or private notes.
+              Matches from the Halimuyak catalog and your collection — your private notes
+              stay private.
             </p>
           </div>
 
@@ -496,11 +496,11 @@ export function CopilotClient({
             <Sparkle size={14} weight="light" aria-hidden="true" />
             {viewerAuth.kind === 'collector' ? (
               <span className="tabular">
-                {quota.remaining} / {quota.limit} daily calls remaining · Manila
+                {quota.remaining} {quota.remaining === 1 ? 'search' : 'searches'} left today
               </span>
             ) : (
               <span className="tabular">
-                {quota.limit} daily calls · Manila ·{' '}
+                {quota.limit} free searches daily ·{' '}
                 <Link
                   href={
                     resolveViewerAuthRedirect(
@@ -662,9 +662,9 @@ export function CopilotClient({
                     <div
                       className="copilot-filter-row"
                       role="group"
-                      aria-label="Optional Wear Context"
+                      aria-label="Optional Best for filter"
                     >
-                      <span className="copilot-filter-label">Wear Context</span>
+                      <span className="copilot-filter-label">Best for</span>
                       <div className="chip-scroll copilot-chip-row">
                         <button
                           type="button"
@@ -732,8 +732,8 @@ export function CopilotClient({
 
                 <div className="copilot-submit-row">
                   <p className="copilot-grounding-note">
-                    Only published catalog Fragrances are returned. Private Shelf notes
-                    are never sent to AI providers.
+                    Every match comes from the Halimuyak catalog. Your private notes are
+                    never shared.
                   </p>
 
                   <button
@@ -745,13 +745,13 @@ export function CopilotClient({
                     <MagnifyingGlass size={15} weight="light" aria-hidden="true" />
                     <span>
                       {vibeLoading
-                        ? 'Searching Catalog…'
+                        ? 'Searching…'
                         : viewerAuth.kind === 'signed-out'
                           ? 'Sign in to Find Matches'
                           : viewerAuth.kind === 'needs-onboarding'
                             ? 'Claim @handle to Find Matches'
                             : isQuotaExhausted
-                              ? 'Daily Quota Reached'
+                              ? 'No searches left today'
                               : 'Find Matches'}
                     </span>
                   </button>
@@ -766,10 +766,10 @@ export function CopilotClient({
                 aria-label="Sparse catalog matches"
               >
                 <div className="copilot-sparse-label">
-                  Limited Catalog Match · 0 Calls Used
+                  Limited catalog match · Free
                 </div>
                 <h2 className="copilot-sparse-title">
-                  We won&apos;t guess uncataloged bottles.
+                  We didn&apos;t find a strong match in our catalog yet.
                 </h2>
                 <p className="copilot-sparse-copy">{vibeResult.summary}</p>
                 <div className="copilot-sparse-actions">
@@ -783,7 +783,7 @@ export function CopilotClient({
                     <ArrowRight size={14} weight="light" aria-hidden="true" />
                   </Link>
                   <Link href="/catalog" className="btn-secondary">
-                    Explore Published Catalog
+                    Browse catalog
                   </Link>
                 </div>
               </section>
@@ -793,13 +793,13 @@ export function CopilotClient({
               <section
                 className="copilot-results"
                 data-copilot-results="true"
-                aria-label="Grounded Copilot recommendations"
+                aria-label="Guide recommendations"
               >
                 <div className="copilot-summary-box" data-copilot-summary="true">
                   <p className="copilot-summary-text">{vibeResult.summary}</p>
                   <div className="copilot-summary-meta tabular">
-                    Grounded in {vibeResult.retrievalMeta.totalPublishedIndexed} published
-                    Fragrances · Hybrid pgvector + FTS retrieval
+                    Matched from {vibeResult.retrievalMeta.totalPublishedIndexed} catalog
+                    fragrances
                   </div>
                 </div>
 
@@ -885,7 +885,7 @@ export function CopilotClient({
                 </div>
 
                 <div className="copilot-results-footer">
-                  <span>Want human Collector takes with your Owned Shelf attached?</span>
+                  <span>Want real collector picks with your collection attached?</span>
                   <Link
                     href={vibeResult.recRequestHref}
                     className="copilot-rec-bridge-link"
@@ -901,23 +901,21 @@ export function CopilotClient({
         ) : null}
 
         {/* ============================================================
-            TAB 2: SHELF AUDIT (shelfHash CACHED, #27)
+            TAB 2: COLLECTION CHECK (#27)
            ============================================================ */}
         {activeTab === 'shelf-audit' ? (
           <>
             <section
               className="copilot-composer-card"
-              aria-label="Shelf Audit"
+              aria-label="Collection Check"
               data-copilot-audit-panel="true"
             >
               <div className="copilot-audit-intro">
                 <div>
-                  <h2 className="copilot-section-heading">Shelf Audit</h2>
+                  <h2 className="copilot-section-heading">Collection Check</h2>
                   <p className="copilot-section-copy">
-                    Pairs your deterministic Owned Shelf breakdown with catalog-grounded
-                    additions that fill missing Philippine Wear Contexts. Repeat audits
-                    with an unchanged Owned Shelf return instantly from cache and use 0
-                    daily calls.
+                    See what&apos;s missing in your rotation and get picks that fill the
+                    gaps. Re-running with the same collection is instant and free.
                   </p>
                 </div>
 
@@ -929,30 +927,30 @@ export function CopilotClient({
                   onClick={handleRunShelfAudit}
                 >
                   <Books size={15} weight="light" aria-hidden="true" />
-                  <span>{auditLoading ? 'Auditing Shelf…' : 'Run Shelf Audit'}</span>
+                  <span>{auditLoading ? 'Checking collection…' : 'Check my collection'}</span>
                 </button>
               </div>
 
               {viewerAuth.kind === 'collector' ? (
                 <div className="copilot-deterministic-strip">
                   <div className="copilot-metric-box">
-                    <span className="copilot-filter-label">Owned Bottles</span>
+                    <span className="copilot-filter-label">Owned bottles</span>
                     <strong className="copilot-metric-val tabular">
                       {activeBreakdown.totalOwned}
                     </strong>
                   </div>
                   <div className="copilot-metric-box">
-                    <span className="copilot-filter-label">Wear Context Gaps</span>
+                    <span className="copilot-filter-label">Best for gaps</span>
                     <strong className="copilot-metric-val">
                       {activeBreakdown.totalOwned === 0
-                        ? 'Add Owned scents first'
+                        ? 'Add owned scents first'
                         : activeBreakdown.wearContextGaps.length > 0
                           ? activeBreakdown.wearContextGaps.join(', ')
                           : `Lightest: ${activeBreakdown.lightestWearContext ?? 'Balanced'}`}
                     </strong>
                   </div>
                   <div className="copilot-metric-box">
-                    <span className="copilot-filter-label">Top Accords</span>
+                    <span className="copilot-filter-label">Top accords</span>
                     <strong className="copilot-metric-val">
                       {activeBreakdown.dominantAccords.length > 0
                         ? activeBreakdown.dominantAccords
@@ -966,7 +964,7 @@ export function CopilotClient({
               ) : null}
 
               <p className="copilot-grounding-note">
-                Private Shelf Entry notes are never read or sent to AI providers.
+                Your private collection notes are never shared.
               </p>
             </section>
 
@@ -975,18 +973,18 @@ export function CopilotClient({
               <section
                 className="copilot-sparse-card"
                 data-audit-empty="true"
-                aria-label="Shelf Audit guidance"
+                aria-label="Collection Check guidance"
               >
-                <div className="copilot-sparse-label">0 Daily Calls Used</div>
+                <div className="copilot-sparse-label">Free check</div>
                 <h2 className="copilot-sparse-title">
                   {auditResult.kind === 'empty_shelf'
-                    ? 'Add Owned Fragrances to unlock Shelf Audit'
-                    : 'Your Owned Shelf covers the starter catalog'}
+                    ? 'Add owned fragrances to check your collection'
+                    : 'Your collection already covers the catalog'}
                 </h2>
                 <p className="copilot-sparse-copy">{auditResult.message}</p>
                 <div className="copilot-sparse-actions">
                   <Link href="/catalog" className="btn-primary">
-                    Browse Catalog &amp; Add to Shelf
+                    Browse catalog &amp; add bottles
                   </Link>
                 </div>
               </section>
@@ -998,7 +996,7 @@ export function CopilotClient({
                 data-audit-results="true"
                 data-audit-cached={auditResult.cached ? 'true' : 'false'}
                 data-audit-hash={auditResult.shelfHash}
-                aria-label="Shelf Audit results"
+                aria-label="Collection Check results"
               >
                 <div className="copilot-summary-box">
                   <div className="copilot-audit-meta-row">
@@ -1006,8 +1004,8 @@ export function CopilotClient({
                       <CheckCircle size={12} weight="fill" aria-hidden="true" />
                       <span>
                         {auditResult.cached
-                          ? 'Served from Shelf cache · 0 calls used'
-                          : 'Fresh Shelf Audit · Cached for current Shelf'}
+                          ? 'Up to date with your collection · Free refresh'
+                          : 'Fresh collection check · Saved until your collection changes'}
                       </span>
                     </span>
                   </div>
@@ -1099,13 +1097,13 @@ export function CopilotClient({
         ) : null}
 
         {/* ============================================================
-            TAB 3: WHAT TO WEAR TODAY (OWNED SHELF ONLY, #27)
+            TAB 3: WEAR TODAY (OWNED COLLECTION ONLY, #27)
            ============================================================ */}
         {activeTab === 'what-to-wear' ? (
           <>
             <section
               className="copilot-composer-card"
-              aria-label="What to Wear Today"
+              aria-label="Wear Today"
               data-copilot-wear-panel="true"
             >
               <form
@@ -1115,11 +1113,11 @@ export function CopilotClient({
               >
                 <div className="copilot-audit-intro">
                   <div>
-                    <h2 className="copilot-section-heading">What to Wear Today</h2>
+                    <h2 className="copilot-section-heading">Wear Today</h2>
                     <p className="copilot-section-copy">
-                      Picks strictly from your Owned Shelf ({initialOwnedBreakdown.totalOwned}{' '}
+                      Picks from your owned collection ({initialOwnedBreakdown.totalOwned}{' '}
                       {initialOwnedBreakdown.totalOwned === 1 ? 'bottle' : 'bottles'}) for
-                      today&apos;s Philippine context and weather.
+                      today&apos;s weather and plans.
                     </p>
                   </div>
                 </div>
@@ -1195,8 +1193,8 @@ export function CopilotClient({
 
                 <div className="copilot-submit-row">
                   <p className="copilot-grounding-note">
-                    Constrained strictly to your Owned Shelf. Private Shelf notes are
-                    never sent to AI providers.
+                    Picks only from your owned collection. Your private notes are never
+                    shared.
                   </p>
 
                   <button
@@ -1208,10 +1206,10 @@ export function CopilotClient({
                     <SunHorizon size={15} weight="light" aria-hidden="true" />
                     <span>
                       {wearLoading
-                        ? 'Checking Your Shelf…'
+                        ? 'Checking your collection…'
                         : isQuotaExhausted
-                          ? 'Daily Quota Reached'
-                          : 'Pick From My Shelf'}
+                          ? 'No searches left today'
+                          : 'Pick from my collection'}
                     </span>
                   </button>
                 </div>
@@ -1222,16 +1220,16 @@ export function CopilotClient({
               <section
                 className="copilot-sparse-card"
                 data-wear-empty="true"
-                aria-label="Empty Owned Shelf guidance"
+                aria-label="Empty collection guidance"
               >
-                <div className="copilot-sparse-label">0 Daily Calls Used</div>
+                <div className="copilot-sparse-label">Free check</div>
                 <h2 className="copilot-sparse-title">
-                  Your Owned Shelf is empty
+                  Your owned collection is empty
                 </h2>
                 <p className="copilot-sparse-copy">{wearResult.message}</p>
                 <div className="copilot-sparse-actions">
                   <Link href="/catalog" className="btn-primary">
-                    Add Your Owned Bottles
+                    Add your owned bottles
                   </Link>
                 </div>
               </section>
@@ -1241,12 +1239,12 @@ export function CopilotClient({
               <section
                 className="copilot-results"
                 data-wear-results="true"
-                aria-label="What to Wear Today recommendation"
+                aria-label="Wear Today recommendation"
               >
                 <div className="copilot-summary-box">
                   <p className="copilot-summary-text">{wearResult.summary}</p>
                   <div className="copilot-summary-meta">
-                    Strictly constrained to your Owned Shelf
+                    Picked from your owned collection
                   </div>
                 </div>
 
@@ -1316,7 +1314,7 @@ export function CopilotClient({
                       href={`/fragrances/${wearResult.primaryPick.entry.fragrance.slug}`}
                       className="btn-secondary copilot-wear-detail-btn"
                     >
-                      Open Fragrance Dossier
+                      View fragrance
                     </Link>
                   </div>
                 </article>
@@ -1326,7 +1324,7 @@ export function CopilotClient({
                     className="copilot-wear-runnerup"
                     data-wear-runnerup-id={wearResult.runnerUp.entry.fragrance.id}
                   >
-                    <div className="copilot-filter-label">Backup From Your Shelf</div>
+                    <div className="copilot-filter-label">Backup from your collection</div>
                     <div className="copilot-wear-runnerup-row">
                       <div>
                         <Link
@@ -1361,14 +1359,13 @@ export function CopilotClient({
             <div className="copilot-banner-head">
               <WarningCircle size={16} weight="light" aria-hidden="true" />
               <strong className="tabular">
-                0 / {quota.limit} daily Copilot calls remaining
+                0 searches left today
               </strong>
             </div>
             <p className="copilot-banner-copy">
-              You have used all {quota.limit} free-tier Copilot calls for today. Your
-              daily quota resets at midnight (Asia/Manila). Cached Shelf Audits with an
-              unchanged Owned Shelf still load for free, or you can ask human Collectors
-              on Rec Requests.
+              You&apos;ve used all {quota.limit} searches for today. Your limit resets at
+              midnight (Manila time). Cached Collection Checks still load for free, or you
+              can ask collectors on Ask.
             </p>
             <div className="copilot-banner-actions">
               <Link href="/ask" className="btn-primary">
@@ -1393,8 +1390,8 @@ export function CopilotClient({
               <WarningCircle size={16} weight="light" aria-hidden="true" />
               <strong>
                 {errorState.code === 'grounding_validation_failed'
-                  ? 'Unverified Recommendation Rejected'
-                  : 'Unable to Complete Request'}
+                  ? "Couldn't verify a match — try rephrasing"
+                  : 'Unable to complete request'}
               </strong>
             </div>
             <p className="copilot-banner-copy">{errorState.message}</p>

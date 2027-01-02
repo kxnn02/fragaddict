@@ -73,7 +73,7 @@ export function ReportRecReplySheet({
       }
 
       if (!response.ok || !payload?.reported) {
-        setError(payload?.error ?? 'Could not submit report. Please try again.');
+        setError(payload?.error ?? 'Could not submit report. Try again in a moment.');
         setSubmitting(false);
         return;
       }

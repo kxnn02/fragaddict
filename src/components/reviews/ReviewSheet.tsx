@@ -133,7 +133,7 @@ export function ReviewSheet({
       } | null;
 
       if (!response.ok || !payload?.review) {
-        setError(payload?.error ?? 'Could not save your Review. Please try again.');
+        setError(payload?.error ?? 'Could not save your review. Try again in a moment.');
         setSubmitting(false);
         return;
       }
@@ -146,7 +146,7 @@ export function ReviewSheet({
       onSaved(payload.review, created);
       onOpenChange(false);
     } catch {
-      setError('Network error while saving your Review. Please try again.');
+      setError('Unable to save your review. Check your connection and try again.');
     } finally {
       setSubmitting(false);
     }

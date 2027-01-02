@@ -122,8 +122,8 @@ export function CatalogControls({
   const wearOptions = ['All', ...WEAR_CONTEXTS];
   const resultsSummary =
     pagination.totalPages > 1
-      ? `Showing ${pagination.startItem.toLocaleString('en-US')}–${pagination.endItem.toLocaleString('en-US')} of ${pagination.totalItems.toLocaleString('en-US')} Fragrances`
-      : `${pagination.totalItems.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} Fragrances`;
+      ? `Showing ${pagination.startItem.toLocaleString('en-US')}–${pagination.endItem.toLocaleString('en-US')} of ${pagination.totalItems.toLocaleString('en-US')} fragrances`
+      : `${pagination.totalItems.toLocaleString('en-US')} of ${totalCount.toLocaleString('en-US')} fragrances`;
 
   return (
     <section
@@ -138,7 +138,7 @@ export function CatalogControls({
         }}
       />
 
-      <div className="chip-scroll" role="group" aria-label="Tropical Wear Context filter">
+      <div className="chip-scroll" role="group" aria-label="Best for filter">
         {wearOptions.map((ctx) => (
           <button
             key={ctx}
@@ -155,21 +155,21 @@ export function CatalogControls({
       <div className="sub-facets">
         <div className="facet-group">
           <CatalogFacetSelect
-            ariaLabel="House origin tier"
+            ariaLabel="House category"
             value={origin}
             options={CATALOG_ORIGIN_OPTIONS}
             onChange={(nextOrigin) => navigateWith({ origin: nextOrigin })}
           />
 
           <CatalogFacetSelect
-            ariaLabel="PHP Price Tier"
+            ariaLabel="Price tier"
             value={price}
             options={CATALOG_PRICE_OPTIONS}
             onChange={(nextPrice) => navigateWith({ price: nextPrice })}
           />
 
           <CatalogFacetSelect
-            ariaLabel="Inspired-By status"
+            ariaLabel="Inspired-by matches"
             value={dupe}
             options={CATALOG_DUPE_OPTIONS}
             onChange={(nextDupe) => navigateWith({ dupe: nextDupe })}
