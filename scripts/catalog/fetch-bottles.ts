@@ -567,9 +567,42 @@ export function saveFetchState(stateFilePath: string, state: FetchState): void {
   const validated = FetchStateSchema.parse(state);
   const dir = path.dirname(stateFilePath);
   fs.mkdirSync(dir, { recursive: true });
-  const tmpPath = `${stateFilePath}.tmp.${process.pid}`;
-  fs.writeFileSync(tmpPath, `${JSON.stringify(validated, null, 2)}\n`, 'utf8');
-  fs.renameSync(tmpPath, stateFilePath);
+  const serialized = `${JSON.stringify(validated, null, 2)}\n`;
+  const tmpPath = `${stateFilePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, serialized, 'utf8');
+
+  let renamed = false;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      fs.renameSync(tmpPath, stateFilePath);
+      renamed = true;
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES') {
+        try {
+          fs.unlinkSync(tmpPath);
+        } catch {
+          // ignore cleanup failure
+        }
+        throw error;
+      }
+      // Brief synchronous backoff for transient Windows AV/indexer file locks
+      const waitUntil = Date.now() + 25 * (attempt + 1);
+      while (Date.now() < waitUntil) {
+        // spin briefly
+      }
+    }
+  }
+
+  if (!renamed) {
+    fs.writeFileSync(stateFilePath, serialized, 'utf8');
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup failure
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1471,6 +1504,22 @@ export function hasOpenBeautyFactsBrandMatch(
   return hits > 0 && hits / houseTokens.length >= 0.5;
 }
 
+export function toOpenBeautyFactsFullResUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (
+      parsed.hostname.endsWith('openbeautyfacts.org') &&
+      /\.(\d+)\.(jpe?g|png|webp)$/i.test(parsed.pathname)
+    ) {
+      parsed.pathname = parsed.pathname.replace(/\.(\d+)\.(jpe?g|png|webp)$/i, '.full.$2');
+      return parsed.toString();
+    }
+  } catch {
+    // ignore malformed URL
+  }
+  return rawUrl;
+}
+
 export async function findOpenBeautyFactsCandidate(
   fragrance: CatalogSeedFragrance,
   house: CatalogSeedHouse | undefined,
@@ -1501,7 +1550,9 @@ export async function findOpenBeautyFactsCandidate(
     let best: { imageUrl: string; sourceUrl: string; score: number } | null = null;
     for (const product of data.products ?? []) {
       const rawImageUrl = product.image_front_url ?? product.image_url;
-      if (!rawImageUrl || !isAllowedDownloadImageUrl(rawImageUrl, 'open-beauty-facts')) {
+      if (!rawImageUrl) continue;
+      const fullResUrl = toOpenBeautyFactsFullResUrl(rawImageUrl);
+      if (!isAllowedDownloadImageUrl(fullResUrl, 'open-beauty-facts')) {
         continue;
       }
 
@@ -1516,7 +1567,7 @@ export async function findOpenBeautyFactsCandidate(
 
       if (combined >= 0.7 && (!best || combined > best.score)) {
         best = {
-          imageUrl: rawImageUrl,
+          imageUrl: fullResUrl,
           sourceUrl: product.code
             ? `https://world.openbeautyfacts.org/product/${product.code}`
             : searchUrl,

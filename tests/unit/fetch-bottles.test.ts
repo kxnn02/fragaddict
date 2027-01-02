@@ -30,6 +30,7 @@ import {
   runFetchBottlesCli,
   saveFetchState,
   selectTargetFragrances,
+  toOpenBeautyFactsFullResUrl,
   triageBottleImageBuffer,
   type CatalogSeedFragrance,
   type CatalogSeedHouse,
@@ -1003,5 +1004,24 @@ describe('WooCommerce storefronts, OBF brand matching, transcoding, and SSRF gua
     });
     expect(okRes).not.toBeNull();
     expect(await okRes?.json()).toEqual({ ok: true });
+  });
+
+  it('upgrades Open Beauty Facts 400px thumbnail URLs to full-resolution URLs', () => {
+    expect(
+      toOpenBeautyFactsFullResUrl(
+        'https://images.openbeautyfacts.org/images/products/334/890/148/6385/front_en.12.400.jpg',
+      ),
+    ).toBe(
+      'https://images.openbeautyfacts.org/images/products/334/890/148/6385/front_en.12.full.jpg',
+    );
+    expect(
+      toOpenBeautyFactsFullResUrl(
+        'https://images.openbeautyfacts.org/images/products/123/front_fr.3.200.png',
+      ),
+    ).toBe('https://images.openbeautyfacts.org/images/products/123/front_fr.3.full.png');
+    // Non-OBF URLs are untouched
+    expect(
+      toOpenBeautyFactsFullResUrl('https://lattafa.com/wp-content/uploads/khamrah.400.jpg'),
+    ).toBe('https://lattafa.com/wp-content/uploads/khamrah.400.jpg');
   });
 });
