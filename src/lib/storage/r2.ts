@@ -128,6 +128,7 @@ export function signR2PresignedPutUrl(params: {
   objectKey: string;
   contentType: SubmissionImageMimeType;
   byteSize: number;
+  cacheControl?: string;
   expiresSeconds?: number;
   now?: Date;
 }): string {
@@ -143,7 +144,18 @@ export function signR2PresignedPutUrl(params: {
     .join('/');
   const canonicalUri = `/${encodeRfc3986(params.bucketName)}/${encodedKey}`;
   const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const signedHeaders = 'content-type;host';
+
+  const headerEntries: Array<[string, string]> = [
+    ['content-type', params.contentType],
+    ['host', host],
+  ];
+  const trimmedCacheControl = params.cacheControl?.trim();
+  if (trimmedCacheControl) {
+    headerEntries.push(['cache-control', trimmedCacheControl]);
+  }
+  headerEntries.sort(([a], [b]) => a.localeCompare(b));
+
+  const signedHeaders = headerEntries.map(([k]) => k).join(';');
 
   const queryParams: Array<[string, string]> = [
     ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
@@ -158,9 +170,7 @@ export function signR2PresignedPutUrl(params: {
     .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
     .join('&');
 
-  const canonicalHeaders =
-    `content-type:${params.contentType}\n` +
-    `host:${host}\n`;
+  const canonicalHeaders = headerEntries.map(([k, v]) => `${k}:${v}\n`).join('');
   const canonicalRequest = [
     'PUT',
     canonicalUri,
