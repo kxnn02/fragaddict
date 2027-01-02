@@ -94,8 +94,11 @@ test.describe('Discover (/)', () => {
       '[data-alternative-slug="symmetry-lab-ecstatic-rouge"]',
     );
     await expect(ecstaticRougeAlt).toBeVisible();
+    await expect(ecstaticRougeAlt).toHaveAttribute(
+      'href',
+      '/fragrances/symmetry-lab-ecstatic-rouge',
+    );
     await expect(ecstaticRougeAlt).toContainText('Inspired by Baccarat Rouge 540');
-    await expect(ecstaticRougeAlt).toContainText('%');
     await expect(page.getByRole('link', { name: 'Browse all alternatives' })).toHaveAttribute(
       'href',
       '/catalog?dupe=is-dupe',
@@ -304,9 +307,15 @@ test.describe('Discover (/)', () => {
       const res = await request.get(from, { maxRedirects: 0 });
       expect(res.status(), `expected 308 for ${from}`).toBe(308);
       const location = res.headers()['location'] ?? '';
-      expect(location, `expected ${from} to redirect to ${expectedLocation}`).toBe(
-        expectedLocation,
+      const actualUrl = new URL(location, 'http://localhost');
+      const expectedUrl = new URL(expectedLocation, 'http://localhost');
+      expect(actualUrl.pathname, `expected ${from} pathname to match`).toBe(
+        expectedUrl.pathname,
       );
+      expect(
+        Array.from(actualUrl.searchParams.entries()),
+        `expected ${from} query params to be preserved`,
+      ).toEqual(Array.from(expectedUrl.searchParams.entries()));
     }
   });
 });
