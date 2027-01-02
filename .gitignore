@@ -32,6 +32,9 @@ next-env.d.ts
 .gemini/
 skills-lock.json
 
+# Bottle image sourcing pipeline local workspace (never commit raw/QA assets)
+data/raw-bottles/
+
 # Impeccable local/scratch runtime state (keep config.json, design.json, surfaces/ tracked)
 .impeccable/config.local.json
 .impeccable/mocks/

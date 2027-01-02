@@ -4,6 +4,13 @@ import dotenv from 'dotenv';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  parseBottleManifestJson,
+  resolveBottleFromManifest,
+  TYPOGRAPHIC_BOTTLE_ASSET,
+  type BottleManifest,
+  type ResolvedBottleAsset,
+} from '@/domain/bottle-manifest';
+import {
   CONCENTRATIONS,
   DISCOVER_FEATURED_ORDER,
   HOUSE_ORIGIN_TIERS,
@@ -125,19 +132,35 @@ const SOFT_BG_SLUGS = new Set([
   'sol-de-janeiro-cheirosa-62',
 ]);
 
-function resolveBottleAsset(slug: string, repoRoot: string): {
-  imageUrl: string | null;
-  imageFraming: ImageFraming;
-  imageWidePad: boolean;
-  imageSoftBg: boolean;
-} {
-  if (EXCLUDED_WATERMARK_SLUGS.has(slug)) {
-    return {
-      imageUrl: null,
-      imageFraming: 'typographic',
-      imageWidePad: false,
-      imageSoftBg: false,
-    };
+export type ResolveBottleAssetOptions = {
+  manifest?: BottleManifest;
+  r2PublicBaseUrl?: string | null;
+};
+
+export function loadBottleManifest(repoRoot: string = process.cwd()): BottleManifest {
+  const manifestPath = path.join(repoRoot, 'data', 'bottle-manifest.json');
+  const raw = fs.readFileSync(manifestPath, 'utf8');
+  return parseBottleManifestJson(raw);
+}
+
+export function resolveBottleAsset(
+  slug: string,
+  repoRoot: string,
+  options?: ResolveBottleAssetOptions,
+): ResolvedBottleAsset {
+  const manifest = options?.manifest;
+  const r2PublicBaseUrl =
+    options && 'r2PublicBaseUrl' in options
+      ? options.r2PublicBaseUrl
+      : process.env.R2_PUBLIC_BASE_URL;
+
+  if (manifest) {
+    const fromManifest = resolveBottleFromManifest(slug, manifest, r2PublicBaseUrl);
+    if (fromManifest !== null) {
+      return fromManifest;
+    }
+  } else if (EXCLUDED_WATERMARK_SLUGS.has(slug)) {
+    return { ...TYPOGRAPHIC_BOTTLE_ASSET };
   }
 
   const bottlesDir = path.join(repoRoot, 'public', 'bottles');
@@ -159,12 +182,7 @@ function resolveBottleAsset(slug: string, repoRoot: string): {
     }
   }
 
-  return {
-    imageUrl: null,
-    imageFraming: 'typographic',
-    imageWidePad: false,
-    imageSoftBg: false,
-  };
+  return { ...TYPOGRAPHIC_BOTTLE_ASSET };
 }
 
 export type SeedCounts = {
@@ -272,6 +290,8 @@ export async function seedCatalog(
     : path.join(repoRoot, 'data', 'prototype-seed.json');
   const rawSeed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
   const seed = PrototypeSeedSchema.parse(rawSeed);
+  const bottleManifest = loadBottleManifest(repoRoot);
+  const r2PublicBaseUrl = process.env.R2_PUBLIC_BASE_URL;
 
   const houseIdBySlug = new Map<string, string>();
   for (const house of seed.houses) {
@@ -314,7 +334,10 @@ export async function seedCatalog(
 
     const featuredIdx = DISCOVER_FEATURED_ORDER.indexOf(frag.slug);
     const featuredOrder = featuredIdx === -1 ? 999 : featuredIdx;
-    const asset = resolveBottleAsset(frag.slug, repoRoot);
+    const asset = resolveBottleAsset(frag.slug, repoRoot, {
+      manifest: bottleManifest,
+      r2PublicBaseUrl,
+    });
     const aliases = [...(STARTER_FRAGRANCE_ALIASES[frag.slug] ?? [])];
     const aliasesText = formatAliasesText(aliases);
 
