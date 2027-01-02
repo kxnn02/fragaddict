@@ -18,6 +18,7 @@
     "catalog:build": "tsx scripts/catalog/build-catalog.ts",
     "catalog:audit": "tsx scripts/catalog/audit-catalog.ts",
     "catalog:fetch-bottles": "tsx scripts/catalog/fetch-bottles.ts",
+    "catalog:cutout-bottles": "tsx scripts/catalog/cutout-bottles.ts",
     "catalog:process-bottles": "tsx scripts/catalog/process-bottles.ts",
     "catalog:upload-bottles": "tsx scripts/catalog/upload-bottles.ts",
     "catalog:sync-bottles": "tsx scripts/catalog/sync-bottles.ts",
