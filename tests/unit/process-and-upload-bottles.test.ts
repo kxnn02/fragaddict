@@ -21,6 +21,7 @@ import {
   renderQaGridHtml,
   runProcessBottlesPipeline,
   type QaCardItem,
+  type QaMissingItem,
 } from '../../scripts/catalog/process-bottles';
 import {
   CACHE_CONTROL_IMMUTABLE,
@@ -375,6 +376,139 @@ describe('Sharp normalization & opaque-ratio QA heuristics (process-bottles)', (
     // Missing-cutout Cover toggle keeps framing locked to 'cover' and approves it
     expect(htmlRun1).toContain("if (!hasCutout) {\n          d.framing = 'cover';\n          d.status = 'approved';");
   });
+
+  it('renders typed rejection buttons, candidate switcher pills with XSS safety, and the Missing tab with manualUrls', () => {
+    const cards: QaCardItem[] = [
+      {
+        slug: 'lattafa-khamrah',
+        houseName: 'Lattafa',
+        fragranceName: 'Khamrah',
+        concentration: 'EDP',
+        originTier: 'Middle Eastern',
+        sourceUrl: 'https://lattafa.example/khamrah',
+        imageUrl: 'https://cdn.example/khamrah-1.jpg',
+        candidateUrls: [
+          'https://cdn.example/khamrah-1.jpg',
+          'https://cdn.example/khamrah-2.jpg',
+          'javascript:alert(1)',
+          'data:text/html,<script>alert(1)</script>',
+        ],
+        license: 'official-storefront',
+        opaqueRatio: 0.45,
+        flagged: false,
+        warnings: [],
+        cutoutRelPath: './processed/lattafa-khamrah.webp',
+        coverRelPath: './processed-cover/lattafa-khamrah.webp',
+        hasCutout: true,
+        initialStatus: 'approved',
+        initialFraming: 'png',
+      },
+    ];
+    const missingItems: QaMissingItem[] = [
+      {
+        slug: 'wren-atelier-smoky-gourmand',
+        houseName: 'Wren Atelier',
+        fragranceName: 'Smoky Gourmand',
+        concentration: 'Extrait',
+        originTier: 'Filipino Artisan',
+        fetchStatus: 'not-found',
+      },
+    ];
+
+    const html = renderQaGridHtml(cards, { missingItems });
+
+    // Typed rejection buttons and filter controls
+    expect(html).toContain('data-action="bad-cutout"');
+    expect(html).toContain('data-action="wrong-photo"');
+    expect(html).toContain('data-action="drop"');
+    expect(html).toContain('data-filter="bad-cutout"');
+    expect(html).toContain('data-filter="wrong-photo"');
+    expect(html).toContain('data-filter="drop"');
+    expect(html).toContain('data-filter="missing"');
+    expect(html).toContain('Missing (1)');
+    expect(html).toContain("const ALLOWED_REASONS = new Set(['bad-cutout', 'wrong-photo', 'drop']);");
+
+    // Candidate switcher & XSS sanitization of unsafe candidateUrls
+    expect(html).toContain('https://cdn.example/khamrah-1.jpg');
+    expect(html).toContain('https://cdn.example/khamrah-2.jpg');
+    expect(html).not.toContain('javascript:alert(1)');
+    expect(html).not.toContain('data:text/html');
+    expect(html).toContain('candidate-switcher');
+    expect(html).toContain('data-candidate-index');
+    expect(html).toContain('selectedCandidateUrl');
+
+    // Missing tab & manualUrls export
+    expect(html).toContain('wren-atelier-smoky-gourmand');
+    expect(html).toContain('Paste official image URL (https://...)');
+    expect(html).toContain('manualUrls');
+    expect(html).toContain('generatedAt: new Date().toISOString()');
+  });
+
+  it('populates candidateUrls and Missing tab entries from fetch-state.json in runProcessBottlesPipeline', async () => {
+    const rawDir = makeTempDir('fragaddict-raw-missing-');
+    fs.mkdirSync(path.join(rawDir, 'ready'), { recursive: true });
+
+    const readyBottle = await createSyntheticCutoutPng({
+      width: 400,
+      height: 500,
+      opaqueWidth: 160,
+      opaqueHeight: 300,
+    });
+    fs.writeFileSync(path.join(rawDir, 'ready', 'lattafa-khamrah.png'), readyBottle);
+
+    fs.writeFileSync(
+      path.join(rawDir, 'fetch-state.json'),
+      JSON.stringify({
+        version: 1,
+        entries: {
+          'lattafa-khamrah': {
+            status: 'fetched',
+            sourceUrl: 'https://lattafa.example/khamrah',
+            imageUrl: 'https://cdn.example/khamrah-1.jpg',
+            candidateUrls: [
+              'https://cdn.example/khamrah-1.jpg',
+              'https://cdn.example/khamrah-2.jpg',
+              'javascript:alert(2)',
+            ],
+            license: 'official-storefront',
+          },
+          'wren-atelier-smoky-gourmand': {
+            status: 'not-found',
+            sourceUrl: null,
+            license: null,
+          },
+          'missing-error-bottle': {
+            status: 'error',
+            sourceUrl: null,
+            license: null,
+          },
+          'already-fetched-elsewhere': {
+            status: 'fetched',
+            sourceUrl: 'https://example.com',
+            license: 'official-storefront',
+          },
+        },
+      }),
+      'utf8',
+    );
+
+    const summary = await runProcessBottlesPipeline({
+      rawDir,
+      cutoutsZipPath: path.join(rawDir, 'nonexistent.zip'),
+      catalogSeedPath: path.join(REPO_ROOT, 'data', 'catalog-seed.json'),
+    });
+
+    expect(summary.processedCount).toBe(1);
+    expect(summary.missingCount).toBe(2);
+
+    const html = fs.readFileSync(summary.qaGridPath, 'utf8');
+    expect(html).toContain('Missing (2)');
+    expect(html).toContain('wren-atelier-smoky-gourmand');
+    expect(html).toContain('missing-error-bottle');
+    expect(html).not.toContain('already-fetched-elsewhere');
+    expect(html).toContain('https://cdn.example/khamrah-2.jpg');
+    expect(html).not.toContain('javascript:alert(2)');
+  });
 });
 
 describe('QA decisions filtering, R2 signing, and idempotent manifest merge (upload-bottles)', () => {
@@ -686,5 +820,143 @@ describe('QA decisions filtering, R2 signing, and idempotent manifest merge (upl
     // Non-dry-run fails when R2 credentials are missing
     const realRunCode = await runUploadBottlesCli([], {}, tmp);
     expect(realRunCode).toBe(1);
+  });
+
+  it('accepts qa-decisions.json with reason, selectedCandidateUrl, and manualUrls while uploading only approved entries and rejecting invalid slugs/URLs', () => {
+    const rawDir = makeTempDir('fragaddict-upload-extended-qa-');
+    fs.mkdirSync(path.join(rawDir, 'processed'), { recursive: true });
+    fs.mkdirSync(path.join(rawDir, 'processed-cover'), { recursive: true });
+
+    fs.writeFileSync(path.join(rawDir, 'processed', 'bottle-ok.webp'), Buffer.from('ok-webp'));
+    fs.writeFileSync(
+      path.join(rawDir, 'processed-cover', 'bottle-cover.webp'),
+      Buffer.from('cover-webp'),
+    );
+    fs.writeFileSync(
+      path.join(rawDir, 'processed', 'bottle-bad-cutout.webp'),
+      Buffer.from('bad-cutout'),
+    );
+    fs.writeFileSync(
+      path.join(rawDir, 'processed', 'bottle-wrong-photo.webp'),
+      Buffer.from('wrong-photo'),
+    );
+    fs.writeFileSync(path.join(rawDir, 'processed', 'bottle-drop.webp'), Buffer.from('drop'));
+
+    const parsed = parseQaDecisionsJson(
+      JSON.stringify({
+        version: 1,
+        generatedAt: '2027-01-02T12:00:00.000Z',
+        decisions: {
+          'bottle-ok': {
+            status: 'approved',
+            framing: 'png',
+            reason: null,
+            selectedCandidateUrl: null,
+          },
+          'bottle-cover': {
+            status: 'approved',
+            framing: 'cover',
+            reason: null,
+          },
+          'bottle-bad-cutout': {
+            status: 'rejected',
+            framing: 'png',
+            reason: 'bad-cutout',
+          },
+          'bottle-wrong-photo': {
+            status: 'rejected',
+            framing: 'png',
+            reason: 'wrong-photo',
+            selectedCandidateUrl: 'https://cdn.example/bottle-alt.jpg',
+          },
+          'bottle-drop': {
+            status: 'rejected',
+            framing: 'png',
+            reason: 'drop',
+          },
+        },
+        manualUrls: {
+          'missing-bottle-1': 'https://official.example/missing-1.png',
+        },
+      }),
+    );
+
+    expect(parsed.generatedAt).toBe('2027-01-02T12:00:00.000Z');
+    expect(parsed.decisions['bottle-wrong-photo'].reason).toBe('wrong-photo');
+    expect(parsed.decisions['bottle-wrong-photo'].selectedCandidateUrl).toBe(
+      'https://cdn.example/bottle-alt.jpg',
+    );
+    expect(parsed.manualUrls).toEqual({
+      'missing-bottle-1': 'https://official.example/missing-1.png',
+    });
+
+    const plan = planBottleUploads({
+      decisions: parsed,
+      fetchState: null,
+      existingManifest: { version: 1, excludedSlugs: [], bottles: {} },
+      rawDir,
+      force: false,
+    });
+
+    expect(plan.toUpload.map((u) => u.slug)).toEqual(['bottle-cover', 'bottle-ok']);
+    expect(plan.skippedRejected).toBe(3);
+
+    // Rejects invalid slugs in manualUrls
+    expect(() =>
+      parseQaDecisionsJson(
+        JSON.stringify({
+          version: 1,
+          decisions: {},
+          manualUrls: {
+            '../bad-slug': 'https://official.example/img.png',
+          },
+        }),
+      ),
+    ).toThrow();
+
+    // Rejects unsafe URLs in selectedCandidateUrl and manualUrls
+    expect(() =>
+      parseQaDecisionsJson(
+        JSON.stringify({
+          version: 1,
+          decisions: {
+            'bottle-wrong-photo': {
+              status: 'rejected',
+              framing: 'png',
+              reason: 'wrong-photo',
+              selectedCandidateUrl: 'javascript:alert(1)',
+            },
+          },
+        }),
+      ),
+    ).toThrow();
+
+    expect(() =>
+      parseQaDecisionsJson(
+        JSON.stringify({
+          version: 1,
+          decisions: {},
+          manualUrls: {
+            'missing-bottle-1': 'javascript:alert(1)',
+          },
+        }),
+      ),
+    ).toThrow();
+
+    // Rejects unknown reason enum values
+    expect(() =>
+      parseQaDecisionsJson(
+        JSON.stringify({
+          version: 1,
+          decisions: {
+            'bottle-bad': {
+              status: 'rejected',
+              framing: 'png',
+              reason: 'not-a-valid-reason',
+            },
+          },
+        }),
+      ),
+    ).toThrow();
   });
 });
