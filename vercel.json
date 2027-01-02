@@ -3,5 +3,5 @@
   "framework": "nextjs",
   "regions": ["sin1"],
   "buildCommand": "npm run db:migrate && npm run build",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src public drizzle package.json package-lock.json next.config.ts vercel.json"
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"master\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"staging\" ] || git diff --quiet HEAD^ HEAD -- src public drizzle package.json package-lock.json next.config.ts vercel.json"
 }
