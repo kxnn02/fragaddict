@@ -25,19 +25,33 @@ export const BottleSlugSchema = z
   .string()
   .regex(BOTTLE_SLUG_PATTERN, 'Bottle slug must match /^[a-z0-9-]+$/');
 
+export const SafeHttpUrlSchema = z
+  .string()
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value), {
+    message: 'URL must start with http:// or https://',
+  });
+
 export const QaDecisionStatusSchema = z.enum(['approved', 'rejected', 'flagged']);
+
+export const QaDecisionReasonSchema = z.enum(['bad-cutout', 'wrong-photo', 'drop']);
 
 export const QaDecisionEntrySchema = z.object({
   status: QaDecisionStatusSchema,
   framing: z.enum(BOTTLE_MANIFEST_FRAMINGS).default('png'),
+  reason: QaDecisionReasonSchema.nullable().optional(),
+  selectedCandidateUrl: SafeHttpUrlSchema.nullable().optional(),
 });
 
 export const QaDecisionsFileSchema = z.object({
   version: z.literal(1),
+  generatedAt: z.string().optional(),
   exportedAt: z.string().optional(),
   decisions: z.record(BottleSlugSchema, QaDecisionEntrySchema),
+  manualUrls: z.record(BottleSlugSchema, SafeHttpUrlSchema).optional(),
 });
 
+export type QaDecisionReason = z.infer<typeof QaDecisionReasonSchema>;
 export type QaDecisionEntry = z.infer<typeof QaDecisionEntrySchema>;
 export type QaDecisionsFile = z.infer<typeof QaDecisionsFileSchema>;
 
@@ -45,6 +59,8 @@ export type FetchStateEntry = {
   slug: string;
   status: string;
   sourceUrl: string | null;
+  imageUrl?: string | null;
+  candidateUrls?: string[];
   license: BottleManifestLicense | null;
   triageBucket: string | null;
   attribution?: string | null;

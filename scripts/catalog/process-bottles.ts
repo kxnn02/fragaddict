@@ -40,6 +40,8 @@ export type QaCardItem = {
   concentration: string;
   originTier: string;
   sourceUrl: string | null;
+  imageUrl?: string | null;
+  candidateUrls?: string[];
   license: BottleManifestLicense;
   opaqueRatio: number;
   flagged: boolean;
@@ -49,6 +51,15 @@ export type QaCardItem = {
   hasCutout?: boolean;
   initialStatus: 'approved' | 'flagged';
   initialFraming: 'png' | 'cover';
+};
+
+export type QaMissingItem = {
+  slug: string;
+  houseName: string;
+  fragranceName: string;
+  concentration: string;
+  originTier: string;
+  fetchStatus: string;
 };
 
 export type ProcessBottlesCliArgs =
@@ -66,6 +77,7 @@ export type ProcessBottlesSummary = {
   processedCount: number;
   coverCount: number;
   flaggedCount: number;
+  missingCount: number;
   qaGridPath: string;
 };
 
@@ -77,7 +89,10 @@ type CatalogFragranceMeta = {
 };
 
 type PartialFetchStateEntry = {
+  status?: string | null;
   sourceUrl?: string | null;
+  imageUrl?: string | null;
+  candidateUrls?: string[] | null;
   license?: string | null;
 };
 
@@ -327,24 +342,65 @@ function normalizeLicense(raw: string | null | undefined): BottleManifestLicense
   return 'official-storefront';
 }
 
+function isSafeHttpUrl(url: unknown): url is string {
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+}
+
+function sanitizeCandidateUrls(urls: readonly string[] | null | undefined): string[] {
+  if (!Array.isArray(urls)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const candidate of urls) {
+    if (!isSafeHttpUrl(candidate)) continue;
+    const trimmed = candidate.trim();
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
 export function renderQaGridHtml(
   items: readonly QaCardItem[],
-  options?: { generatedAt?: string },
+  options?: {
+    generatedAt?: string;
+    missingItems?: readonly QaMissingItem[];
+  },
 ): string {
   const normalizedItems = items.map((item) => ({
     ...item,
+    imageUrl: isSafeHttpUrl(item.imageUrl) ? item.imageUrl.trim() : null,
+    candidateUrls: sanitizeCandidateUrls(item.candidateUrls),
     hasCutout: item.hasCutout !== undefined ? Boolean(item.hasCutout) : Boolean(item.cutoutRelPath),
+  }));
+  const normalizedMissingItems = (options?.missingItems ?? []).map((item) => ({
+    slug: item.slug,
+    houseName: item.houseName,
+    fragranceName: item.fragranceName,
+    concentration: item.concentration,
+    originTier: item.originTier,
+    fetchStatus: item.fetchStatus,
   }));
   const generatedAt = options?.generatedAt ?? new Date().toISOString();
   const runFingerprint = crypto
     .createHash('sha256')
-    .update(JSON.stringify({ generatedAt, items: normalizedItems }))
+    .update(
+      JSON.stringify({
+        generatedAt,
+        items: normalizedItems,
+        missingItems: normalizedMissingItems,
+      }),
+    )
     .digest('hex')
     .slice(0, 12);
   const safeJson = JSON.stringify(normalizedItems).replace(/</g, '\\u003c');
-  const originTiers = Array.from(new Set(normalizedItems.map((item) => item.originTier))).sort(
-    (a, b) => a.localeCompare(b),
-  );
+  const safeMissingJson = JSON.stringify(normalizedMissingItems).replace(/</g, '\\u003c');
+  const originTiers = Array.from(
+    new Set([
+      ...normalizedItems.map((item) => item.originTier),
+      ...normalizedMissingItems.map((item) => item.originTier),
+    ]),
+  ).sort((a, b) => a.localeCompare(b));
   const tierOptionsHtml = originTiers
     .map(
       (tier) =>
@@ -443,7 +499,7 @@ export function renderQaGridHtml(
       color: #fff;
       border-color: var(--ink);
     }
-    select, input[type="search"] {
+    select, input[type="search"], input[type="url"] {
       padding: 6px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -470,7 +526,7 @@ export function renderQaGridHtml(
     main {
       padding: 20px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
       gap: 18px;
     }
     .card {
@@ -486,7 +542,7 @@ export function renderQaGridHtml(
       outline: 2px solid var(--ink);
       outline-offset: 2px;
     }
-    .card[data-status="rejected"] { opacity: 0.65; }
+    .card[data-status="rejected"] { opacity: 0.72; }
     .card[data-status="flagged"] { border-color: #d97706; }
     .plinth {
       position: relative;
@@ -506,6 +562,40 @@ export function renderQaGridHtml(
     }
     .plinth.mode-cover img {
       object-fit: cover;
+    }
+    .candidate-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px 0;
+    }
+    .cand-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-right: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cand-pill {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--plinth);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cand-pill.is-current {
+      border-color: var(--ink);
+    }
+    .cand-pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
     }
     .typographic-fallback {
       padding: 20px;
@@ -600,10 +690,20 @@ export function renderQaGridHtml(
       font-size: 11px;
     }
     .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 12px 12px;
+    }
+    .actions-row-primary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .actions-row-reject {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
-      padding: 0 12px 12px;
     }
     .act-btn {
       padding: 6px 4px;
@@ -618,6 +718,27 @@ export function renderQaGridHtml(
     .act-btn.active-approve { background: var(--approve-bg); color: var(--approve); border-color: var(--approve); }
     .act-btn.active-reject { background: var(--reject-bg); color: var(--reject); border-color: var(--reject); }
     .act-btn.active-cover { background: var(--cover-bg); color: var(--cover); border-color: var(--cover); }
+    .missing-card {
+      padding: 14px;
+      gap: 8px;
+    }
+    .manual-url-input {
+      width: 100%;
+      margin-top: 4px;
+    }
+    .manual-url-input.is-valid {
+      border-color: var(--approve);
+      background: #f0fdf4;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -630,8 +751,11 @@ export function renderQaGridHtml(
       <button class="filter-btn active" data-filter="all">All</button>
       <button class="filter-btn" data-filter="flagged">Flagged</button>
       <button class="filter-btn" data-filter="approved">Approved</button>
-      <button class="filter-btn" data-filter="rejected">Rejected</button>
+      <button class="filter-btn" data-filter="bad-cutout">Bad Cutout</button>
+      <button class="filter-btn" data-filter="wrong-photo">Wrong Photo</button>
+      <button class="filter-btn" data-filter="drop">Dropped</button>
       <button class="filter-btn" data-filter="cover">Cover</button>
+      <button class="filter-btn" data-filter="missing" id="missingFilterBtn">Missing (${normalizedMissingItems.length})</button>
       <select id="tierFilter" aria-label="Filter by Origin Tier">
         <option value="">All Origin Tiers</option>
         ${tierOptionsHtml}
@@ -641,17 +765,19 @@ export function renderQaGridHtml(
       <button class="export-btn" id="exportBtn">Export qa-decisions.json</button>
     </div>
     <div class="shortcuts-hint">
-      Shortcuts: <strong>j / →</strong> Next · <strong>k / ←</strong> Prev · <strong>a</strong> Approve · <strong>r</strong> Reject · <strong>c</strong> Toggle cover · <strong>f</strong> Filter Flagged
+      Shortcuts: <strong>j / →</strong> Next · <strong>k / ←</strong> Prev · <strong>a</strong> Approve · <strong>c</strong> Cover · <strong>b</strong> Bad Cutout · <strong>w</strong> Wrong Photo · <strong>d</strong> Drop · <strong>f</strong> Filter Flagged
     </div>
   </header>
   <main id="grid"></main>
 
   <script>
     const ITEMS = ${safeJson};
+    const MISSING_ITEMS = ${safeMissingJson};
     const RUN_KEY = '${runFingerprint}';
     const STORAGE_KEY = 'fragaddict-qa-decisions:' + window.location.pathname + ':' + RUN_KEY;
     const ALLOWED_STATUSES = new Set(['approved', 'rejected', 'flagged']);
     const ALLOWED_FRAMINGS = new Set(['png', 'cover']);
+    const ALLOWED_REASONS = new Set(['bad-cutout', 'wrong-photo', 'drop']);
 
     function isSafeHttpUrl(url) {
       return typeof url === 'string' && /^https?:\\/\\//i.test(url.trim());
@@ -661,15 +787,28 @@ export function renderQaGridHtml(
       return item.hasCutout !== undefined ? Boolean(item.hasCutout) : Boolean(item.cutoutRelPath);
     }
 
+    function getSafeCandidates(item) {
+      if (!Array.isArray(item.candidateUrls)) return [];
+      return item.candidateUrls.filter(isSafeHttpUrl).map((u) => u.trim());
+    }
+
     const state = {};
+    const manualUrls = {};
     let saved = {};
     try {
       saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
     } catch {}
 
-    function initStateFromSaved(savedMap) {
+    function initStateFromSaved(savedPayload) {
+      const savedDecisions =
+        savedPayload && typeof savedPayload === 'object' && savedPayload.decisions && typeof savedPayload.decisions === 'object'
+          ? savedPayload.decisions
+          : savedPayload && typeof savedPayload === 'object'
+            ? savedPayload
+            : {};
+
       for (const item of ITEMS) {
-        const prev = savedMap && typeof savedMap === 'object' ? savedMap[item.slug] : null;
+        const prev = savedDecisions[item.slug] || null;
         const safeStatus =
           prev && typeof prev.status === 'string' && ALLOWED_STATUSES.has(prev.status)
             ? prev.status
@@ -678,13 +817,37 @@ export function renderQaGridHtml(
           prev && typeof prev.framing === 'string' && ALLOWED_FRAMINGS.has(prev.framing)
             ? prev.framing
             : item.initialFraming;
+        const safeReason =
+          prev && typeof prev.reason === 'string' && ALLOWED_REASONS.has(prev.reason)
+            ? prev.reason
+            : null;
+        const safeCandidate =
+          prev && isSafeHttpUrl(prev.selectedCandidateUrl)
+            ? prev.selectedCandidateUrl.trim()
+            : null;
         if (!itemHasCutout(item) && item.coverRelPath) {
           safeFraming = 'cover';
         }
         state[item.slug] = {
           status: safeStatus,
           framing: safeFraming,
+          reason: safeStatus === 'rejected' ? safeReason : null,
+          selectedCandidateUrl: safeCandidate,
         };
+      }
+
+      for (const key of Object.keys(manualUrls)) {
+        delete manualUrls[key];
+      }
+      const savedManual =
+        savedPayload && typeof savedPayload === 'object' && savedPayload.manualUrls && typeof savedPayload.manualUrls === 'object'
+          ? savedPayload.manualUrls
+          : {};
+      for (const missing of MISSING_ITEMS) {
+        const raw = savedManual[missing.slug];
+        if (typeof raw === 'string' && raw.trim().length > 0) {
+          manualUrls[missing.slug] = raw.trim();
+        }
       }
     }
 
@@ -697,7 +860,10 @@ export function renderQaGridHtml(
 
     function persist() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ decisions: state, manualUrls }),
+        );
       } catch {}
     }
 
@@ -707,8 +873,22 @@ export function renderQaGridHtml(
         const d = state[item.slug];
         if (activeFilter === 'flagged' && d.status !== 'flagged') return false;
         if (activeFilter === 'approved' && d.status !== 'approved') return false;
-        if (activeFilter === 'rejected' && d.status !== 'rejected') return false;
+        if (activeFilter === 'bad-cutout' && !(d.status === 'rejected' && d.reason === 'bad-cutout')) return false;
+        if (activeFilter === 'wrong-photo' && !(d.status === 'rejected' && d.reason === 'wrong-photo')) return false;
+        if (activeFilter === 'drop' && !(d.status === 'rejected' && d.reason === 'drop')) return false;
         if (activeFilter === 'cover' && d.framing !== 'cover') return false;
+        if (activeTier && item.originTier !== activeTier) return false;
+        if (q) {
+          const hay = (item.slug + ' ' + item.houseName + ' ' + item.fragranceName).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredMissingItems() {
+      const q = searchQuery.trim().toLowerCase();
+      return MISSING_ITEMS.filter((item) => {
         if (activeTier && item.originTier !== activeTier) return false;
         if (q) {
           const hay = (item.slug + ' ' + item.houseName + ' ' + item.fragranceName).toLowerCase();
@@ -728,42 +908,96 @@ export function renderQaGridHtml(
     }
 
     function renderStats() {
-      let approved = 0, flagged = 0, rejected = 0, cover = 0;
+      let approved = 0, flagged = 0, badCutout = 0, wrongPhoto = 0, dropped = 0, cover = 0;
       for (const item of ITEMS) {
         const d = state[item.slug];
         if (d.status === 'approved') approved++;
         else if (d.status === 'flagged') flagged++;
-        else if (d.status === 'rejected') rejected++;
+        else if (d.status === 'rejected') {
+          if (d.reason === 'bad-cutout') badCutout++;
+          else if (d.reason === 'wrong-photo') wrongPhoto++;
+          else dropped++;
+        }
         if (d.framing === 'cover') cover++;
+      }
+      let manualCount = 0;
+      for (const slug of Object.keys(manualUrls)) {
+        if (isSafeHttpUrl(manualUrls[slug])) manualCount++;
       }
       document.getElementById('stats').innerHTML =
         '<span class="stat-pill">Total: ' + ITEMS.length + '</span>' +
         '<span class="stat-pill">Approved: ' + approved + '</span>' +
         '<span class="stat-pill">Flagged: ' + flagged + '</span>' +
-        '<span class="stat-pill">Rejected: ' + rejected + '</span>' +
-        '<span class="stat-pill">Cover: ' + cover + '</span>';
+        '<span class="stat-pill">Bad Cutout: ' + badCutout + '</span>' +
+        '<span class="stat-pill">Wrong Photo: ' + wrongPhoto + '</span>' +
+        '<span class="stat-pill">Dropped: ' + dropped + '</span>' +
+        '<span class="stat-pill">Cover: ' + cover + '</span>' +
+        '<span class="stat-pill">Missing: ' + MISSING_ITEMS.length + (manualCount > 0 ? ' (' + manualCount + ' URLs)' : '') + '</span>';
     }
 
     function renderGrid() {
       renderStats();
-      const filtered = getFilteredItems();
       const grid = document.getElementById('grid');
+
+      if (activeFilter === 'missing') {
+        const filteredMissing = getFilteredMissingItems();
+        if (filteredMissing.length === 0) {
+          grid.innerHTML = '<div class="empty-state">No missing fragrances match the current filter.</div>';
+          return;
+        }
+        grid.innerHTML = filteredMissing.map((item) => {
+          const val = manualUrls[item.slug] || '';
+          const validClass = isSafeHttpUrl(val) ? ' is-valid' : '';
+          return (
+            '<article class="card missing-card" data-missing-slug="' + escapeHtml(item.slug) + '">' +
+              '<div class="house">' + escapeHtml(item.houseName) + '</div>' +
+              '<div class="name">' + escapeHtml(item.fragranceName) + '</div>' +
+              '<div class="submeta"><span>' + escapeHtml(item.concentration) + '</span> · <span>' + escapeHtml(item.originTier) + '</span> · <span>' + escapeHtml(item.fetchStatus) + '</span></div>' +
+              '<input type="url" class="manual-url-input' + validClass + '" data-missing-slug="' + escapeHtml(item.slug) + '" value="' + escapeHtml(val) + '" placeholder="Paste official image URL (https://...)" />' +
+            '</article>'
+          );
+        }).join('');
+        return;
+      }
+
+      const filtered = getFilteredItems();
 
       if (filtered.length > 0 && !filtered.some((i) => i.slug === focusedSlug)) {
         focusedSlug = filtered[0].slug;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-state">No bottles match the current filter.</div>';
+        return;
       }
 
       grid.innerHTML = filtered.map((item) => {
         const d = state[item.slug];
         const hasCutout = itemHasCutout(item);
         const isCover = (d.framing === 'cover' || !hasCutout) && Boolean(item.coverRelPath);
-        const imgSrc = isCover ? item.coverRelPath : item.cutoutRelPath;
+        const safeSelectedCandidate = isSafeHttpUrl(d.selectedCandidateUrl) ? d.selectedCandidateUrl.trim() : null;
+        const imgSrc = safeSelectedCandidate || (isCover ? item.coverRelPath : item.cutoutRelPath);
         const statusClass =
           d.status === 'approved' ? 'status-approved' :
           d.status === 'rejected' ? 'status-rejected' : 'status-flagged';
-        const plinthBody = d.status === 'rejected' || !imgSrc
+        const statusLabel = d.status === 'rejected' && d.reason
+          ? escapeHtml(d.status) + ' · ' + escapeHtml(d.reason)
+          : escapeHtml(d.status);
+        const plinthBody = (d.status === 'rejected' && !safeSelectedCandidate) || !imgSrc
           ? '<div class="typographic-fallback"><span class="tf-house">' + escapeHtml(item.houseName) + '</span><span class="tf-name">' + escapeHtml(item.fragranceName) + '</span><span class="tf-house">' + escapeHtml(item.concentration) + '</span></div>'
           : '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(item.houseName + ' ' + item.fragranceName) + '" loading="lazy" />';
+
+        const safeCandidates = getSafeCandidates(item);
+        const candidateSwitcherHtml = safeCandidates.length > 1
+          ? '<div class="candidate-switcher">' +
+              '<span class="cand-label">Photos</span>' +
+              safeCandidates.map((candUrl, idx) => {
+                const isSelected = safeSelectedCandidate === candUrl;
+                const isCurrent = !safeSelectedCandidate && item.imageUrl === candUrl;
+                return '<button type="button" class="cand-pill' + (isSelected ? ' active' : '') + (isCurrent ? ' is-current' : '') + '" data-candidate-index="' + idx + '" aria-label="Preview candidate ' + (idx + 1) + '">' + (idx + 1) + '</button>';
+              }).join('') +
+            '</div>'
+          : '';
 
         const warningsHtml = item.warnings.length > 0
           ? '<div class="warning-box">' + item.warnings.map(escapeHtml).join('<br/>') + '</div>'
@@ -778,11 +1012,12 @@ export function renderQaGridHtml(
 
         return (
           '<article class="card' + (item.slug === focusedSlug ? ' focused' : '') + '" data-slug="' + escapeHtml(item.slug) + '" data-status="' + escapeHtml(d.status) + '">' +
-            '<div class="plinth' + (isCover ? ' mode-cover' : '') + '">' +
+            '<div class="plinth' + (isCover && !safeSelectedCandidate ? ' mode-cover' : '') + '">' +
               plinthBody +
-              '<span class="status-badge ' + statusClass + '">' + escapeHtml(d.status) + '</span>' +
-              '<span class="framing-badge' + (isCover ? ' is-cover' : '') + '">' + (isCover ? 'cover' : 'png') + '</span>' +
+              '<span class="status-badge ' + statusClass + '">' + statusLabel + '</span>' +
+              '<span class="framing-badge' + (isCover ? ' is-cover' : '') + '">' + (safeSelectedCandidate ? 'alt' : (isCover ? 'cover' : 'png')) + '</span>' +
             '</div>' +
+            candidateSwitcherHtml +
             '<div class="meta">' +
               '<div class="house">' + escapeHtml(item.houseName) + '</div>' +
               '<div class="name">' + escapeHtml(item.fragranceName) + '</div>' +
@@ -791,9 +1026,15 @@ export function renderQaGridHtml(
               warningsHtml +
             '</div>' +
             '<div class="actions">' +
-              '<button class="act-btn' + (d.status === 'approved' ? ' active-approve' : '') + '" data-action="approve">Approve</button>' +
-              '<button class="act-btn' + (d.status === 'rejected' ? ' active-reject' : '') + '" data-action="reject">Reject</button>' +
-              '<button class="act-btn' + (isCover ? ' active-cover' : '') + '" data-action="cover"' + (coverDisabled ? ' disabled' : '') + '>Cover</button>' +
+              '<div class="actions-row-primary">' +
+                '<button class="act-btn' + (d.status === 'approved' ? ' active-approve' : '') + '" data-action="approve">Approve</button>' +
+                '<button class="act-btn' + (isCover ? ' active-cover' : '') + '" data-action="cover"' + (coverDisabled ? ' disabled' : '') + '>Cover</button>' +
+              '</div>' +
+              '<div class="actions-row-reject">' +
+                '<button class="act-btn' + (d.status === 'rejected' && d.reason === 'bad-cutout' ? ' active-reject' : '') + '" data-action="bad-cutout">Bad Cutout</button>' +
+                '<button class="act-btn' + (d.status === 'rejected' && d.reason === 'wrong-photo' ? ' active-reject' : '') + '" data-action="wrong-photo">Wrong Photo</button>' +
+                '<button class="act-btn' + (d.status === 'rejected' && d.reason === 'drop' ? ' active-reject' : '') + '" data-action="drop">Drop</button>' +
+              '</div>' +
             '</div>' +
           '</article>'
         );
@@ -807,19 +1048,23 @@ export function renderQaGridHtml(
       const hasCutout = itemHasCutout(item);
       if (action === 'approve') {
         d.status = 'approved';
+        d.reason = null;
         if (!hasCutout && item.coverRelPath) {
           d.framing = 'cover';
         }
-      } else if (action === 'reject') {
+      } else if (action === 'bad-cutout' || action === 'wrong-photo' || action === 'drop') {
         d.status = 'rejected';
+        d.reason = action;
       } else if (action === 'cover' && item.coverRelPath) {
         if (!hasCutout) {
           d.framing = 'cover';
           d.status = 'approved';
+          d.reason = null;
         } else {
           d.framing = d.framing === 'cover' ? 'png' : 'cover';
-          if (d.framing === 'cover' && d.status === 'flagged') {
+          if (d.framing === 'cover') {
             d.status = 'approved';
+            d.reason = null;
           }
         }
       }
@@ -827,11 +1072,31 @@ export function renderQaGridHtml(
       renderGrid();
     }
 
+    function selectCandidate(slug, index) {
+      const item = ITEMS.find((i) => i.slug === slug);
+      if (!item) return;
+      const safeCandidates = getSafeCandidates(item);
+      const url = safeCandidates[index];
+      if (!isSafeHttpUrl(url)) return;
+      const d = state[slug];
+      d.selectedCandidateUrl = d.selectedCandidateUrl === url ? null : url;
+      persist();
+      renderGrid();
+    }
+
     document.getElementById('grid').addEventListener('click', (e) => {
       const card = e.target.closest('.card');
-      if (!card) return;
+      if (!card || card.classList.contains('missing-card')) return;
       const slug = card.getAttribute('data-slug');
       focusedSlug = slug;
+      const candBtn = e.target.closest('.cand-pill');
+      if (candBtn) {
+        const idx = Number(candBtn.getAttribute('data-candidate-index'));
+        if (Number.isInteger(idx) && idx >= 0) {
+          selectCandidate(slug, idx);
+        }
+        return;
+      }
       const btn = e.target.closest('.act-btn');
       if (btn && !btn.disabled) {
         applyAction(slug, btn.getAttribute('data-action'));
@@ -840,9 +1105,25 @@ export function renderQaGridHtml(
       }
     });
 
-    document.querySelectorAll('.filter-btn').forEach((btn) => {
+    document.getElementById('grid').addEventListener('input', (e) => {
+      const input = e.target.closest('.manual-url-input');
+      if (!input) return;
+      const slug = input.getAttribute('data-missing-slug');
+      if (!slug) return;
+      const val = input.value.trim();
+      if (val.length > 0) {
+        manualUrls[slug] = val;
+      } else {
+        delete manualUrls[slug];
+      }
+      input.classList.toggle('is-valid', isSafeHttpUrl(val));
+      persist();
+      renderStats();
+    });
+
+    document.querySelectorAll('.filter-btn[data-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.filter-btn[data-filter]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         activeFilter = btn.getAttribute('data-filter');
         renderGrid();
@@ -871,16 +1152,32 @@ export function renderQaGridHtml(
       const sortedSlugs = Object.keys(state).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
       const decisions = {};
       for (const slug of sortedSlugs) {
-        decisions[slug] = {
+        const entry = {
           status: state[slug].status,
           framing: state[slug].framing,
+          reason: state[slug].reason || null,
         };
+        if (isSafeHttpUrl(state[slug].selectedCandidateUrl)) {
+          entry.selectedCandidateUrl = state[slug].selectedCandidateUrl.trim();
+        }
+        decisions[slug] = entry;
+      }
+      const exportedManualUrls = {};
+      const sortedManualSlugs = Object.keys(manualUrls).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      for (const slug of sortedManualSlugs) {
+        const val = typeof manualUrls[slug] === 'string' ? manualUrls[slug].trim() : '';
+        if (isSafeHttpUrl(val)) {
+          exportedManualUrls[slug] = val;
+        }
       }
       const payload = {
         version: 1,
-        exportedAt: new Date().toISOString(),
+        generatedAt: new Date().toISOString(),
         decisions,
       };
+      if (Object.keys(exportedManualUrls).length > 0) {
+        payload.manualUrls = exportedManualUrls;
+      }
       const blob = new Blob([JSON.stringify(payload, null, 2) + '\\n'], {
         type: 'application/json',
       });
@@ -896,6 +1193,7 @@ export function renderQaGridHtml(
 
     document.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      if (activeFilter === 'missing') return;
       const filtered = getFilteredItems();
       if (filtered.length === 0) return;
       const idx = Math.max(0, filtered.findIndex((i) => i.slug === focusedSlug));
@@ -912,13 +1210,17 @@ export function renderQaGridHtml(
         document.querySelector('.card.focused')?.scrollIntoView({ block: 'nearest' });
       } else if (e.key === 'a' && focusedSlug) {
         applyAction(focusedSlug, 'approve');
-      } else if (e.key === 'r' && focusedSlug) {
-        applyAction(focusedSlug, 'reject');
+      } else if (e.key === 'b' && focusedSlug) {
+        applyAction(focusedSlug, 'bad-cutout');
+      } else if (e.key === 'w' && focusedSlug) {
+        applyAction(focusedSlug, 'wrong-photo');
+      } else if (e.key === 'd' && focusedSlug) {
+        applyAction(focusedSlug, 'drop');
       } else if (e.key === 'c' && focusedSlug) {
         applyAction(focusedSlug, 'cover');
       } else if (e.key === 'f') {
         activeFilter = activeFilter === 'flagged' ? 'all' : 'flagged';
-        document.querySelectorAll('.filter-btn').forEach((b) => {
+        document.querySelectorAll('.filter-btn[data-filter]').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-filter') === activeFilter);
         });
         renderGrid();
@@ -1013,6 +1315,8 @@ export async function runProcessBottlesPipeline(options: {
       concentration: meta?.concentration ?? 'EDP',
       originTier: meta?.originTier ?? 'Unknown',
       sourceUrl: fetchEntry?.sourceUrl ?? null,
+      imageUrl: isSafeHttpUrl(fetchEntry?.imageUrl) ? fetchEntry.imageUrl.trim() : null,
+      candidateUrls: sanitizeCandidateUrls(fetchEntry?.candidateUrls),
       license: normalizeLicense(fetchEntry?.license),
       opaqueRatio,
       flagged,
@@ -1025,13 +1329,34 @@ export async function runProcessBottlesPipeline(options: {
     });
   }
 
+  const processedSlugSet = new Set(allSlugs);
+  const missingItems: QaMissingItem[] = [];
+  const sortedFetchSlugs = Object.keys(fetchEntries).sort((a, b) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
+  for (const slug of sortedFetchSlugs) {
+    if (processedSlugSet.has(slug)) continue;
+    const entry = fetchEntries[slug];
+    if (!entry || entry.status === 'fetched') continue;
+    const meta = catalogMeta.get(slug);
+    missingItems.push({
+      slug,
+      houseName: meta?.houseName ?? 'Unknown House',
+      fragranceName: meta?.fragranceName ?? slug,
+      concentration: meta?.concentration ?? 'EDP',
+      originTier: meta?.originTier ?? 'Unknown',
+      fetchStatus: typeof entry.status === 'string' && entry.status ? entry.status : 'not-found',
+    });
+  }
+
   const qaGridPath = path.join(rawDir, 'qa-grid.html');
-  fs.writeFileSync(qaGridPath, renderQaGridHtml(cards), 'utf8');
+  fs.writeFileSync(qaGridPath, renderQaGridHtml(cards, { missingItems }), 'utf8');
 
   return {
     processedCount,
     coverCount,
     flaggedCount,
+    missingCount: missingItems.length,
     qaGridPath,
   };
 }
