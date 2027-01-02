@@ -10,19 +10,31 @@ import {
   bundleNeedsCutoutZip,
   createEmptyFetchState,
   FetchStateSchema,
+  findOfficialStorefrontCandidate,
+  findOpenBeautyFactsCandidate,
   findPressKitFile,
+  hasOpenBeautyFactsBrandMatch,
+  HostRateLimiter,
+  HOUSE_OFFICIAL_STOREFRONTS,
+  inferStorefrontPlatformFromUrl,
   isAllowedDownloadImageUrl,
   isAllowedOfficialStorefrontUrl,
   isAllowedWikimediaLicense,
   isBlockedHost,
+  isPrivateOrLoopbackHost,
   loadFetchState,
+  normalizeProductUrlKey,
   parseFetchBottlesArgs,
+  politeFetch,
+  prepareOpaqueImageOutput,
   runFetchBottlesCli,
   saveFetchState,
   selectTargetFragrances,
   triageBottleImageBuffer,
   type CatalogSeedFragrance,
+  type CatalogSeedHouse,
   type FetchState,
+  type StorefrontCache,
 } from '../../scripts/catalog/fetch-bottles';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -655,5 +667,341 @@ describe('fetch-state.json persistence, press-kit lookup, and needs-cutout.zip b
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
+  });
+
+  it('removes stale files from the opposite triage bucket on --force re-fetch', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fragaddict-stale-force-'));
+    try {
+      const dataDir = path.join(tmpRoot, 'data');
+      const pressKitDir = path.join(dataDir, 'raw-bottles', 'press-kits');
+      fs.mkdirSync(pressKitDir, { recursive: true });
+
+      fs.writeFileSync(
+        path.join(dataDir, 'catalog-seed.json'),
+        JSON.stringify({
+          houses: [
+            {
+              slug: 'wren-atelier',
+              name: 'Wren Atelier',
+              originTier: 'Filipino Artisan',
+              sources: [],
+            },
+          ],
+          fragrances: [
+            makeFragrance({
+              slug: 'flip-bottle',
+              houseSlug: 'wren-atelier',
+              originTier: 'Filipino Artisan',
+            }),
+          ],
+        }),
+      );
+      fs.writeFileSync(
+        path.join(dataDir, 'bottle-manifest.json'),
+        JSON.stringify({ version: 1, excludedSlugs: [], bottles: {} }),
+      );
+
+      // Run 1: opaque JPEG -> lands in needs-cutout/flip-bottle.jpg
+      const opaqueJpg = await createSyntheticOpaqueJpeg(400, 600);
+      fs.writeFileSync(path.join(pressKitDir, 'flip-bottle.jpg'), opaqueJpg);
+      expect(await runFetchBottlesCli(['--slug', 'flip-bottle'], tmpRoot)).toBe(0);
+      expect(
+        fs.existsSync(path.join(dataDir, 'raw-bottles', 'needs-cutout', 'flip-bottle.jpg')),
+      ).toBe(true);
+      expect(
+        fs.existsSync(path.join(dataDir, 'raw-bottles', 'ready', 'flip-bottle.png')),
+      ).toBe(false);
+
+      // Run 2: replace press-kit with native-alpha PNG and --force -> ready/flip-bottle.png, stale needs-cutout removed
+      fs.rmSync(path.join(pressKitDir, 'flip-bottle.jpg'));
+      const alphaPng = await createSyntheticNativeAlphaPng(400, 600);
+      fs.writeFileSync(path.join(pressKitDir, 'flip-bottle.png'), alphaPng);
+      expect(await runFetchBottlesCli(['--slug', 'flip-bottle', '--force'], tmpRoot)).toBe(0);
+      expect(
+        fs.existsSync(path.join(dataDir, 'raw-bottles', 'ready', 'flip-bottle.png')),
+      ).toBe(true);
+      expect(
+        fs.existsSync(path.join(dataDir, 'raw-bottles', 'needs-cutout', 'flip-bottle.jpg')),
+      ).toBe(false);
+
+      // Run 3: flip back to opaque JPEG with --force -> stale ready/flip-bottle.png removed
+      fs.rmSync(path.join(pressKitDir, 'flip-bottle.png'));
+      fs.writeFileSync(path.join(pressKitDir, 'flip-bottle.jpg'), opaqueJpg);
+      expect(await runFetchBottlesCli(['--slug', 'flip-bottle', '--force'], tmpRoot)).toBe(0);
+      expect(
+        fs.existsSync(path.join(dataDir, 'raw-bottles', 'needs-cutout', 'flip-bottle.jpg')),
+      ).toBe(true);
+      expect(
+        fs.existsSync(path.join(dataDir, 'raw-bottles', 'ready', 'flip-bottle.png')),
+      ).toBe(false);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('WooCommerce storefronts, OBF brand matching, transcoding, and SSRF guardrails', () => {
+  it('configures scent-therapy-ph and lattafa as WooCommerce and infers platform + direct URL matching', async () => {
+    expect(HOUSE_OFFICIAL_STOREFRONTS['scent-therapy-ph'].platform).toBe('woocommerce');
+    expect(HOUSE_OFFICIAL_STOREFRONTS.lattafa.platform).toBe('woocommerce');
+    expect(inferStorefrontPlatformFromUrl('https://scenttherapyperfumes.com/product/woody-sage/')).toBe(
+      'woocommerce',
+    );
+    expect(
+      normalizeProductUrlKey('https://www.scenttherapyperfumes.com/product/woody-sage/'),
+    ).toBe('scenttherapyperfumes.com/product/woody-sage');
+
+    const requestedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes('/wp-json/wc/store/v1/products')) {
+        return new Response(
+          JSON.stringify([
+            {
+              name: 'Completely Different Display Name',
+              slug: 'woody-sage',
+              permalink: 'https://scenttherapyperfumes.com/product/woody-sage/',
+              images: [{ src: 'https://scenttherapyperfumes.com/wp-content/uploads/woody-sage.jpg' }],
+            },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'scent-therapy-ph-woody-sage',
+      houseSlug: 'scent-therapy-ph',
+      name: 'Woody Sage',
+      originTier: 'Filipino Inspired-By',
+      sources: ['https://scenttherapyperfumes.com/product/woody-sage'],
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'scent-therapy-ph',
+      name: 'Scent Therapy PH',
+      originTier: 'Filipino Inspired-By',
+      sources: ['https://scenttherapyperfumes.com'],
+    };
+
+    const cache: StorefrontCache = new Map();
+    const candidate = await findOfficialStorefrontCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      cache,
+      mockFetch,
+    );
+
+    expect(requestedUrls[0]).toContain('/wp-json/wc/store/v1/products');
+    expect(candidate).toEqual({
+      license: 'official-storefront',
+      sourceUrl: 'https://scenttherapyperfumes.com/product/woody-sage/',
+      imageUrl: 'https://scenttherapyperfumes.com/wp-content/uploads/woody-sage.jpg',
+    });
+  });
+
+  it('falls back to WooCommerce when Shopify /products.json returns empty or 404', async () => {
+    const requestedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes('/products.json')) {
+        return new Response('Not Found', { status: 404 });
+      }
+      if (url.includes('/wp-json/wc/store/v1/products')) {
+        return new Response(
+          JSON.stringify([
+            {
+              name: 'Armaf Club de Nuit Intense Man',
+              slug: 'club-de-nuit-intense-man',
+              permalink: 'https://armaf.com/product/club-de-nuit-intense-man/',
+              images: [{ src: 'https://armaf.com/wp-content/uploads/cdnim.jpg' }],
+            },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'armaf-club-de-nuit-intense-man',
+      houseSlug: 'armaf',
+      name: 'Club de Nuit Intense Man',
+      originTier: 'Middle Eastern',
+      sources: [],
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'armaf',
+      name: 'Armaf',
+      originTier: 'Middle Eastern',
+      sources: ['https://armaf.com'],
+    };
+
+    const candidate = await findOfficialStorefrontCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      new Map(),
+      mockFetch,
+    );
+
+    expect(requestedUrls.some((u) => u.includes('/products.json'))).toBe(true);
+    expect(requestedUrls.some((u) => u.includes('/wp-json/wc/store/v1/products'))).toBe(true);
+    expect(candidate?.imageUrl).toBe('https://armaf.com/wp-content/uploads/cdnim.jpg');
+  });
+
+  it('requires positive Open Beauty Facts brand matching before accepting generic fragrance names', async () => {
+    expect(hasOpenBeautyFactsBrandMatch('Byredo', 'Some Other Brand', 'Velvet')).toBe(false);
+    expect(hasOpenBeautyFactsBrandMatch('Byredo', 'Byredo', 'Bal d Afrique')).toBe(true);
+    expect(
+      hasOpenBeautyFactsBrandMatch('Maison Francis Kurkdjian', 'Maison Margiela', 'Replica'),
+    ).toBe(false);
+
+    const mockFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          products: [
+            {
+              code: '111111',
+              brands: 'Unrelated Generic Cosmetics',
+              product_name: 'Velvet Rose',
+              image_front_url: 'https://images.openbeautyfacts.org/images/products/111/front.jpg',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+
+    const fragrance = makeFragrance({
+      slug: 'jo-malone-velvet-rose',
+      houseSlug: 'jo-malone',
+      name: 'Velvet Rose',
+      originTier: 'Global Niche',
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'jo-malone',
+      name: 'Jo Malone',
+      originTier: 'Global Niche',
+      sources: [],
+    };
+
+    const rejected = await findOpenBeautyFactsCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      mockFetch,
+    );
+    expect(rejected).toBeNull();
+  });
+
+  it('transcodes opaque TIFF/GIF images into valid PNG bytes before saving as .png', async () => {
+    const tiffBuffer = await sharp({
+      create: {
+        width: 400,
+        height: 600,
+        channels: 3,
+        background: { r: 230, g: 225, b: 215 },
+      },
+    })
+      .tiff()
+      .toBuffer();
+
+    const prepared = await prepareOpaqueImageOutput(tiffBuffer, 'tiff');
+    expect(prepared.ext).toBe('png');
+    const meta = await sharp(prepared.buffer).metadata();
+    expect(meta.format).toBe('png');
+    expect(meta.width).toBe(400);
+    expect(meta.height).toBe(600);
+  });
+
+  it('blocks private/loopback/link-local hosts, unsafe redirects, and oversized responses in politeFetch', async () => {
+    const privateUrls = [
+      'http://localhost:3000/secret',
+      'http://127.0.0.1/secret',
+      'http://10.0.0.5/internal',
+      'http://172.16.0.1/internal',
+      'http://192.168.1.10/internal',
+      'http://169.254.169.254/latest/meta-data/',
+      'http://[::1]/secret',
+      'http://[::ffff:127.0.0.1]/secret',
+    ];
+    for (const url of privateUrls) {
+      expect(isPrivateOrLoopbackHost(url), `Expected ${url} to be private/loopback`).toBe(true);
+    }
+    expect(isPrivateOrLoopbackHost('https://lattafa.com/product/khamrah')).toBe(false);
+
+    // 1. Redirect to blocked host is rejected
+    const redirectToBlockedFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === 'https://lattafa.com/img.jpg') {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'https://www.fragrantica.com/img.jpg' },
+        });
+      }
+      throw new Error('Should not follow redirect to blocked host');
+    };
+    expect(
+      await politeFetch('https://lattafa.com/img.jpg', new HostRateLimiter(), {
+        fetchImpl: redirectToBlockedFetch,
+      }),
+    ).toBeNull();
+
+    // 2. Redirect to link-local metadata IP is rejected
+    const redirectToPrivateFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === 'https://lattafa.com/img.jpg') {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'http://169.254.169.254/latest/meta-data/' },
+        });
+      }
+      throw new Error('Should not follow redirect to private IP');
+    };
+    expect(
+      await politeFetch('https://lattafa.com/img.jpg', new HostRateLimiter(), {
+        fetchImpl: redirectToPrivateFetch,
+      }),
+    ).toBeNull();
+
+    // 3. Exceeding max redirects (> 5) returns null
+    let hopCount = 0;
+    const infiniteRedirectFetch: typeof fetch = async () => {
+      hopCount += 1;
+      return new Response(null, {
+        status: 302,
+        headers: { location: `https://lattafa.com/hop-${hopCount}` },
+      });
+    };
+    expect(
+      await politeFetch('https://lattafa.com/hop-0', new HostRateLimiter(), {
+        fetchImpl: infiniteRedirectFetch,
+      }),
+    ).toBeNull();
+
+    // 4. Enforces byte cap on streamed response body
+    const oversizedFetch: typeof fetch = async () =>
+      new Response(new Uint8Array(2048), { status: 200 });
+    expect(
+      await politeFetch('https://lattafa.com/large.json', new HostRateLimiter(), {
+        maxBytes: 1024,
+        fetchImpl: oversizedFetch,
+      }),
+    ).toBeNull();
+
+    const okFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    const okRes = await politeFetch('https://lattafa.com/ok.json', new HostRateLimiter(), {
+      maxBytes: 1024,
+      fetchImpl: okFetch,
+    });
+    expect(okRes).not.toBeNull();
+    expect(await okRes?.json()).toEqual({ ok: true });
   });
 });

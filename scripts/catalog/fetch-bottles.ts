@@ -95,6 +95,9 @@ const REQUEST_USER_AGENT =
   'FragAddict-Catalog-Fetcher/1.0 (+https://fragaddict.com; rights-safe editorial catalog)';
 const REQUEST_TIMEOUT_MS = 15_000;
 const HOST_MIN_INTERVAL_MS = 350;
+export const MAX_REDIRECTS = 5;
+export const MAX_IMAGE_RESPONSE_BYTES = 15 * 1024 * 1024;
+export const MAX_JSON_RESPONSE_BYTES = 10 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------
 // Rights-Safe Host Allowlist & Explicit Blocklist
@@ -169,18 +172,18 @@ export const OFFICIAL_STOREFRONT_HOSTS: ReadonlySet<string> = new Set([
 /**
  * Known official Shopify / WooCommerce storefront origins per canonical houseSlug.
  */
-const HOUSE_OFFICIAL_STOREFRONTS: Readonly<
+export const HOUSE_OFFICIAL_STOREFRONTS: Readonly<
   Record<string, { origin: string; platform: 'shopify' | 'woocommerce' | 'auto' }>
 > = {
   'symmetry-lab': { origin: 'https://www.symmetrylabparfums.com', platform: 'shopify' },
-  'scent-therapy-ph': { origin: 'https://scenttherapyperfumes.com', platform: 'shopify' },
+  'scent-therapy-ph': { origin: 'https://scenttherapyperfumes.com', platform: 'woocommerce' },
   'father-and-son': { origin: 'https://fatherandson.ph', platform: 'shopify' },
   tadhana: { origin: 'https://tadhana.ph', platform: 'shopify' },
   'simoy-ng-haraya': { origin: 'https://www.simoyngharaya.com', platform: 'shopify' },
   labondance: { origin: 'https://www.abondance.ph', platform: 'shopify' },
   'wren-atelier': { origin: 'https://wrenatelier.com.ph', platform: 'woocommerce' },
   'parfums-astraux': { origin: 'https://shop.parfumsastraux.com', platform: 'auto' },
-  lattafa: { origin: 'https://lattafa.com', platform: 'shopify' },
+  lattafa: { origin: 'https://lattafa.com', platform: 'woocommerce' },
   armaf: { origin: 'https://armaf.com', platform: 'shopify' },
   afnan: { origin: 'https://afnan.com', platform: 'shopify' },
   'french-avenue': { origin: 'https://frenchavenue.com', platform: 'shopify' },
@@ -248,6 +251,89 @@ function hostMatchesSet(host: string, set: ReadonlySet<string>): boolean {
   return false;
 }
 
+function isPrivateIpv4Octets(a: number, b: number, c: number, d: number): boolean {
+  if (
+    [a, b, c, d].some(
+      (octet) => !Number.isInteger(octet) || octet < 0 || octet > 255,
+    )
+  ) {
+    return false;
+  }
+  if (a === 127) return true; // 127.0.0.0/8 loopback
+  if (a === 10) return true; // 10.0.0.0/8 private
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 private
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16 private
+  if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local
+  if (a === 0) return true; // 0.0.0.0/8 current network
+  return false;
+}
+
+export function isPrivateOrLoopbackHost(rawUrlOrHost: string): boolean {
+  const trimmed = rawUrlOrHost.trim();
+  if (!trimmed) return false;
+
+  let hostname: string;
+  try {
+    const parsed = trimmed.includes('://')
+      ? new URL(trimmed)
+      : new URL(`https://${trimmed}`);
+    hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return false;
+  }
+
+  if (!hostname) return false;
+  if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
+    return true;
+  }
+
+  // IPv4 dotted-quad
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+  if (ipv4Match) {
+    return isPrivateIpv4Octets(
+      Number.parseInt(ipv4Match[1], 10),
+      Number.parseInt(ipv4Match[2], 10),
+      Number.parseInt(ipv4Match[3], 10),
+      Number.parseInt(ipv4Match[4], 10),
+    );
+  }
+
+  // IPv6 loopback / unspecified / link-local / ULA
+  if (
+    hostname === '::1' ||
+    hostname === '::' ||
+    hostname === '0:0:0:0:0:0:0:1' ||
+    hostname === '0:0:0:0:0:0:0:0' ||
+    /^fe[89ab][0-9a-f]:/i.test(hostname) ||
+    /^f[cd][0-9a-f]{2}:/i.test(hostname)
+  ) {
+    return true;
+  }
+
+  // IPv4-mapped IPv6 in dotted form (::ffff:127.0.0.1)
+  const v4MappedDotted = /^::ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/i.exec(
+    hostname,
+  );
+  if (v4MappedDotted) {
+    return isPrivateIpv4Octets(
+      Number.parseInt(v4MappedDotted[1], 10),
+      Number.parseInt(v4MappedDotted[2], 10),
+      Number.parseInt(v4MappedDotted[3], 10),
+      Number.parseInt(v4MappedDotted[4], 10),
+    );
+  }
+
+  // IPv4-mapped IPv6 in normalized hex form (::ffff:7f00:1)
+  const v4MappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(hostname);
+  if (v4MappedHex) {
+    const hi = Number.parseInt(v4MappedHex[1], 16);
+    const lo = Number.parseInt(v4MappedHex[2], 16);
+    return isPrivateIpv4Octets((hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff);
+  }
+
+  return false;
+}
+
 export function isBlockedHost(rawUrlOrHost: string): boolean {
   const host = normalizeHostname(rawUrlOrHost);
   if (!host) return false;
@@ -258,6 +344,9 @@ export function isAllowedOfficialStorefrontUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    if (isPrivateOrLoopbackHost(parsed.toString())) {
       return false;
     }
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
@@ -277,6 +366,9 @@ export function isAllowedDownloadImageUrl(
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    if (isPrivateOrLoopbackHost(parsed.toString())) {
       return false;
     }
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
@@ -846,7 +938,7 @@ function stripSimpleHtml(input: string): string {
 // Polite Per-Host Rate-Limited HTTP Client
 // ---------------------------------------------------------------------------
 
-class HostRateLimiter {
+export class HostRateLimiter {
   private readonly nextAvailableByHost = new Map<string, number>();
 
   async waitForHost(url: string): Promise<void> {
@@ -861,31 +953,152 @@ class HostRateLimiter {
   }
 }
 
-async function politeFetch(
-  url: string,
-  limiter: HostRateLimiter,
-  accept = '*/*',
-): Promise<Response | null> {
-  if (isBlockedHost(url)) {
-    return null;
-  }
-  await limiter.waitForHost(url);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': REQUEST_USER_AGENT,
-        Accept: accept,
-      },
-      redirect: 'follow',
-      signal: controller.signal,
-    });
-    if (!response.ok) return null;
-    if (response.url && isBlockedHost(response.url)) {
+export type PoliteFetchOptions = {
+  accept?: string;
+  maxBytes?: number;
+  fetchImpl?: typeof fetch;
+};
+
+async function readResponseBytesWithLimit(
+  response: Response,
+  maxBytes: number,
+): Promise<Uint8Array | null> {
+  const contentLengthHeader = response.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredBytes = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isFinite(declaredBytes) && declaredBytes > maxBytes) {
+      await response.body?.cancel().catch(() => {});
       return null;
     }
-    return response;
+  }
+
+  if (!response.body) {
+    const arr = new Uint8Array(await response.arrayBuffer());
+    return arr.byteLength <= maxBytes ? arr : null;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+export async function politeFetch(
+  url: string,
+  limiter: HostRateLimiter,
+  acceptOrOptions: string | PoliteFetchOptions = '*/*',
+): Promise<Response | null> {
+  const options: PoliteFetchOptions =
+    typeof acceptOrOptions === 'string'
+      ? { accept: acceptOrOptions }
+      : acceptOrOptions;
+  const accept = options.accept ?? '*/*';
+  const maxBytes =
+    options.maxBytes ??
+    (accept.includes('image') ? MAX_IMAGE_RESPONSE_BYTES : MAX_JSON_RESPONSE_BYTES);
+  const fetchFn = options.fetchImpl ?? fetch;
+
+  let currentUrl = url;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      let parsed: URL;
+      try {
+        parsed = new URL(currentUrl);
+      } catch {
+        return null;
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return null;
+      }
+      if (isBlockedHost(currentUrl) || isPrivateOrLoopbackHost(currentUrl)) {
+        return null;
+      }
+
+      await limiter.waitForHost(currentUrl);
+
+      const response = await fetchFn(currentUrl, {
+        headers: {
+          'User-Agent': REQUEST_USER_AGENT,
+          Accept: accept,
+        },
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+
+      if (
+        response.status === 301 ||
+        response.status === 302 ||
+        response.status === 303 ||
+        response.status === 307 ||
+        response.status === 308
+      ) {
+        const location = response.headers.get('location');
+        await response.body?.cancel().catch(() => {});
+        if (!location || hop >= MAX_REDIRECTS) {
+          return null;
+        }
+        try {
+          currentUrl = new URL(location, currentUrl).toString();
+        } catch {
+          return null;
+        }
+        continue;
+      }
+
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        return null;
+      }
+      if (
+        response.url &&
+        (isBlockedHost(response.url) || isPrivateOrLoopbackHost(response.url))
+      ) {
+        await response.body?.cancel().catch(() => {});
+        return null;
+      }
+
+      const bytes = await readResponseBytesWithLimit(response, maxBytes);
+      if (!bytes) {
+        return null;
+      }
+
+      const headers = new Headers(response.headers);
+      headers.delete('content-encoding');
+      headers.delete('content-length');
+      return new Response(new Uint8Array(bytes), {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+
+    return null;
   } catch {
     return null;
   } finally {
@@ -897,14 +1110,46 @@ async function politeFetch(
 // Adapter 2 — Official Brand Shopify & WooCommerce Storefronts
 // ---------------------------------------------------------------------------
 
-type StorefrontProductRecord = {
+export type StorefrontProductRecord = {
   title: string;
   handle: string;
   productUrl: string;
   imageUrl: string;
 };
 
-type StorefrontCache = Map<string, Promise<StorefrontProductRecord[]>>;
+export type StorefrontCache = Map<string, Promise<StorefrontProductRecord[]>>;
+
+export function inferStorefrontPlatformFromUrl(
+  rawUrl: string,
+): 'shopify' | 'woocommerce' | 'auto' {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (/\/product\/[^/]+/i.test(parsed.pathname)) {
+      return 'woocommerce';
+    }
+    if (/\/products\/[^/]+/i.test(parsed.pathname)) {
+      return 'shopify';
+    }
+    return 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function normalizeProductUrlKey(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const port = parsed.port ? `:${parsed.port}` : '';
+    const pathname = parsed.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    return `${host}${port}${pathname}`;
+  } catch {
+    return null;
+  }
+}
 
 function normalizeStorefrontImageUrl(raw: string | null | undefined, origin: string): string | null {
   if (!raw) return null;
@@ -914,6 +1159,9 @@ function normalizeStorefrontImageUrl(raw: string | null | undefined, origin: str
     const resolved = trimmed.startsWith('//')
       ? `https:${trimmed}`
       : new URL(trimmed, origin).toString();
+    if (isBlockedHost(resolved) || isPrivateOrLoopbackHost(resolved)) {
+      return null;
+    }
     return isAllowedDownloadImageUrl(resolved, 'official-storefront') ? resolved : null;
   } catch {
     return null;
@@ -923,13 +1171,18 @@ function normalizeStorefrontImageUrl(raw: string | null | undefined, origin: str
 async function fetchShopifyProductDirectly(
   productUrl: string,
   limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
 ): Promise<string | null> {
   if (!isAllowedOfficialStorefrontUrl(productUrl)) return null;
   const parsed = new URL(productUrl);
   if (!/\/products\/[^/]+/i.test(parsed.pathname)) return null;
 
   const jsonUrl = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}.json`;
-  const res = await politeFetch(jsonUrl, limiter, 'application/json');
+  const res = await politeFetch(jsonUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
   if (!res) return null;
 
   try {
@@ -943,11 +1196,100 @@ async function fetchShopifyProductDirectly(
   }
 }
 
+async function fetchShopifyStorefrontProducts(
+  normalizedOrigin: string,
+  limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
+): Promise<StorefrontProductRecord[]> {
+  const records: StorefrontProductRecord[] = [];
+  for (let page = 1; page <= 4; page += 1) {
+    const res = await politeFetch(
+      `${normalizedOrigin}/products.json?limit=250&page=${page}`,
+      limiter,
+      {
+        accept: 'application/json',
+        maxBytes: MAX_JSON_RESPONSE_BYTES,
+        fetchImpl,
+      },
+    );
+    if (!res) break;
+    try {
+      const data = (await res.json()) as {
+        products?: Array<{
+          title?: string;
+          handle?: string;
+          images?: Array<{ src?: string }>;
+        }>;
+      };
+      const list = data.products ?? [];
+      if (list.length === 0) break;
+      for (const p of list) {
+        const img = normalizeStorefrontImageUrl(p.images?.[0]?.src, normalizedOrigin);
+        if (!img || !p.title) continue;
+        records.push({
+          title: p.title,
+          handle: p.handle ?? '',
+          productUrl: `${normalizedOrigin}/products/${p.handle ?? ''}`,
+          imageUrl: img,
+        });
+      }
+      if (list.length < 250) break;
+    } catch {
+      break;
+    }
+  }
+  return records;
+}
+
+async function fetchWooCommerceStorefrontProducts(
+  normalizedOrigin: string,
+  limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
+): Promise<StorefrontProductRecord[]> {
+  const records: StorefrontProductRecord[] = [];
+  for (let page = 1; page <= 4; page += 1) {
+    const res = await politeFetch(
+      `${normalizedOrigin}/wp-json/wc/store/v1/products?per_page=100&page=${page}`,
+      limiter,
+      {
+        accept: 'application/json',
+        maxBytes: MAX_JSON_RESPONSE_BYTES,
+        fetchImpl,
+      },
+    );
+    if (!res) break;
+    try {
+      const list = (await res.json()) as Array<{
+        name?: string;
+        slug?: string;
+        permalink?: string;
+        images?: Array<{ src?: string }>;
+      }>;
+      if (!Array.isArray(list) || list.length === 0) break;
+      for (const p of list) {
+        const img = normalizeStorefrontImageUrl(p.images?.[0]?.src, normalizedOrigin);
+        if (!img || !p.name) continue;
+        records.push({
+          title: p.name,
+          handle: p.slug ?? '',
+          productUrl: p.permalink ?? `${normalizedOrigin}/product/${p.slug ?? ''}`,
+          imageUrl: img,
+        });
+      }
+      if (list.length < 100) break;
+    } catch {
+      break;
+    }
+  }
+  return records;
+}
+
 async function loadStorefrontProducts(
   origin: string,
   platform: 'shopify' | 'woocommerce' | 'auto',
   limiter: HostRateLimiter,
   cache: StorefrontCache,
+  fetchImpl?: typeof fetch,
 ): Promise<StorefrontProductRecord[]> {
   if (!isAllowedOfficialStorefrontUrl(origin)) return [];
   const normalizedOrigin = new URL(origin).origin;
@@ -955,85 +1297,32 @@ async function loadStorefrontProducts(
   if (existing) return existing;
 
   const loader = (async (): Promise<StorefrontProductRecord[]> => {
-    const records: StorefrontProductRecord[] = [];
-
-    if (platform === 'shopify' || platform === 'auto') {
-      for (let page = 1; page <= 4; page += 1) {
-        const res = await politeFetch(
-          `${normalizedOrigin}/products.json?limit=250&page=${page}`,
-          limiter,
-          'application/json',
-        );
-        if (!res) break;
-        try {
-          const data = (await res.json()) as {
-            products?: Array<{
-              title?: string;
-              handle?: string;
-              images?: Array<{ src?: string }>;
-            }>;
-          };
-          const list = data.products ?? [];
-          if (list.length === 0) break;
-          for (const p of list) {
-            const img = normalizeStorefrontImageUrl(p.images?.[0]?.src, normalizedOrigin);
-            if (!img || !p.title) continue;
-            records.push({
-              title: p.title,
-              handle: p.handle ?? '',
-              productUrl: `${normalizedOrigin}/products/${p.handle ?? ''}`,
-              imageUrl: img,
-            });
-          }
-          if (list.length < 250) break;
-        } catch {
-          break;
-        }
-      }
-      if (records.length > 0) return records;
+    if (platform === 'woocommerce') {
+      const wooRecords = await fetchWooCommerceStorefrontProducts(
+        normalizedOrigin,
+        limiter,
+        fetchImpl,
+      );
+      if (wooRecords.length > 0) return wooRecords;
+      return fetchShopifyStorefrontProducts(normalizedOrigin, limiter, fetchImpl);
     }
 
-    if (platform === 'woocommerce' || platform === 'auto') {
-      for (let page = 1; page <= 4; page += 1) {
-        const res = await politeFetch(
-          `${normalizedOrigin}/wp-json/wc/store/v1/products?per_page=100&page=${page}`,
-          limiter,
-          'application/json',
-        );
-        if (!res) break;
-        try {
-          const list = (await res.json()) as Array<{
-            name?: string;
-            slug?: string;
-            permalink?: string;
-            images?: Array<{ src?: string }>;
-          }>;
-          if (!Array.isArray(list) || list.length === 0) break;
-          for (const p of list) {
-            const img = normalizeStorefrontImageUrl(p.images?.[0]?.src, normalizedOrigin);
-            if (!img || !p.name) continue;
-            records.push({
-              title: p.name,
-              handle: p.slug ?? '',
-              productUrl: p.permalink ?? `${normalizedOrigin}/product/${p.slug ?? ''}`,
-              imageUrl: img,
-            });
-          }
-          if (list.length < 100) break;
-        } catch {
-          break;
-        }
-      }
-    }
+    // For 'shopify' and 'auto': try Shopify first, then fall back to WooCommerce
+    const shopifyRecords = await fetchShopifyStorefrontProducts(
+      normalizedOrigin,
+      limiter,
+      fetchImpl,
+    );
+    if (shopifyRecords.length > 0) return shopifyRecords;
 
-    return records;
+    return fetchWooCommerceStorefrontProducts(normalizedOrigin, limiter, fetchImpl);
   })();
 
   cache.set(normalizedOrigin, loader);
   return loader;
 }
 
-type AdapterCandidate = {
+export type AdapterCandidate = {
   license: BottleManifestLicense;
   sourceUrl: string | null;
   imageUrl?: string;
@@ -1041,16 +1330,17 @@ type AdapterCandidate = {
   attribution?: string | null;
 };
 
-async function findOfficialStorefrontCandidate(
+export async function findOfficialStorefrontCandidate(
   fragrance: CatalogSeedFragrance,
   house: CatalogSeedHouse | undefined,
   limiter: HostRateLimiter,
   cache: StorefrontCache,
+  fetchImpl?: typeof fetch,
 ): Promise<AdapterCandidate | null> {
   // 1. Try direct allowlisted Shopify product URLs from fragrance.sources first.
   for (const src of fragrance.sources) {
     if (!isAllowedOfficialStorefrontUrl(src)) continue;
-    const directImg = await fetchShopifyProductDirectly(src, limiter);
+    const directImg = await fetchShopifyProductDirectly(src, limiter, fetchImpl);
     if (directImg) {
       return {
         license: 'official-storefront',
@@ -1060,17 +1350,31 @@ async function findOfficialStorefrontCandidate(
     }
   }
 
-  // 2. Collect candidate official storefront origins from curated map + allowlisted sources.
+  // 2. Collect candidate official storefront origins from curated map + allowlisted sources,
+  // preserving platform inferred from fragrance.sources URLs (e.g. /product/ -> woocommerce).
   const origins: Array<{ origin: string; platform: 'shopify' | 'woocommerce' | 'auto' }> = [];
-  const seenOrigins = new Set<string>();
+  const originIndexByKey = new Map<string, number>();
+
   const addOrigin = (
     rawUrl: string,
     platform: 'shopify' | 'woocommerce' | 'auto' = 'auto',
+    preferExplicitPlatform = false,
   ) => {
     if (!isAllowedOfficialStorefrontUrl(rawUrl)) return;
     const origin = new URL(rawUrl).origin;
-    if (seenOrigins.has(origin)) return;
-    seenOrigins.add(origin);
+    const hostKey = normalizeHostname(origin) ?? origin;
+    const existingIdx = originIndexByKey.get(hostKey);
+    if (existingIdx !== undefined) {
+      if (
+        preferExplicitPlatform &&
+        platform !== 'auto' &&
+        origins[existingIdx].platform !== platform
+      ) {
+        origins[existingIdx] = { origin, platform };
+      }
+      return;
+    }
+    originIndexByKey.set(hostKey, origins.length);
     origins.push({ origin, platform });
   };
 
@@ -1078,8 +1382,19 @@ async function findOfficialStorefrontCandidate(
   if (mapped) {
     addOrigin(mapped.origin, mapped.platform);
   }
-  for (const src of [...fragrance.sources, ...(house?.sources ?? [])]) {
-    addOrigin(src, 'auto');
+  for (const src of fragrance.sources) {
+    const inferred = inferStorefrontPlatformFromUrl(src);
+    addOrigin(src, inferred, inferred !== 'auto');
+  }
+  for (const src of house?.sources ?? []) {
+    addOrigin(src, inferStorefrontPlatformFromUrl(src));
+  }
+
+  const normalizedSourceUrlKeys = new Set<string>();
+  for (const src of fragrance.sources) {
+    if (!isAllowedOfficialStorefrontUrl(src)) continue;
+    const key = normalizeProductUrlKey(src);
+    if (key) normalizedSourceUrlKeys.add(key);
   }
 
   for (const store of origins) {
@@ -1088,9 +1403,25 @@ async function findOfficialStorefrontCandidate(
       store.platform,
       limiter,
       cache,
+      fetchImpl,
     );
     if (products.length === 0) continue;
 
+    // 2a. Direct productUrl match against fragrance.sources before fuzzy token matching.
+    if (normalizedSourceUrlKeys.size > 0) {
+      for (const product of products) {
+        const productKey = normalizeProductUrlKey(product.productUrl);
+        if (productKey && normalizedSourceUrlKeys.has(productKey)) {
+          return {
+            license: 'official-storefront',
+            sourceUrl: product.productUrl,
+            imageUrl: product.imageUrl,
+          };
+        }
+      }
+    }
+
+    // 2b. Fallback to token similarity matching.
     let best: { record: StorefrontProductRecord; score: number } | null = null;
     for (const product of products) {
       const score = Math.max(
@@ -1119,15 +1450,41 @@ async function findOfficialStorefrontCandidate(
 // Adapter 3 — Open Beauty Facts
 // ---------------------------------------------------------------------------
 
-async function findOpenBeautyFactsCandidate(
+export function hasOpenBeautyFactsBrandMatch(
+  houseName: string,
+  brands: string | undefined,
+  productName: string | undefined,
+): boolean {
+  const houseTokens = normalizeMatchTokens(houseName);
+  if (houseTokens.length === 0) return false;
+
+  const candidateTokens = new Set([
+    ...normalizeMatchTokens(brands ?? ''),
+    ...normalizeMatchTokens(productName ?? ''),
+  ]);
+  if (candidateTokens.size === 0) return false;
+
+  let hits = 0;
+  for (const token of houseTokens) {
+    if (candidateTokens.has(token)) hits += 1;
+  }
+  return hits > 0 && hits / houseTokens.length >= 0.5;
+}
+
+export async function findOpenBeautyFactsCandidate(
   fragrance: CatalogSeedFragrance,
   house: CatalogSeedHouse | undefined,
   limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
 ): Promise<AdapterCandidate | null> {
   const houseName = house?.name ?? fragrance.houseSlug.replace(/-/g, ' ');
   const query = encodeURIComponent(`${houseName} ${fragrance.name}`);
   const searchUrl = `https://world.openbeautyfacts.org/cgi/search.pl?search_terms=${query}&search_simple=1&action=process&json=1&page_size=10`;
-  const res = await politeFetch(searchUrl, limiter, 'application/json');
+  const res = await politeFetch(searchUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
   if (!res) return null;
 
   try {
@@ -1145,6 +1502,10 @@ async function findOpenBeautyFactsCandidate(
     for (const product of data.products ?? []) {
       const rawImageUrl = product.image_front_url ?? product.image_url;
       if (!rawImageUrl || !isAllowedDownloadImageUrl(rawImageUrl, 'open-beauty-facts')) {
+        continue;
+      }
+
+      if (!hasOpenBeautyFactsBrandMatch(houseName, product.brands, product.product_name)) {
         continue;
       }
 
@@ -1266,11 +1627,27 @@ async function findWikimediaCommonsCandidate(
 // Image Extension Helper & File Routing
 // ---------------------------------------------------------------------------
 
-function formatToExtension(format: string): string {
-  if (format === 'jpeg') return 'jpg';
-  if (format === 'png') return 'png';
-  if (format === 'webp') return 'webp';
-  return 'png';
+const STALE_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.tiff', '.gif'] as const;
+
+export function removeSlugFiles(dir: string, slug: string): void {
+  if (!fs.existsSync(dir)) return;
+  for (const ext of STALE_IMAGE_EXTENSIONS) {
+    const candidate = path.join(dir, `${slug}${ext}`);
+    if (fs.existsSync(candidate)) {
+      fs.rmSync(candidate, { force: true });
+    }
+  }
+}
+
+export async function prepareOpaqueImageOutput(
+  buffer: Buffer,
+  format: string,
+): Promise<{ ext: 'jpg' | 'png' | 'webp'; buffer: Buffer }> {
+  if (format === 'jpeg') return { ext: 'jpg', buffer };
+  if (format === 'png') return { ext: 'png', buffer };
+  if (format === 'webp') return { ext: 'webp', buffer };
+  const pngBuffer = await sharp(buffer).png().toBuffer();
+  return { ext: 'png', buffer: pngBuffer };
 }
 
 async function fetchCandidateBuffer(
@@ -1285,7 +1662,10 @@ async function fetchCandidateBuffer(
     return null;
   }
 
-  const res = await politeFetch(candidate.imageUrl, limiter, 'image/*');
+  const res = await politeFetch(candidate.imageUrl, limiter, {
+    accept: 'image/*',
+    maxBytes: MAX_IMAGE_RESPONSE_BYTES,
+  });
   if (!res) return null;
   const arrayBuffer = await res.arrayBuffer();
   return Buffer.from(arrayBuffer);
@@ -1420,6 +1800,8 @@ export async function runFetchBottlesCli(
             triage.format === 'png'
               ? buffer
               : await sharp(buffer).png().toBuffer();
+          removeSlugFiles(needsCutoutDir, fragrance.slug);
+          removeSlugFiles(readyDir, fragrance.slug);
           fs.writeFileSync(path.join(readyDir, `${fragrance.slug}.png`), pngOut);
 
           const bucket: TriageBucket =
@@ -1443,10 +1825,20 @@ export async function runFetchBottlesCli(
           return;
         }
 
-        // Opaque image -> needs-cutout + originals backup
-        const ext = formatToExtension(triage.format);
-        fs.writeFileSync(path.join(needsCutoutDir, `${fragrance.slug}.${ext}`), buffer);
-        fs.writeFileSync(path.join(originalsDir, `${fragrance.slug}.${ext}`), buffer);
+        // Opaque image -> transcode non-jpeg/png/webp (e.g. avif/tiff/gif) to PNG,
+        // remove any stale files for this slug, then write to needs-cutout + originals.
+        const opaqueOut = await prepareOpaqueImageOutput(buffer, triage.format);
+        removeSlugFiles(readyDir, fragrance.slug);
+        removeSlugFiles(needsCutoutDir, fragrance.slug);
+        removeSlugFiles(originalsDir, fragrance.slug);
+        fs.writeFileSync(
+          path.join(needsCutoutDir, `${fragrance.slug}.${opaqueOut.ext}`),
+          opaqueOut.buffer,
+        );
+        fs.writeFileSync(
+          path.join(originalsDir, `${fragrance.slug}.${opaqueOut.ext}`),
+          opaqueOut.buffer,
+        );
         stats.needsCutout += 1;
 
         await recordEntry({

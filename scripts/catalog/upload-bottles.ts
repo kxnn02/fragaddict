@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
   BOTTLE_MANIFEST_FRAMINGS,
   BOTTLE_MANIFEST_LICENSES,
+  BOTTLE_OBJECT_KEY_PATTERN,
   parseBottleManifest,
   parseBottleManifestJson,
   type BottleManifest,
@@ -18,6 +19,12 @@ import { signR2PresignedPutUrl } from '@/lib/storage/r2';
 export const CACHE_CONTROL_IMMUTABLE = 'public, max-age=31536000, immutable';
 const LICENSE_SET = new Set<string>(BOTTLE_MANIFEST_LICENSES);
 
+export const BOTTLE_SLUG_PATTERN = /^[a-z0-9-]+$/;
+
+export const BottleSlugSchema = z
+  .string()
+  .regex(BOTTLE_SLUG_PATTERN, 'Bottle slug must match /^[a-z0-9-]+$/');
+
 export const QaDecisionStatusSchema = z.enum(['approved', 'rejected', 'flagged']);
 
 export const QaDecisionEntrySchema = z.object({
@@ -28,7 +35,7 @@ export const QaDecisionEntrySchema = z.object({
 export const QaDecisionsFileSchema = z.object({
   version: z.literal(1),
   exportedAt: z.string().optional(),
-  decisions: z.record(z.string().min(1), QaDecisionEntrySchema),
+  decisions: z.record(BottleSlugSchema, QaDecisionEntrySchema),
 });
 
 export type QaDecisionEntry = z.infer<typeof QaDecisionEntrySchema>;
@@ -166,6 +173,21 @@ export function planBottleUploads(params: {
   const sortedSlugs = Object.keys(decisions.decisions).sort((a, b) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
+
+  // Upfront slug & objectKey validation before resolving any file paths or starting uploads.
+  for (const slug of sortedSlugs) {
+    if (!BOTTLE_SLUG_PATTERN.test(slug)) {
+      throw new Error(
+        `Invalid bottle slug "${slug}": must match ${BOTTLE_SLUG_PATTERN.toString()}`,
+      );
+    }
+    const candidateKey = `catalog/bottles/${slug}.webp`;
+    if (!BOTTLE_OBJECT_KEY_PATTERN.test(candidateKey)) {
+      throw new Error(
+        `Invalid bottle object key "${candidateKey}": must match ${BOTTLE_OBJECT_KEY_PATTERN.toString()}`,
+      );
+    }
+  }
 
   for (const slug of sortedSlugs) {
     const decision = decisions.decisions[slug];
@@ -367,7 +389,7 @@ export async function runUploadBottlesPipeline(options: {
   manifestPath: string;
   dryRun: boolean;
   force: boolean;
-  r2Config: R2UploadConfig;
+  r2Config: R2UploadConfig | null;
   uploadObject?: (item: PlannedBottleUpload, r2Config: R2UploadConfig) => Promise<void>;
   nowIso?: string;
 }): Promise<UploadBottlesSummary> {
@@ -405,6 +427,12 @@ export async function runUploadBottlesPipeline(options: {
       skippedExcluded: plan.skippedExcluded,
       missingFiles: plan.missingFiles,
     };
+  }
+
+  if (!r2Config) {
+    throw new Error(
+      'Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME).',
+    );
   }
 
   const uploader = options.uploadObject ?? uploadBottleToR2;
@@ -448,10 +476,16 @@ export async function runUploadBottlesCli(
 
   const r2Config = readR2UploadConfig(env);
   if (!r2Config) {
-    console.error(
-      'Error: Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME).',
-    );
-    return 1;
+    if (parsed.dryRun) {
+      console.log(
+        '[dry-run] Notice: Cloudflare R2 credentials are not set; printing local upload plan only.',
+      );
+    } else {
+      console.error(
+        'Error: Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME).',
+      );
+      return 1;
+    }
   }
 
   const rawDir = parsed.rawDir

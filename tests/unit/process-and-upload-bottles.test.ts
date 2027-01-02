@@ -28,6 +28,7 @@ import {
   parseQaDecisionsJson,
   parseUploadBottlesArgs,
   planBottleUploads,
+  runUploadBottlesCli,
   runUploadBottlesPipeline,
   type FetchStateFile,
   type QaDecisionsFile,
@@ -328,8 +329,51 @@ describe('Sharp normalization & opaque-ratio QA heuristics (process-bottles)', (
     ];
     const html = renderQaGridHtml(cards);
     expect(html).toContain('Export qa-decisions.json');
+    expect(html).toContain('Reset QA state');
     expect(html).toContain('Filipino Artisan');
     expect(html).toContain('brand-press-kit');
+  });
+
+  it('hardens qa-grid.html against XSS, locks missing-cutout Cover toggle, and keys localStorage per run', () => {
+    const cards: QaCardItem[] = [
+      {
+        slug: 'cover-only-bottle',
+        houseName: 'Test House',
+        fragranceName: 'Cover Only',
+        concentration: 'EDP',
+        originTier: 'Filipino Artisan',
+        sourceUrl: 'javascript:alert(1)',
+        license: 'official-storefront',
+        opaqueRatio: 0,
+        flagged: true,
+        warnings: ['Missing cutout image'],
+        cutoutRelPath: null,
+        coverRelPath: './processed-cover/cover-only-bottle.webp',
+        hasCutout: false,
+        initialStatus: 'flagged',
+        initialFraming: 'cover',
+      },
+    ];
+
+    const htmlRun1 = renderQaGridHtml(cards, { generatedAt: '2027-01-02T00:00:00.000Z' });
+    const htmlRun2 = renderQaGridHtml(cards, { generatedAt: '2027-01-02T01:00:00.000Z' });
+
+    // Run-specific STORAGE_KEY prevents stale localStorage across re-runs
+    const key1 = htmlRun1.match(/const RUN_KEY = '([a-f0-9]+)';/)?.[1];
+    const key2 = htmlRun2.match(/const RUN_KEY = '([a-f0-9]+)';/)?.[1];
+    expect(key1).toBeTruthy();
+    expect(key2).toBeTruthy();
+    expect(key1).not.toBe(key2);
+
+    // XSS & allowlist hardening markers
+    expect(htmlRun1).toContain('function isSafeHttpUrl(url)');
+    expect(htmlRun1).toContain("const ALLOWED_STATUSES = new Set(['approved', 'rejected', 'flagged']);");
+    expect(htmlRun1).toContain("const ALLOWED_FRAMINGS = new Set(['png', 'cover']);");
+    expect(htmlRun1).toContain('escapeHtml(d.status)');
+    expect(htmlRun1).toContain('id="resetBtn"');
+
+    // Missing-cutout Cover toggle keeps framing locked to 'cover' and approves it
+    expect(htmlRun1).toContain("if (!hasCutout) {\n          d.framing = 'cover';\n          d.status = 'approved';");
   });
 });
 
@@ -580,5 +624,67 @@ describe('QA decisions filtering, R2 signing, and idempotent manifest merge (upl
       manifestPath: undefined,
     });
     expect(parseUploadBottlesArgs(['--bogus']).ok).toBe(false);
+  });
+
+  it('rejects path-traversal and invalid bottle slugs upfront in schema and planner', () => {
+    const maliciousSlugs = ['../etc/passwd', 'foo/bar', 'Upper_Case', 'bad.slug'];
+    for (const badSlug of maliciousSlugs) {
+      expect(() =>
+        parseQaDecisionsJson(
+          JSON.stringify({
+            version: 1,
+            decisions: {
+              [badSlug]: { status: 'approved', framing: 'png' },
+            },
+          }),
+        ),
+      ).toThrow();
+
+      expect(() =>
+        planBottleUploads({
+          decisions: {
+            version: 1,
+            decisions: {
+              [badSlug]: { status: 'approved', framing: 'png' },
+            },
+          },
+          fetchState: null,
+          existingManifest: { version: 1, excludedSlugs: [], bottles: {} },
+          rawDir: makeTempDir('fragaddict-traversal-'),
+          force: false,
+        }),
+      ).toThrow(/Invalid bottle slug/);
+    }
+  });
+
+  it('allows --dry-run CLI execution without R2 credentials while still requiring them for real uploads', async () => {
+    const tmp = makeTempDir('fragaddict-upload-dry-cli-');
+    const rawDir = path.join(tmp, 'data', 'raw-bottles');
+    fs.mkdirSync(path.join(rawDir, 'processed'), { recursive: true });
+    fs.writeFileSync(path.join(rawDir, 'processed', 'alpha-scent.webp'), Buffer.from('webp'));
+
+    fs.writeFileSync(
+      path.join(rawDir, 'qa-decisions.json'),
+      JSON.stringify({
+        version: 1,
+        decisions: {
+          'alpha-scent': { status: 'approved', framing: 'png' },
+        },
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'data', 'bottle-manifest.json'),
+      JSON.stringify({ version: 1, excludedSlugs: [], bottles: {} }),
+      'utf8',
+    );
+
+    // Dry-run succeeds with empty env (no R2 credentials)
+    const dryRunCode = await runUploadBottlesCli(['--dry-run'], {}, tmp);
+    expect(dryRunCode).toBe(0);
+
+    // Non-dry-run fails when R2 credentials are missing
+    const realRunCode = await runUploadBottlesCli([], {}, tmp);
+    expect(realRunCode).toBe(1);
   });
 });

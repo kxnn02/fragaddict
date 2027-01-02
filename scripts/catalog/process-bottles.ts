@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipSync } from 'fflate';
@@ -45,6 +46,7 @@ export type QaCardItem = {
   warnings: string[];
   cutoutRelPath: string | null;
   coverRelPath: string | null;
+  hasCutout?: boolean;
   initialStatus: 'approved' | 'flagged';
   initialFraming: 'png' | 'cover';
 };
@@ -325,9 +327,22 @@ function normalizeLicense(raw: string | null | undefined): BottleManifestLicense
   return 'official-storefront';
 }
 
-export function renderQaGridHtml(items: readonly QaCardItem[]): string {
-  const safeJson = JSON.stringify(items).replace(/</g, '\\u003c');
-  const originTiers = Array.from(new Set(items.map((item) => item.originTier))).sort(
+export function renderQaGridHtml(
+  items: readonly QaCardItem[],
+  options?: { generatedAt?: string },
+): string {
+  const normalizedItems = items.map((item) => ({
+    ...item,
+    hasCutout: item.hasCutout !== undefined ? Boolean(item.hasCutout) : Boolean(item.cutoutRelPath),
+  }));
+  const generatedAt = options?.generatedAt ?? new Date().toISOString();
+  const runFingerprint = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ generatedAt, items: normalizedItems }))
+    .digest('hex')
+    .slice(0, 12);
+  const safeJson = JSON.stringify(normalizedItems).replace(/</g, '\\u003c');
+  const originTiers = Array.from(new Set(normalizedItems.map((item) => item.originTier))).sort(
     (a, b) => a.localeCompare(b),
   );
   const tierOptionsHtml = originTiers
@@ -622,6 +637,7 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
         ${tierOptionsHtml}
       </select>
       <input id="searchInput" type="search" placeholder="Filter by house, name, slug..." />
+      <button class="filter-btn" id="resetBtn" type="button">Reset QA state</button>
       <button class="export-btn" id="exportBtn">Export qa-decisions.json</button>
     </div>
     <div class="shortcuts-hint">
@@ -632,7 +648,18 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
 
   <script>
     const ITEMS = ${safeJson};
-    const STORAGE_KEY = 'fragaddict-qa-decisions:' + window.location.pathname;
+    const RUN_KEY = '${runFingerprint}';
+    const STORAGE_KEY = 'fragaddict-qa-decisions:' + window.location.pathname + ':' + RUN_KEY;
+    const ALLOWED_STATUSES = new Set(['approved', 'rejected', 'flagged']);
+    const ALLOWED_FRAMINGS = new Set(['png', 'cover']);
+
+    function isSafeHttpUrl(url) {
+      return typeof url === 'string' && /^https?:\\/\\//i.test(url.trim());
+    }
+
+    function itemHasCutout(item) {
+      return item.hasCutout !== undefined ? Boolean(item.hasCutout) : Boolean(item.cutoutRelPath);
+    }
 
     const state = {};
     let saved = {};
@@ -640,13 +667,28 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
       saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
     } catch {}
 
-    for (const item of ITEMS) {
-      const prev = saved[item.slug];
-      state[item.slug] = {
-        status: prev && prev.status ? prev.status : item.initialStatus,
-        framing: prev && prev.framing ? prev.framing : item.initialFraming,
-      };
+    function initStateFromSaved(savedMap) {
+      for (const item of ITEMS) {
+        const prev = savedMap && typeof savedMap === 'object' ? savedMap[item.slug] : null;
+        const safeStatus =
+          prev && typeof prev.status === 'string' && ALLOWED_STATUSES.has(prev.status)
+            ? prev.status
+            : item.initialStatus;
+        let safeFraming =
+          prev && typeof prev.framing === 'string' && ALLOWED_FRAMINGS.has(prev.framing)
+            ? prev.framing
+            : item.initialFraming;
+        if (!itemHasCutout(item) && item.coverRelPath) {
+          safeFraming = 'cover';
+        }
+        state[item.slug] = {
+          status: safeStatus,
+          framing: safeFraming,
+        };
+      }
     }
+
+    initStateFromSaved(saved);
 
     let activeFilter = 'all';
     let activeTier = '';
@@ -681,7 +723,8 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function renderStats() {
@@ -712,7 +755,8 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
 
       grid.innerHTML = filtered.map((item) => {
         const d = state[item.slug];
-        const isCover = d.framing === 'cover' && Boolean(item.coverRelPath);
+        const hasCutout = itemHasCutout(item);
+        const isCover = (d.framing === 'cover' || !hasCutout) && Boolean(item.coverRelPath);
         const imgSrc = isCover ? item.coverRelPath : item.cutoutRelPath;
         const statusClass =
           d.status === 'approved' ? 'status-approved' :
@@ -725,15 +769,18 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
           ? '<div class="warning-box">' + item.warnings.map(escapeHtml).join('<br/>') + '</div>'
           : '';
 
-        const sourceHtml = item.sourceUrl
-          ? '<a href="' + escapeHtml(item.sourceUrl) + '" target="_blank" rel="noreferrer" class="license-pill">' + escapeHtml(item.license) + ' ↗</a>'
+        const safeSourceUrl = isSafeHttpUrl(item.sourceUrl) ? item.sourceUrl.trim() : null;
+        const sourceHtml = safeSourceUrl
+          ? '<a href="' + escapeHtml(safeSourceUrl) + '" target="_blank" rel="noreferrer" class="license-pill">' + escapeHtml(item.license) + ' ↗</a>'
           : '<span class="license-pill">' + escapeHtml(item.license) + '</span>';
 
+        const coverDisabled = !item.coverRelPath || (!hasCutout && d.status === 'approved');
+
         return (
-          '<article class="card' + (item.slug === focusedSlug ? ' focused' : '') + '" data-slug="' + escapeHtml(item.slug) + '" data-status="' + d.status + '">' +
+          '<article class="card' + (item.slug === focusedSlug ? ' focused' : '') + '" data-slug="' + escapeHtml(item.slug) + '" data-status="' + escapeHtml(d.status) + '">' +
             '<div class="plinth' + (isCover ? ' mode-cover' : '') + '">' +
               plinthBody +
-              '<span class="status-badge ' + statusClass + '">' + d.status + '</span>' +
+              '<span class="status-badge ' + statusClass + '">' + escapeHtml(d.status) + '</span>' +
               '<span class="framing-badge' + (isCover ? ' is-cover' : '') + '">' + (isCover ? 'cover' : 'png') + '</span>' +
             '</div>' +
             '<div class="meta">' +
@@ -746,7 +793,7 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
             '<div class="actions">' +
               '<button class="act-btn' + (d.status === 'approved' ? ' active-approve' : '') + '" data-action="approve">Approve</button>' +
               '<button class="act-btn' + (d.status === 'rejected' ? ' active-reject' : '') + '" data-action="reject">Reject</button>' +
-              '<button class="act-btn' + (isCover ? ' active-cover' : '') + '" data-action="cover"' + (item.coverRelPath ? '' : ' disabled') + '>Cover</button>' +
+              '<button class="act-btn' + (isCover ? ' active-cover' : '') + '" data-action="cover"' + (coverDisabled ? ' disabled' : '') + '>Cover</button>' +
             '</div>' +
           '</article>'
         );
@@ -757,14 +804,23 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
       const item = ITEMS.find((i) => i.slug === slug);
       if (!item) return;
       const d = state[slug];
+      const hasCutout = itemHasCutout(item);
       if (action === 'approve') {
         d.status = 'approved';
+        if (!hasCutout && item.coverRelPath) {
+          d.framing = 'cover';
+        }
       } else if (action === 'reject') {
         d.status = 'rejected';
       } else if (action === 'cover' && item.coverRelPath) {
-        d.framing = d.framing === 'cover' ? 'png' : 'cover';
-        if (d.framing === 'cover' && d.status === 'flagged') {
+        if (!hasCutout) {
+          d.framing = 'cover';
           d.status = 'approved';
+        } else {
+          d.framing = d.framing === 'cover' ? 'png' : 'cover';
+          if (d.framing === 'cover' && d.status === 'flagged') {
+            d.status = 'approved';
+          }
         }
       }
       persist();
@@ -800,6 +856,14 @@ export function renderQaGridHtml(items: readonly QaCardItem[]): string {
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
+      renderGrid();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+      initStateFromSaved({});
       renderGrid();
     });
 
@@ -955,6 +1019,7 @@ export async function runProcessBottlesPipeline(options: {
       warnings,
       cutoutRelPath,
       coverRelPath,
+      hasCutout: Boolean(cutoutRelPath),
       initialStatus: flagged ? 'flagged' : 'approved',
       initialFraming: cutoutRelPath ? 'png' : 'cover',
     });
