@@ -206,7 +206,7 @@ test.describe('Catalog Submission (Instant Pending on Submitter Shelf) + R2 Stub
         res.url().includes('/api/catalog/submissions') &&
         res.request().method() === 'POST',
     );
-    await sheet.getByRole('button', { name: 'Submit & Add to Shelf' }).click();
+    await sheet.getByRole('button', { name: 'Submit & Add to Collection' }).click();
     const submissionRes = await submissionResponsePromise;
     expect(submissionRes.status()).toBe(201);
     const submissionJson = (await submissionRes.json()) as {
@@ -227,10 +227,10 @@ test.describe('Catalog Submission (Instant Pending on Submitter Shelf) + R2 Stub
     await expect(spotlight.locator('.c-title')).toHaveText(pendingFragName);
     await expect(spotlight.locator('[data-pending-badge="true"]')).toContainText('Pending');
     await expect(spotlight.locator('[data-pending-notice="true"]')).toContainText(
-      /Pending moderation/i,
+      /Pending review/i,
     );
-    // Pending entry omits public Full Detail link (which is 404 publicly)
-    await expect(spotlight.getByRole('link', { name: /Full Detail/i })).toHaveCount(0);
+    // Pending entry omits public View fragrance link (which is 404 publicly)
+    await expect(spotlight.getByRole('link', { name: /View fragrance/i })).toHaveCount(0);
 
     // Uploaded R2 stub bottle photo renders cleanly with naturalWidth > 0
     const heroImg = spotlight.locator('.c-hero-figure img');
@@ -313,10 +313,10 @@ test.describe('Catalog Submission (Instant Pending on Submitter Shelf) + R2 Stub
       .getByRole('button', { name: '₱₱', exact: true })
       .click();
     await sheet
-      .getByRole('group', { name: 'Initial Shelf Status' })
+      .getByRole('group', { name: 'Initial Collection Status' })
       .getByRole('button', { name: 'Wishlist' })
       .click();
-    await sheet.getByRole('button', { name: 'Submit & Add to Shelf' }).click();
+    await sheet.getByRole('button', { name: 'Submit & Add to Collection' }).click();
     await expect(sheet).toBeHidden();
     await expect(spotlight.locator('.c-title')).toHaveText(secondFragName);
     await expect(
@@ -366,7 +366,7 @@ test.describe('Catalog Submission (Instant Pending on Submitter Shelf) + R2 Stub
     );
     expect(catalogSearchRes.status()).toBe(200);
     const catalogSearchHtml = await catalogSearchRes.text();
-    expect(catalogSearchHtml).toContain('No published Fragrances match');
+    expect(catalogSearchHtml).toContain('No fragrances match');
     expect(catalogSearchHtml).not.toContain(submissionJson.fragrance.slug);
     expect(catalogSearchHtml).not.toContain(proposedHouseName);
     if (submissionJson.fragrance.imageUrl) {

@@ -124,7 +124,7 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
   });
 
   test('enforces WCAG AA placeholder contrast on Copilot textarea (F20)', async ({ page }) => {
-    const res = await page.goto('/copilot', { waitUntil: 'load' });
+    const res = await page.goto('/guide', { waitUntil: 'load' });
     expect(res?.status()).toBe(200);
 
     const textarea = page.locator('#copilot-prompt-input');
@@ -169,7 +169,7 @@ test.describe('Typography, Peso Glyph (₱), Contrast & Keyboard Accessibility (
     expect(detailAudit.sniffTextWrap).not.toBeNull();
     expect(detailAudit.sniffTextWrap).toBe('pretty');
 
-    const recsRes = await page.goto('/recs', { waitUntil: 'load' });
+    const recsRes = await page.goto('/ask', { waitUntil: 'load' });
     expect(recsRes?.status()).toBe(200);
     const recWrap = await page.evaluate(() => {
       const prompt = document.querySelector('.rec-card-prompt');

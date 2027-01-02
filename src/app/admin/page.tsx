@@ -49,8 +49,8 @@ export default async function AdminModerationPage() {
             <Link href="/" className="admin-btn-primary">
               Back to Discover
             </Link>
-            <Link href="/shelf" className="admin-btn-secondary">
-              View Your Shelf
+            <Link href="/collection" className="admin-btn-secondary">
+              View Your Collection
             </Link>
           </div>
         </div>

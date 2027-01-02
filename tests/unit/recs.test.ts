@@ -16,11 +16,11 @@ describe('Rec Request search params & URL builders', () => {
   it('parses valid wearContext and priceTier filters and ignores invalid values', () => {
     expect(
       parseRecListSearchParams({
-        wearContext: 'Commute / Heat',
+        wearContext: 'Hot & Humid',
         priceTier: '₱₱',
       }),
     ).toEqual({
-      wearContext: 'Commute / Heat',
+      wearContext: 'Hot & Humid',
       priceTier: '₱₱',
     });
 
@@ -35,17 +35,17 @@ describe('Rec Request search params & URL builders', () => {
     });
   });
 
-  it('builds canonical /recs hrefs and detects active filters', () => {
-    expect(buildRecListHref({})).toBe('/recs');
-    expect(buildRecListHref({ wearContext: 'Aircon / Office' })).toBe(
-      '/recs?wearContext=Aircon+%2F+Office',
+  it('builds canonical /ask hrefs and detects active filters', () => {
+    expect(buildRecListHref({})).toBe('/ask');
+    expect(buildRecListHref({ wearContext: 'Office & Aircon' })).toBe(
+      '/ask?wearContext=Office+%26+Aircon',
     );
     expect(
-      buildRecListHref({ wearContext: 'Night Out / Date', priceTier: '₱₱₱' }),
-    ).toBe('/recs?wearContext=Night+Out+%2F+Date&priceTier=%E2%82%B1%E2%82%B1%E2%82%B1');
+      buildRecListHref({ wearContext: 'Date & Night', priceTier: '₱₱₱' }),
+    ).toBe('/ask?wearContext=Date+%26+Night&priceTier=%E2%82%B1%E2%82%B1%E2%82%B1');
 
     expect(hasActiveRecFilters({ wearContext: null, priceTier: null })).toBe(false);
-    expect(hasActiveRecFilters({ wearContext: 'Rainy / Cool', priceTier: null })).toBe(true);
+    expect(hasActiveRecFilters({ wearContext: 'Rainy Days', priceTier: null })).toBe(true);
   });
 });
 
@@ -99,7 +99,7 @@ describe('Rec Request & Reply Zod schemas', () => {
   it('validates RecRequestCreateSchema and normalizes optional fields', () => {
     const parsed = RecRequestCreateSchema.safeParse({
       prompt: 'Looking for a crisp office-safe freshie that survives MRT commute in Manila.',
-      wearContext: 'Commute / Heat',
+      wearContext: 'Hot & Humid',
       priceTier: '₱₱',
       preferredNotes: 'bergamot, ambroxan, Bergamot',
       avoidedNotes: 'oud, heavy vanilla',
@@ -107,7 +107,7 @@ describe('Rec Request & Reply Zod schemas', () => {
 
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.wearContext).toBe('Commute / Heat');
+      expect(parsed.data.wearContext).toBe('Hot & Humid');
       expect(parsed.data.priceTier).toBe('₱₱');
       expect(parsed.data.preferredNotes).toEqual(['bergamot', 'ambroxan']);
       expect(parsed.data.avoidedNotes).toEqual(['oud', 'heavy vanilla']);

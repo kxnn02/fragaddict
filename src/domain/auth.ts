@@ -14,9 +14,12 @@ export const RESERVED_COLLECTOR_HANDLES: ReadonlySet<string> = new Set([
   'admin',
   'api',
   'app',
+  'ask',
   'auth',
   'brand',
   'catalog',
+  'collection',
+  'collections',
   'collector',
   'collectors',
   'contact',
@@ -29,6 +32,7 @@ export const RESERVED_COLLECTOR_HANDLES: ReadonlySet<string> = new Set([
   BRAND.shortName.toLowerCase(),
   'fragrance',
   'fragrances',
+  'guide',
   'help',
   'home',
   'house',
@@ -178,7 +182,7 @@ export function resolveAuthProviderConfig(
   };
 }
 
-export function sanitizeCallbackUrl(raw?: string | null, fallback = '/shelf'): string {
+export function sanitizeCallbackUrl(raw?: string | null, fallback = '/collection'): string {
   if (!raw) return fallback;
   const trimmed = raw.trim();
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
@@ -199,23 +203,23 @@ export function sanitizeCallbackUrl(raw?: string | null, fallback = '/shelf'): s
 }
 
 export function buildPostAuthRedirectTarget(rawNext?: string | null): string {
-  const safeNext = sanitizeCallbackUrl(rawNext, '/shelf');
+  const safeNext = sanitizeCallbackUrl(rawNext, '/collection');
   const pathname = safeNext.split('?')[0].split('#')[0];
 
-  if (pathname === '/shelf') {
-    return '/shelf';
+  if (pathname === '/collection' || pathname === '/shelf') {
+    return '/collection';
   }
   if (pathname === '/onboarding') {
     return safeNext;
   }
-  return `/shelf?next=${encodeURIComponent(safeNext)}`;
+  return `/collection?next=${encodeURIComponent(safeNext)}`;
 }
 
 export function buildOnboardingRedirectHref(rawNext?: string | null): string {
-  const safeNext = sanitizeCallbackUrl(rawNext, '/shelf');
+  const safeNext = sanitizeCallbackUrl(rawNext, '/collection');
   const pathname = safeNext.split('?')[0].split('#')[0];
 
-  if (pathname === '/shelf' || pathname === '/onboarding') {
+  if (pathname === '/collection' || pathname === '/shelf' || pathname === '/onboarding') {
     return '/onboarding';
   }
   return `/onboarding?next=${encodeURIComponent(safeNext)}`;
@@ -229,7 +233,7 @@ export function resolveOnboardingRedirectTarget(
   const safeNext = sanitizeCallbackUrl(rawNext, ownShelf);
   const pathname = safeNext.split('?')[0].split('#')[0];
 
-  if (pathname === '/shelf' || pathname === '/onboarding') {
+  if (pathname === '/collection' || pathname === '/shelf' || pathname === '/onboarding') {
     return ownShelf;
   }
   return safeNext;
@@ -250,7 +254,7 @@ export function mapAuthErrorMessage(rawError?: string | null): string | null {
     case 'state_mismatch':
     case 'invalid_state':
     case 'state_not_found':
-      return 'Your sign-in session expired. Please try signing in again.';
+      return 'Your sign-in session expired. Try signing in again.';
     case 'email_not_found':
     case 'no_email':
     case 'unable_to_get_user_info':
@@ -259,9 +263,9 @@ export function mapAuthErrorMessage(rawError?: string | null): string | null {
     case 'invalid_code':
     case 'oauth_code_missing':
     case 'please_restart_the_process':
-      return 'Sign-in could not be completed. Please start again or continue with email.';
+      return 'Sign-in could not be completed. Start again or continue with email.';
     default:
-      return 'Sign-in could not be completed. Please try again or continue with email.';
+      return 'Sign-in could not be completed. Try again or continue with email.';
   }
 }
 

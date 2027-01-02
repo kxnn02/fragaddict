@@ -25,7 +25,13 @@ describe('catalog domain & starter seed contract', () => {
     expect(PRICE_TIERS).toEqual(['₱', '₱₱', '₱₱₱', '₱₱₱₱']);
     expect(PRICE_TIER_LEGEND_TEXT).toBe('₱ <₱1k · ₱₱ ₱1k–₱3k · ₱₱₱ ₱3k–₱8k · ₱₱₱₱ ₱8k+');
     expect(HOUSE_ORIGIN_TIERS).toHaveLength(6);
-    expect(WEAR_CONTEXTS).toHaveLength(5);
+    expect(WEAR_CONTEXTS).toEqual([
+      'Hot & Humid',
+      'Office & Aircon',
+      'Rainy Days',
+      'Date & Night',
+      'Everyday',
+    ]);
 
     expect(DOMAIN_HELP_COPY.concentration.title).toBe('Concentration');
     expect(DOMAIN_HELP_COPY.concentration.body).toContain('EDP');
@@ -82,12 +88,12 @@ describe('catalog domain & starter seed contract', () => {
 
   it('infers tropical wear contexts deterministically and falls back safely for accord colors', () => {
     expect(inferWearContextsFromProfile(['Marine', 'Salty'], 'Cologne')).toContain(
-      'Commute / Heat',
+      'Hot & Humid',
     );
     expect(inferWearContextsFromProfile(['Vanilla', 'Tobacco'], 'EDP')).toContain(
-      'Night Out / Date',
+      'Date & Night',
     );
-    expect(inferWearContextsFromProfile(['Ozonic', 'Petrichor'], 'EDP')).toContain('Rainy / Cool');
+    expect(inferWearContextsFromProfile(['Ozonic', 'Petrichor'], 'EDP')).toContain('Rainy Days');
     expect(getAccordColor('Unknown Accord')).toMatch(/^#[0-9A-Fa-f]{6}$/);
   });
 

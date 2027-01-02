@@ -29,7 +29,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   const [params, viewer] = await Promise.all([searchParams, getViewerContext()]);
   const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
   const onboardingPath = buildOnboardingRedirectHref(rawNext);
-  const nextPath = sanitizeCallbackUrl(rawNext, '/shelf');
+  const nextPath = sanitizeCallbackUrl(rawNext, '/collection');
 
   if (!viewer.session) {
     redirect(`/login?next=${encodeURIComponent(onboardingPath)}`);

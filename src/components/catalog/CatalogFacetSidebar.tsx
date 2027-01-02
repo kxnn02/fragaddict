@@ -13,6 +13,7 @@ import {
 } from '@/domain/catalog';
 import {
   buildCatalogHref,
+  formatDupeFilterLabel,
   hasActiveCatalogFilters,
   type CatalogSearchFilters,
   type DupeFilter,
@@ -38,9 +39,9 @@ const PRICE_ITEMS: readonly { value: PriceTier; label: string }[] = [
 ];
 
 const DUPE_ITEMS: readonly { value: DupeFilter; label: string }[] = [
-  { value: 'has-dupes', label: 'Has Dupes' },
-  { value: 'is-dupe', label: 'Is Dupe Of' },
-  { value: 'any', label: 'Has or Is Dupe' },
+  { value: 'has-dupes', label: formatDupeFilterLabel('has-dupes') },
+  { value: 'is-dupe', label: formatDupeFilterLabel('is-dupe') },
+  { value: 'any', label: formatDupeFilterLabel('any') },
 ];
 
 export function CatalogFacetSidebar({ filters, counts }: CatalogFacetSidebarProps) {
@@ -101,8 +102,8 @@ export function CatalogFacetSidebar({ filters, counts }: CatalogFacetSidebarProp
         ) : null}
       </div>
 
-      <div className="beli-sidebar-group" role="group" aria-label="House origin facets">
-        <h3 className="beli-sidebar-group-label">House Origin</h3>
+      <div className="beli-sidebar-group" role="group" aria-label="Category facets">
+        <h3 className="beli-sidebar-group-label">Category</h3>
         <div className="beli-sidebar-list">
           {ORIGIN_ITEMS.map((item) => {
             const active = filters.origin === item.value;
@@ -124,8 +125,8 @@ export function CatalogFacetSidebar({ filters, counts }: CatalogFacetSidebarProp
         </div>
       </div>
 
-      <div className="beli-sidebar-group" role="group" aria-label="PHP Price Tier facets">
-        <h3 className="beli-sidebar-group-label">PHP Price Tier</h3>
+      <div className="beli-sidebar-group" role="group" aria-label="Price tier facets">
+        <h3 className="beli-sidebar-group-label">Price Tier</h3>
         <div className="beli-sidebar-list">
           {PRICE_ITEMS.map((item) => {
             const active = filters.price === item.value;
@@ -147,8 +148,8 @@ export function CatalogFacetSidebar({ filters, counts }: CatalogFacetSidebarProp
         </div>
       </div>
 
-      <div className="beli-sidebar-group" role="group" aria-label="Inspired-By status facets">
-        <h3 className="beli-sidebar-group-label">Inspired-By Status</h3>
+      <div className="beli-sidebar-group" role="group" aria-label="Inspired-by matches facets">
+        <h3 className="beli-sidebar-group-label">Inspired-by / Alternatives</h3>
         <div className="beli-sidebar-list">
           {DUPE_ITEMS.map((item) => {
             const active = filters.dupe === item.value;
@@ -193,8 +194,8 @@ export function CatalogFacetSidebar({ filters, counts }: CatalogFacetSidebarProp
         </div>
       </div>
 
-      <div className="beli-sidebar-group" role="group" aria-label="Wear Context facets">
-        <h3 className="beli-sidebar-group-label">Tropical Wear Context</h3>
+      <div className="beli-sidebar-group" role="group" aria-label="Best for facets">
+        <h3 className="beli-sidebar-group-label">Best for</h3>
         <div className="beli-sidebar-list">
           {WEAR_CONTEXTS.map((ctx) => {
             const active = filters.wear === ctx;

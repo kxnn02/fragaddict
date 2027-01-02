@@ -55,7 +55,7 @@ export function ReviewSheet({
   const [prevSessionSig, setPrevSessionSig] = useState<string>(sessionSig);
   const [rating, setRating] = useState<number>(existingReview?.rating ?? 4);
   const [wearContexts, setWearContexts] = useState<WearContext[]>(
-    existingReview?.wearContexts ?? ['Commute / Heat'],
+    existingReview?.wearContexts ?? ['Hot & Humid'],
   );
   const [longevity, setLongevity] = useState<LongevityBand>(
     existingReview?.longevity ?? '6–8h',
@@ -76,7 +76,7 @@ export function ReviewSheet({
       setWearContexts(
         existingReview?.wearContexts.length
           ? [...existingReview.wearContexts]
-          : ['Commute / Heat'],
+          : ['Hot & Humid'],
       );
       setLongevity(existingReview?.longevity ?? '6–8h');
       setProjection(existingReview?.projection ?? 'Moderate');
@@ -104,7 +104,7 @@ export function ReviewSheet({
     if (isBusy) return;
 
     if (wearContexts.length === 0) {
-      setError('Select at least one tropical Wear Context.');
+      setError('Select at least one Best for tag.');
       return;
     }
 
@@ -133,7 +133,7 @@ export function ReviewSheet({
       } | null;
 
       if (!response.ok || !payload?.review) {
-        setError(payload?.error ?? 'Could not save your Review. Please try again.');
+        setError(payload?.error ?? 'Could not save your review. Try again in a moment.');
         setSubmitting(false);
         return;
       }
@@ -146,7 +146,7 @@ export function ReviewSheet({
       onSaved(payload.review, created);
       onOpenChange(false);
     } catch {
-      setError('Network error while saving your Review. Please try again.');
+      setError('Unable to save your review. Check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -192,7 +192,7 @@ export function ReviewSheet({
       onOpenChange={onOpenChange}
       contextLabel={fragrance.houseName}
       title={isEditing ? `Edit Review — ${fragrance.name}` : `Write Review — ${fragrance.name}`}
-      description="Share how this performs in Philippine heat, aircon, or evening wear. Your Ownership Badge syncs automatically from your Shelf."
+      description="Share how this performs in Philippine heat, aircon, or evening wear. Your Ownership Badge syncs automatically from your Collection."
       maxWidth="md"
       footer={
         isEditing && confirmingDelete ? (
@@ -283,10 +283,10 @@ export function ReviewSheet({
 
         <div className="rsheet-group">
           <div className="rsheet-label-row">
-            <span className="rsheet-label">Tropical Wear Context</span>
+            <span className="rsheet-label">Best for</span>
             <span className="rsheet-hint">Select one or more</span>
           </div>
-          <div className="rsheet-chip-grid" role="group" aria-label="Tropical Wear Context">
+          <div className="rsheet-chip-grid" role="group" aria-label="Best for">
             {WEAR_CONTEXTS.map((ctx) => {
               const selected = wearContexts.includes(ctx);
               return (

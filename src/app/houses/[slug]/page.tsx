@@ -240,13 +240,13 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
 
         <div className="spec-ledger">
           <div className="spec-cell">
-            <span className="spec-label">Published Lineup</span>
+            <span className="spec-label">Fragrances</span>
             <span className="spec-val mono-num">
-              {count} {count === 1 ? 'Fragrance' : 'Fragrances'}
+              {count} {count === 1 ? 'fragrance' : 'fragrances'}
             </span>
           </div>
           <div className="spec-cell">
-            <span className="spec-label">Collector Shelf Logs</span>
+            <span className="spec-label">In Collections</span>
             <span className="spec-val mono-num">
               {telemetry.totalShelfSaves}
               {viewerAuth.kind === 'collector' && viewerSavedCount > 0
@@ -267,11 +267,11 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
         </section>
       ) : null}
 
-      <section className="house-lineup" aria-label="Published Fragrance Lineup">
+      <section className="house-lineup" aria-label="House fragrances">
         <div className="house-lineup-head">
-          <h2 className="section-title">Ranked Release Roster</h2>
+          <h2 className="section-title">Fragrances</h2>
           <span className="results-meta mono-num">
-            {count} {count === 1 ? 'Fragrance' : 'Fragrances'}
+            {count} {count === 1 ? 'fragrance' : 'fragrances'}
           </span>
         </div>
 
@@ -347,7 +347,7 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
                           </span>
                           {stats.shelfCount > 0 ? (
                             <span className="beli-roster-shelf-count">
-                              · {stats.shelfCount} {stats.shelfCount === 1 ? 'shelf' : 'shelves'}
+                              · {stats.shelfCount} {stats.shelfCount === 1 ? 'collection' : 'collections'}
                             </span>
                           ) : null}
                         </div>
@@ -391,7 +391,7 @@ export default async function HouseDetailPage({ params }: HousePageProps) {
             </div>
           ) : (
             <div className="catalog-empty">
-              <p>No published Fragrances are cataloged for {house.name} yet.</p>
+              <p>No fragrances are cataloged for {house.name} yet.</p>
               <Link href="/" className="btn-secondary">
                 Browse Discover
               </Link>

@@ -60,9 +60,9 @@ export function revalidateCatalogModerationPaths(options: {
     if (handle) revalidateCollectorShelfPaths(handle);
   }
   if ((options.recRequestIds?.length ?? 0) > 0) {
-    revalidatePath('/recs');
+    revalidatePath('/ask');
     for (const id of options.recRequestIds ?? []) {
-      if (id) revalidatePath(`/recs/${id}`);
+      if (id) revalidatePath(`/ask/${id}`);
     }
   }
 }

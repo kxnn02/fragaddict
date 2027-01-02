@@ -122,16 +122,16 @@ export function FragranceComboboxPicker({
   const atLimit = selected.length >= REC_REPLY_MAX_FRAGRANCES;
 
   const statusMessage = isLoading
-    ? 'Searching published Fragrances…'
+    ? 'Searching fragrances…'
     : visibleOptions.length === 0
-      ? `No published Fragrances matching ${trimmedQuery}.`
-      : `${visibleOptions.length} published ${visibleOptions.length === 1 ? 'Fragrance' : 'Fragrances'} available.`;
+      ? `No fragrances matching ${trimmedQuery}.`
+      : `${visibleOptions.length} ${visibleOptions.length === 1 ? 'fragrance' : 'fragrances'} available.`;
 
   return (
     <div className="rec-combobox-field" data-rec-combobox="true">
       <div className="rsheet-label-row">
         <label htmlFor={inputId} className="rsheet-label">
-          Tag 1–3 published Fragrances
+          Tag 1–3 fragrances
         </label>
         <span className="rsheet-hint tabular" data-combobox-count={selected.length}>
           {selected.length}/{REC_REPLY_MAX_FRAGRANCES} tagged
@@ -196,13 +196,13 @@ export function FragranceComboboxPicker({
                   <Combobox.Input
                     id={inputId}
                     className="rec-combobox-input"
-                    aria-label="Search and tag 1 to 3 published Fragrances"
+                    aria-label="Search and tag 1 to 3 fragrances"
                     placeholder={
                       values.length === 0
-                        ? 'Search House, Fragrance, or alias…'
+                        ? 'Try "Aventus", "BR540", or "Lattafa"…'
                         : atLimit
-                          ? 'Maximum 3 Fragrances tagged'
-                          : 'Tag another Fragrance…'
+                          ? 'Maximum 3 fragrances tagged'
+                          : 'Tag another fragrance…'
                     }
                     autoComplete="off"
                     spellCheck={false}
@@ -225,7 +225,7 @@ export function FragranceComboboxPicker({
               <Combobox.Status className="sr-only">{statusMessage}</Combobox.Status>
 
               {isLoading ? (
-                <div className="autocomplete-empty">Searching published catalog…</div>
+                <div className="autocomplete-empty">Searching catalog…</div>
               ) : visibleOptions.length > 0 ? (
                 <Combobox.List className="autocomplete-list">
                   {(item: CatalogAutocompleteItem) => {
@@ -277,8 +277,8 @@ export function FragranceComboboxPicker({
               ) : (
                 <Combobox.Empty className="autocomplete-empty">
                   {trimmedQuery
-                    ? `No published Fragrances matching “${trimmedQuery}”.`
-                    : 'No published Fragrances available.'}
+                    ? `No fragrances matching “${trimmedQuery}”.`
+                    : 'No fragrances available.'}
                 </Combobox.Empty>
               )}
             </Combobox.Popup>
@@ -287,8 +287,7 @@ export function FragranceComboboxPicker({
       </Combobox.Root>
 
       <p className="rec-combobox-helper">
-        Only verified published catalog Fragrances can be tagged so every pick links
-        directly to its dossier and 1-click Wishlist.
+        Every tagged fragrance links directly to its page and 1-click Wishlist.
       </p>
     </div>
   );

@@ -11,7 +11,6 @@ import {
   Flag,
   ThumbsUp,
 } from '@phosphor-icons/react';
-import { BRAND } from '@/config/brand';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
 import { FragranceComboboxPicker } from '@/components/recs/FragranceComboboxPicker';
 import { LazyReportRecReplySheet } from '@/components/recs/LazyReportRecReplySheet';
@@ -98,7 +97,7 @@ export function RecThreadClient({
   const [reportTarget, setReportTarget] = useState<PublicRecReplyItem | null>(null);
 
   function ensureSignedInCollector(): boolean {
-    const redirectHref = resolveViewerAuthRedirect(viewerAuth, `/recs/${recRequestId}`);
+    const redirectHref = resolveViewerAuthRedirect(viewerAuth, `/ask/${recRequestId}`);
     if (redirectHref) {
       router.push(redirectHref);
       return false;
@@ -113,7 +112,7 @@ export function RecThreadClient({
 
     const trimmed = explanation.trim();
     if (taggedFragrances.length < REC_REPLY_MIN_FRAGRANCES) {
-      setComposerError('Tag at least 1 published Fragrance before posting your reply.');
+      setComposerError('Tag at least 1 catalog fragrance before posting your reply.');
       return;
     }
     if (trimmed.length < REC_REPLY_EXPLANATION_MIN_LENGTH) {
@@ -153,7 +152,7 @@ export function RecThreadClient({
       setExplanation('');
       toastManager.add({
         title: 'Reply posted',
-        description: `Tagged ${createdReply.fragrances.length} catalog ${createdReply.fragrances.length === 1 ? 'Fragrance' : 'Fragrances'}.`,
+        description: `Tagged ${createdReply.fragrances.length} catalog ${createdReply.fragrances.length === 1 ? 'fragrance' : 'fragrances'}.`,
       });
       router.refresh();
     } catch {
@@ -197,7 +196,7 @@ export function RecThreadClient({
       if (!response.ok || !payload?.entry) {
         toastManager.add({
           title: 'Could not save to Wishlist',
-          description: payload?.error ?? 'Please try again.',
+          description: payload?.error ?? 'Try again in a moment.',
         });
         return;
       }
@@ -211,7 +210,7 @@ export function RecThreadClient({
       toastManager.add(
         payload.created === false
           ? {
-              title: `Already on your Shelf (${badge.status})`,
+              title: `Already in your collection (${badge.status})`,
               description: `${fragrance.houseName} ${fragrance.name} was kept as ${badge.status}.`,
             }
           : {
@@ -223,7 +222,7 @@ export function RecThreadClient({
     } catch {
       toastManager.add({
         title: 'Network error',
-        description: 'Could not reach your Shelf right now.',
+        description: 'Could not reach your collection right now.',
       });
     } finally {
       setPendingWishlistIds((prev) => {
@@ -257,7 +256,7 @@ export function RecThreadClient({
       if (!response.ok || typeof payload?.upvoteCount !== 'number') {
         toastManager.add({
           title: 'Could not update upvote',
-          description: payload?.error ?? 'Please try again.',
+          description: payload?.error ?? 'Try again in a moment.',
         });
         return;
       }
@@ -313,7 +312,7 @@ export function RecThreadClient({
       if (!response.ok || typeof payload?.isPicked !== 'boolean') {
         toastManager.add({
           title: 'Could not update Picked status',
-          description: payload?.error ?? 'Please try again.',
+          description: payload?.error ?? 'Try again in a moment.',
         });
         return;
       }
@@ -367,7 +366,7 @@ export function RecThreadClient({
     );
   }
 
-  const signInReplyHref = resolveViewerAuthRedirect(viewerAuth, `/recs/${recRequestId}`);
+  const signInReplyHref = resolveViewerAuthRedirect(viewerAuth, `/ask/${recRequestId}`);
   const canSubmitReply =
     taggedFragrances.length >= REC_REPLY_MIN_FRAGRANCES &&
     explanation.trim().length >= REC_REPLY_EXPLANATION_MIN_LENGTH &&
@@ -387,10 +386,10 @@ export function RecThreadClient({
 
         {replies.length === 0 ? (
           <div className="rec-empty-box" data-replies-empty="true">
-            <p className="rec-empty-title">No human replies yet.</p>
+            <p className="rec-empty-title">No replies yet.</p>
             <p className="rec-empty-copy">
-              {BRAND.name} never inserts automated AI responses into Rec Requests. Be the
-              first Collector to recommend 1–3 published Fragrances below.
+              Real replies from Filipino collectors — no AI bots. Be the first to
+              recommend 1–3 fragrances below.
             </p>
           </div>
         ) : (
@@ -495,7 +494,7 @@ export function RecThreadClient({
                                   data-wishlist-slug={frag.slug}
                                 >
                                   <Check size={14} weight="light" aria-hidden="true" />
-                                  <span>On Shelf · {existingEntry.status}</span>
+                                  <span>In Collection · {existingEntry.status}</span>
                                 </Link>
                               ) : (
                                 <button
@@ -591,8 +590,8 @@ export function RecThreadClient({
         <div className="rec-composer-head">
           <h2 className="rec-section-title">Reply with Catalog Picks</h2>
           <p className="rec-composer-sub">
-            Tag 1–3 published Fragrances and explain why they fit this Collector&apos;s
-            scenario and Shelf.
+            Tag 1–3 fragrances and explain why they fit this collector&apos;s scenario
+            and collection.
           </p>
         </div>
 
@@ -600,8 +599,8 @@ export function RecThreadClient({
           <div className="rec-composer-gate">
             <p className="rec-composer-gate-copy">
               {viewerAuth.kind === 'needs-onboarding'
-                ? 'Claim your Collector @handle to tag published Fragrances and reply.'
-                : 'Sign in as a Collector to recommend published Fragrances on this thread.'}
+                ? 'Claim your @handle to tag fragrances and reply.'
+                : 'Sign in to recommend fragrances on this thread.'}
             </p>
             <Link
               href={signInReplyHref}
@@ -651,7 +650,7 @@ export function RecThreadClient({
                   setExplanation(e.target.value);
                   if (composerError) setComposerError(null);
                 }}
-                placeholder="Share how they wear in Philippine humidity, how they complement the requester's Owned Shelf, or how to sample them first."
+                placeholder="Share how they wear in Philippine humidity, how they complement the requester's owned collection, or how to sample them first."
               />
               <div className="rsheet-note-meta">
                 <span>Concise human advice only—no external store checkout links.</span>

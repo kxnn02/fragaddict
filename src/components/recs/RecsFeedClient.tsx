@@ -72,16 +72,16 @@ export function RecsFeedClient({
   }
 
   return (
-    <section className="recs-controls" aria-label="Rec Request filters and actions">
+    <section className="recs-controls" aria-label="Ask filters and actions">
       <div className="recs-toolbar">
         <div className="recs-count-meta tabular">
           {activeFilters
-            ? `Showing ${resultCount} of ${totalOpen} open Rec ${totalOpen === 1 ? 'Request' : 'Requests'}`
-            : `${totalOpen} open Rec ${totalOpen === 1 ? 'Request' : 'Requests'}`}
+            ? `Showing ${resultCount} of ${totalOpen} open ${totalOpen === 1 ? 'question' : 'questions'}`
+            : `${totalOpen} open ${totalOpen === 1 ? 'question' : 'questions'}`}
           {activeFilters ? (
             <>
               {' · '}
-              <Link href="/recs" className="recs-clear-link">
+              <Link href="/ask" className="recs-clear-link">
                 Clear filters
               </Link>
             </>
@@ -95,11 +95,11 @@ export function RecsFeedClient({
           onClick={handleOpenPostSheet}
         >
           <Plus size={15} weight="light" aria-hidden="true" />
-          <span>Post Rec Request</span>
+          <span>Ask a question</span>
         </button>
       </div>
 
-      <div className="recs-mobile-filters" aria-label="Filter Rec Requests">
+      <div className="recs-mobile-filters" aria-label="Filter Ask threads">
         <Select.Root
           value={filters.wearContext ?? 'All'}
           onValueChange={(nextValue) => {
@@ -116,11 +116,11 @@ export function RecsFeedClient({
         >
           <Select.Trigger
             className="facet-select-trigger recs-mobile-select-trigger"
-            aria-label="Filter by Wear Context"
+            aria-label="Filter by Best for"
             data-rec-wear-select="true"
           >
             <Select.Value>
-              {() => filters.wearContext ?? 'All Contexts'}
+              {() => filters.wearContext ?? 'All situations'}
             </Select.Value>
             <Select.Icon aria-hidden="true">
               <CaretDown size={12} weight="light" />
@@ -135,7 +135,7 @@ export function RecsFeedClient({
               <Select.Popup className="facet-select-popup">
                 <Select.List>
                   <Select.Item value="All" className="facet-select-item">
-                    <Select.ItemText>All Contexts</Select.ItemText>
+                    <Select.ItemText>All situations</Select.ItemText>
                     <Select.ItemIndicator>
                       <Check size={13} weight="light" />
                     </Select.ItemIndicator>
@@ -232,8 +232,8 @@ export function RecsFeedClient({
       </p>
 
       <div className="recs-filter-stack">
-        <div className="recs-filter-row" role="group" aria-label="Filter by Wear Context">
-          <span className="recs-filter-label">Wear Context</span>
+        <div className="recs-filter-row" role="group" aria-label="Filter by Best for">
+          <span className="recs-filter-label">Best for</span>
           <div className="chip-scroll recs-chip-row">
             <Link
               href={buildRecListHref({ wearContext: null, priceTier: filters.priceTier })}

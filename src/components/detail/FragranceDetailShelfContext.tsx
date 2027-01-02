@@ -146,13 +146,13 @@ export function FragranceDetailShelfButton() {
           <>
             <Check size={15} weight="light" aria-hidden="true" />
             <span>
-              On Shelf · {entry.status} · {entry.bottleFormat}
+              In Collection · {entry.status} · {entry.bottleFormat}
             </span>
           </>
         ) : (
           <>
             <Plus size={15} weight="light" aria-hidden="true" />
-            <span>Add to Shelf</span>
+            <span>Add to Collection</span>
           </>
         )}
       </button>
@@ -184,12 +184,12 @@ export function MobileShelfDockButton() {
       {isOnShelf ? (
         <>
           <BookmarkSimple size={16} weight="fill" aria-hidden="true" />
-          <span>Edit Shelf</span>
+          <span>Edit Collection</span>
         </>
       ) : (
         <>
           <Plus size={16} weight="light" aria-hidden="true" />
-          <span>Log to Shelf</span>
+          <span>Add to Collection</span>
         </>
       )}
     </button>

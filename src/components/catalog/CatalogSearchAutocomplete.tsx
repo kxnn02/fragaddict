@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { ArrowRight, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { CatalogAutocompleteItem } from '@/db/queries/catalog';
-import { normalizeSearchQuery } from '@/domain/catalog-search';
+import {
+  CATALOG_SEARCH_PLACEHOLDER,
+  normalizeSearchQuery,
+} from '@/domain/catalog-search';
 
 type CatalogSearchAutocompleteProps = {
   initialQuery: string;
@@ -24,7 +27,7 @@ const DEBOUNCE_MS = 140;
 
 export function CatalogSearchAutocomplete({
   initialQuery,
-  placeholder = 'Search House, Fragrance, or alias…',
+  placeholder = CATALOG_SEARCH_PLACEHOLDER,
   ariaLabel = 'Search catalog',
   onSubmitQuery,
   onClearQuery,
@@ -149,8 +152,8 @@ export function CatalogSearchAutocomplete({
     ? 'Searching catalog…'
     : hasFetched
       ? results.length === 0
-        ? `No matching Fragrances for ${trimmedValue}.`
-        : `${results.length} matching ${results.length === 1 ? 'Fragrance' : 'Fragrances'}.`
+        ? `No matching fragrances for ${trimmedValue}.`
+        : `${results.length} matching ${results.length === 1 ? 'fragrance' : 'fragrances'}.`
       : '';
 
   return (
@@ -245,10 +248,10 @@ export function CatalogSearchAutocomplete({
                   }}
                 </Autocomplete.List>
               ) : isLoading ? (
-                <div className="autocomplete-empty">Searching published catalog…</div>
+                <div className="autocomplete-empty">Searching catalog…</div>
               ) : hasFetched ? (
                 <div className="autocomplete-empty">
-                  No published Fragrances matching “{trimmedValue}”.
+                  No fragrances matching “{trimmedValue}”.
                 </div>
               ) : null}
 

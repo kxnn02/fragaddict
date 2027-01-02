@@ -102,16 +102,16 @@ describe('Shelf Entry write validation & helpers (#21)', () => {
       '/login?next=%2Fcatalog%3Fq%3Dkamrah%26dupe%3Dis-dupe',
     );
     expect(buildLoginRedirectHref('https://evil.example/steal')).toBe(
-      '/login?next=%2Fshelf',
+      '/login?next=%2Fcollection',
     );
     expect(buildLoginRedirectHref('//evil.example/steal')).toBe(
-      '/login?next=%2Fshelf',
+      '/login?next=%2Fcollection',
     );
     expect(buildLoginRedirectHref('/login?tab=register')).toBe(
-      '/login?next=%2Fshelf',
+      '/login?next=%2Fcollection',
     );
     expect(buildLoginRedirectHref('/api/shelf/entries')).toBe(
-      '/login?next=%2Fshelf',
+      '/login?next=%2Fcollection',
     );
   });
 
@@ -173,7 +173,7 @@ describe('Shelf Entry write validation & helpers (#21)', () => {
         imageFraming: 'typographic',
         imageWidePad: false,
         imageSoftBg: false,
-        inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+        inferredWearContexts: ['Hot & Humid', 'Office & Aircon'],
         house: {
           id: 'h-creed',
           slug: 'creed',
@@ -205,7 +205,7 @@ describe('Shelf Entry write validation & helpers (#21)', () => {
         imageFraming: 'png',
         imageWidePad: false,
         imageSoftBg: false,
-        inferredWearContexts: ['Night Out / Date', 'Rainy / Cool'],
+        inferredWearContexts: ['Date & Night', 'Rainy Days'],
         house: {
           id: 'h-lattafa',
           slug: 'lattafa',

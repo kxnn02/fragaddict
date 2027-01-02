@@ -53,21 +53,21 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
     expect(authRes.status()).toBe(200);
 
     // 1. Empty Owned Shelf: both personal tools guide cleanly and consume 0 daily calls
-    await page.goto('/copilot?tool=shelf-audit', { waitUntil: 'load' });
+    await page.goto('/guide?tool=shelf-audit', { waitUntil: 'load' });
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '5 / 5 daily calls remaining',
+      '5 searches left today',
     );
     await page.locator('[data-audit-submit="true"]').click();
     await expect(page.locator('[data-audit-empty="true"]')).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '5 / 5 daily calls remaining',
+      '5 searches left today',
     );
 
     await page.locator('[data-copilot-tab="what-to-wear"]').click();
     await page.locator('[data-wear-submit="true"]').click();
     await expect(page.locator('[data-wear-empty="true"]')).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '5 / 5 daily calls remaining',
+      '5 searches left today',
     );
 
     // 2. Look up 3 published Fragrances and add 2 as Owned with a secret privateNote
@@ -109,7 +109,7 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
     expect(clearRes.status()).toBe(200);
 
     // 3. Shelf Audit #1 (fresh): decrements quota 5 -> 4, returns non-owned catalog cards
-    await page.goto('/copilot?tool=shelf-audit', { waitUntil: 'load' });
+    await page.goto('/guide?tool=shelf-audit', { waitUntil: 'load' });
     await page.locator('[data-audit-submit="true"]').click();
     await expect(page.locator('[data-audit-results="true"]')).toBeVisible();
     await expect(page.locator('[data-audit-results="true"]')).toHaveAttribute(
@@ -117,7 +117,7 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
       'false',
     );
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '4 / 5 daily calls remaining',
+      '4 searches left today',
     );
 
     const firstHash = await page
@@ -162,10 +162,10 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
       'true',
     );
     await expect(page.locator('[data-audit-cache-badge="true"]')).toContainText(
-      '0 calls used',
+      'Free refresh',
     );
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '4 / 5 daily calls remaining',
+      '4 searches left today',
     );
 
     // Confirm no second outbound LLM call was made on cache hit
@@ -197,20 +197,20 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
       .getAttribute('data-audit-hash');
     expect(secondHash).not.toBe(firstHash);
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '3 / 5 daily calls remaining',
+      '3 searches left today',
     );
 
-    // 6. What to Wear Today: strictly recommends from the Collector's 3 Owned bottles
+    // 6. Wear Today: strictly recommends from the Collector's 3 Owned bottles
     const ownedIds = [woodySage.id, khamrah.id, cdnim.id];
     await page.locator('[data-copilot-tab="what-to-wear"]').click();
-    await page.locator('[data-wear-context="Night Out / Date"]').click();
-    await page.locator('[data-wear-weather="Breezy Evening"]').click();
+    await page.locator('[data-wear-weather="Breezy"]').click();
+    await page.locator('[data-wear-plan="Date / Night Out"]').click();
     await page.locator('[data-wear-note="true"]').fill('Dinner in Poblacion');
     await page.locator('[data-wear-submit="true"]').click();
 
     await expect(page.locator('[data-wear-results="true"]')).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '2 / 5 daily calls remaining',
+      '2 searches left today',
     );
 
     const primaryId = await page

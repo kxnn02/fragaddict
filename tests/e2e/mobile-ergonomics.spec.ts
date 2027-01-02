@@ -51,7 +51,9 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     await page.goto('/', { waitUntil: 'load' });
 
     // Mobile search input stays >= 16px to prevent iOS zoom
-    const searchInput = page.getByRole('combobox', { name: 'Search catalog' });
+    const searchInput = page.getByRole('combobox', {
+      name: 'Search fragrances, houses, or aliases',
+    });
     const searchFontSize = await searchInput.evaluate((el) =>
       Number.parseFloat(window.getComputedStyle(el).fontSize),
     );
@@ -67,17 +69,13 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     expect(clearBox!.height).toBeGreaterThanOrEqual(40);
     await searchClear.click();
 
-    // Filter chips and facet selects >= 40px height
+    // Filter chips >= 40px height on Discover
     const filterChip = page.locator('.filter-chip').nth(1);
     const filterChipBox = await filterChip.boundingBox();
     expect(filterChipBox).not.toBeNull();
     expect(filterChipBox!.height).toBeGreaterThanOrEqual(40);
 
-    const selectTriggerBox = await page.locator('.facet-select-trigger').first().boundingBox();
-    expect(selectTriggerBox).not.toBeNull();
-    expect(selectTriggerBox!.height).toBeGreaterThanOrEqual(40);
-
-    // Activate a filter chip to verify Clear all button >= 40px height
+    // Activate a filter chip to verify Clear filter button >= 40px height
     await filterChip.click();
     const clearFiltersBtn = page.locator('.clear-filters-btn');
     await expect(clearFiltersBtn).toBeVisible();
@@ -108,6 +106,12 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     expect(closeBox!.height).toBeGreaterThanOrEqual(40);
     await sheetClose.click();
     await expect(drawer).toBeHidden();
+
+    // Facet selects on /catalog >= 40px height
+    await page.goto('/catalog', { waitUntil: 'load' });
+    const selectTriggerBox = await page.locator('.facet-select-trigger').first().boundingBox();
+    expect(selectTriggerBox).not.toBeNull();
+    expect(selectTriggerBox!.height).toBeGreaterThanOrEqual(40);
   });
 
   test('F10: keeps /copilot Find Matches CTA above the 390x844 fold with expandable Filters (optional) disclosure', async ({
@@ -115,7 +119,7 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile 390x844 ergonomics assertion');
 
-    await page.goto('/copilot', { waitUntil: 'load' });
+    await page.goto('/guide', { waitUntil: 'load' });
 
     const submitBtn = page.locator('[data-copilot-submit="true"]');
     await expect(submitBtn).toBeVisible();
@@ -139,7 +143,7 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     await expect(filtersToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(filtersPanel).toBeVisible();
 
-    await page.locator('[data-copilot-wear="Commute / Heat"]').click();
+    await page.locator('[data-copilot-wear="Hot & Humid"]').click();
     await page.locator('[data-copilot-price="₱₱"]').click();
 
     const countBadge = page.locator('[data-copilot-filter-count]');
@@ -234,7 +238,7 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile 390x844 ergonomics assertion');
 
-    await page.goto('/recs', { waitUntil: 'load' });
+    await page.goto('/ask', { waitUntil: 'load' });
 
     // Compact 1-row 100% Human Replies notice
     const humanNotice = page.locator('[data-human-only-notice="true"]');

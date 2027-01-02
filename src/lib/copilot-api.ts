@@ -5,7 +5,7 @@ import type { CopilotQuotaSnapshot } from '@/domain/copilot';
 import { PRIVATE_SHELF_HEADERS } from '@/lib/shelf-api';
 
 export const COPILOT_QUOTA_EXCEEDED_MESSAGE =
-  'Daily limit reached (5/5 Copilot calls used today). Your quota resets at midnight (Asia/Manila).';
+  'Daily limit reached (5/5 daily Guide searches used today). Your quota resets at midnight (Asia/Manila).';
 
 export function copilotQuotaExceededResponse(
   quota: CopilotQuotaSnapshot,

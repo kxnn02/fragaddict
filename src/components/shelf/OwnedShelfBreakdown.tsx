@@ -41,7 +41,7 @@ export function OwnedShelfBreakdown({
   } = breakdown;
 
   return (
-    <section className="shelf-lower-band" aria-label="Collector profile and Owned Shelf breakdown">
+    <section className="shelf-lower-band" aria-label="Collector profile and collection breakdown">
       <div className="collector-dossier-strip">
         <div className="collector-dossier-id">
           <div className="collector-dossier-name-row">
@@ -58,19 +58,19 @@ export function OwnedShelfBreakdown({
         {collector.bio ? <p className="collector-bio">{collector.bio}</p> : null}
       </div>
 
-      <section className="bd-section" aria-label="Owned Shelf breakdown">
+      <section className="bd-section" aria-label="Collection breakdown">
         <div className="section-head">
-          <h2 className="section-title">Owned Shelf Breakdown</h2>
+          <h2 className="section-title">Collection Breakdown</h2>
           <span className="section-sub tabular">
-            {totalOwned} Owned {totalOwned === 1 ? 'Fragrance' : 'Fragrances'} · deterministic summary
+            {totalOwned} owned {totalOwned === 1 ? 'fragrance' : 'fragrances'}
           </span>
         </div>
 
         {totalOwned === 0 ? (
           <div className="empty-telemetry">
-            No Owned Fragrances are logged on {formatCollectorHandle(collector.handle)}’s Shelf
-            yet. Once Owned entries are added, accords, tropical Wear Context gaps, Bottle Format
-            mix, and House distribution compute here automatically.
+            No owned fragrances are logged in {formatCollectorHandle(collector.handle)}’s collection
+            yet. Once owned bottles are added, accords, weather coverage, bottle formats, and house
+            distribution appear here automatically.
           </div>
         ) : (
           <div className="bd-ledger-grid">
@@ -78,7 +78,7 @@ export function OwnedShelfBreakdown({
             <div className="bd-card" data-breakdown-card="accords">
               <div className="bd-card-head">
                 <h3 className="bd-card-title">Dominant Accords</h3>
-                <span className="bd-card-sub">Top 3 per Owned bottle</span>
+                <span className="bd-card-sub">Top 3 per owned bottle</span>
               </div>
               <div className="bd-bars-list">
                 {dominantAccords.map((item) => (
@@ -101,10 +101,10 @@ export function OwnedShelfBreakdown({
               </div>
             </div>
 
-            {/* 2. Tropical Wear Context Coverage & Gaps */}
+            {/* 2. Best for Coverage & Gaps */}
             <div className="bd-card" data-breakdown-card="wear-contexts">
               <div className="bd-card-head">
-                <h3 className="bd-card-title">Tropical Wear Context</h3>
+                <h3 className="bd-card-title">Best for</h3>
                 <span className="bd-card-sub">Coverage &amp; gaps</span>
               </div>
               <div className="bd-bars-list">
@@ -135,15 +135,15 @@ export function OwnedShelfBreakdown({
               <p className={`bd-card-note ${wearContextGaps.length > 0 ? 'is-gap' : ''}`}>
                 {wearContextGaps.length > 0
                   ? `Gaps: ${wearContextGaps.join(', ')}`
-                  : `All 5 tropical contexts covered · Lightest: ${lightestWearContext}`}
+                  : `All 5 situations covered · Lightest: ${lightestWearContext}`}
               </p>
             </div>
 
             {/* 3. Bottle Format Mix */}
             <div className="bd-card" data-breakdown-card="formats">
               <div className="bd-card-head">
-                <h3 className="bd-card-title">Bottle Format Mix</h3>
-                <span className="bd-card-sub">Owned physical forms</span>
+                <h3 className="bd-card-title">Bottle Formats</h3>
+                <span className="bd-card-sub">Owned formats</span>
               </div>
               <div className="bd-stacked-track" aria-hidden="true">
                 {formatMix
@@ -215,10 +215,10 @@ export function OwnedShelfBreakdown({
               {originTierDistribution.length > 0 ? (
                 <div className="bd-origin-bar-block">
                   <div className="bd-origin-bar-head">
-                    <span>Origin Tier Mix</span>
+                    <span>Category Mix</span>
                     <span className="bd-card-sub mono-num">
                       {originTierDistribution.length}{' '}
-                      {originTierDistribution.length === 1 ? 'tier' : 'tiers'}
+                      {originTierDistribution.length === 1 ? 'category' : 'categories'}
                     </span>
                   </div>
                   <div className="bd-stacked-track" aria-hidden="true">

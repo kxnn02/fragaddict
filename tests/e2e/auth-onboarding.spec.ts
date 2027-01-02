@@ -66,7 +66,7 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     expect((await page.goto('/@mikoscent', { waitUntil: 'load' }))?.status()).toBe(200);
 
     // /shelf shows clean sign-in CTAs + public sample Shelves when signed out
-    const shelfRes = await page.goto('/shelf', { waitUntil: 'load' });
+    const shelfRes = await page.goto('/collection', { waitUntil: 'load' });
     expect(shelfRes?.status()).toBe(200);
     await expect(page.locator('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(
@@ -276,7 +276,7 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     await expect(page.locator('[data-shelf-mode="wall"]')).toContainText('Aventus');
 
     // /shelf smart-redirects signed-in Collector straight to /@[handle]
-    await page.goto('/shelf', { waitUntil: 'load' });
+    await page.goto('/collection', { waitUntil: 'load' });
     await expect(page).toHaveURL(new RegExp(`/@${handle.replaceAll('.', '\\.')}$`));
 
     // Verify public /@[handle] never leaks email, authUserId, or seeded privateNote values
@@ -304,8 +304,8 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.locator('header').getByRole('link', { name: 'Sign in' })).toBeVisible();
 
-    await page.goto('/shelf', { waitUntil: 'load' });
-    await expect(page).toHaveURL(/\/shelf$/);
+    await page.goto('/collection', { waitUntil: 'load' });
+    await expect(page).toHaveURL(/\/collection$/);
     await expect(page.locator('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
 
     // Re-login via /login email form -> smart-redirects to /@[handle]
@@ -355,7 +355,7 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     expect(colJson.collector.role).toBe('collector');
     expect(colJson.collector.handle).toBe(collectorHandle);
 
-    await page.goto('/shelf', { waitUntil: 'load' });
+    await page.goto('/collection', { waitUntil: 'load' });
     await expect(page).toHaveURL(new RegExp(`/@${collectorHandle.replaceAll('.', '\\.')}$`));
     await expect(page.locator('[data-shelf-mode="wall"] [data-shelf-entry]')).toHaveCount(2);
 
@@ -382,7 +382,7 @@ test.describe('Better Auth, @handle onboarding & /login', () => {
     expect(admJson.collector.role).toBe('admin');
     expect(admJson.collector.handle).toBe(adminHandle);
 
-    await page.goto('/shelf', { waitUntil: 'load' });
+    await page.goto('/collection', { waitUntil: 'load' });
     await expect(page).toHaveURL(new RegExp(`/@${adminHandle.replaceAll('.', '\\.')}$`));
     await expect(page.locator('header').getByRole('link', { name: `@${adminHandle}` })).toBeVisible();
 

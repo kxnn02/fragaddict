@@ -107,20 +107,20 @@ export function PostRecRequestSheet({
       } | null;
 
       if (!response.ok || !payload?.recRequest) {
-        setError(payload?.error ?? 'Unable to post your Rec Request right now.');
+        setError(payload?.error ?? 'Unable to post your question right now.');
         setSubmitting(false);
         return;
       }
 
       toastManager.add({
-        title: 'Rec Request posted',
-        description: 'FragCom PH Collectors can now reply with catalog picks.',
+        title: 'Question posted',
+        description: 'Filipino collectors can now reply with catalog picks.',
       });
       onCreated?.(payload.recRequest);
       onOpenChange(false);
-      router.push(`/recs/${payload.recRequest.id}`);
+      router.push(`/ask/${payload.recRequest.id}`);
     } catch {
-      setError('Network error while posting your Rec Request.');
+      setError('Unable to post your question. Check your connection and try again.');
       setSubmitting(false);
     }
   }
@@ -130,15 +130,15 @@ export function PostRecRequestSheet({
       open={open}
       onOpenChange={onOpenChange}
       contextLabel={`@${collectorHandle}`}
-      title="Post Rec Request"
-      description="Ask FragCom PH what to wear or explore next. Human Collectors only—zero AI auto-replies."
+      title="Ask the Community"
+      description="Real replies from Filipino collectors — no AI bots."
       maxWidth="md"
       footer={
         <div className="rsheet-foot-row">
           <span className="rsheet-hint tabular">
             {ownedShelfCount > 0
-              ? `${ownedShelfCount} public Owned ${ownedShelfCount === 1 ? 'Fragrance' : 'Fragrances'} attached`
-              : 'Public Owned Shelf snapshot attaches automatically'}
+              ? `Collection attached (${ownedShelfCount})`
+              : 'Your collection attaches automatically'}
           </span>
           <button
             type="submit"
@@ -146,7 +146,7 @@ export function PostRecRequestSheet({
             className="btn-primary rsheet-submit-btn"
             disabled={submitting || !promptReady}
           >
-            {submitting ? 'Posting…' : 'Post Rec Request'}
+            {submitting ? 'Posting…' : 'Post Question'}
           </button>
         </div>
       }
@@ -170,7 +170,7 @@ export function PostRecRequestSheet({
             value={prompt}
             disabled={submitting}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="e.g., Fresh daily Fragrance that holds up on a humid BGC commute without cloying in cold office aircon."
+            placeholder="e.g., Fresh daily fragrance that holds up on a humid BGC commute without cloying in cold office aircon."
           />
           <div className="rsheet-note-meta">
             <span>Share the setting, weather, or vibe you want to fill.</span>
@@ -181,8 +181,8 @@ export function PostRecRequestSheet({
         </div>
 
         <div className="rsheet-group">
-          <span className="rsheet-label">Target Wear Context (optional)</span>
-          <div className="rsheet-chip-grid" role="group" aria-label="Target Wear Context">
+          <span className="rsheet-label">Best for (optional)</span>
+          <div className="rsheet-chip-grid" role="group" aria-label="Best for">
             {WEAR_CONTEXTS.map((ctx) => {
               const selected = wearContext === ctx;
               return (
@@ -202,7 +202,7 @@ export function PostRecRequestSheet({
         </div>
 
         <div className="rsheet-group">
-          <span className="rsheet-label">PHP Price Tier budget (optional)</span>
+          <span className="rsheet-label">Price tier budget (optional)</span>
           <div className="rsheet-pill-row is-four" role="group" aria-label="Price Tier budget">
             {PRICE_TIERS.map((tier) => {
               const selected = priceTier === tier;
@@ -256,20 +256,20 @@ export function PostRecRequestSheet({
         </div>
 
         <div className="rec-snapshot-notice">
-          <strong>Public Owned Shelf snapshot attached automatically.</strong>{' '}
+          <strong>Your owned collection attaches automatically.</strong>{' '}
           {ownedShelfCount > 0 ? (
             <>
-              Your {ownedShelfCount} published Owned{' '}
-              {ownedShelfCount === 1 ? 'Fragrance' : 'Fragrances'} will be shown so
-              responders do not suggest duplicates.
+              Your {ownedShelfCount} owned{' '}
+              {ownedShelfCount === 1 ? 'fragrance' : 'fragrances'} will be shown so
+              collectors don&apos;t suggest bottles you already own.
             </>
           ) : (
             <>
-              You have 0 Owned Fragrances on your Shelf right now—you can still post and
-              add Shelf Entries anytime.
+              You have 0 owned fragrances in your collection right now — you can still post
+              and add bottles anytime.
             </>
           )}{' '}
-          Private Shelf Entry notes are never included.
+          Private notes are never included.
         </div>
       </form>
     </ResponsiveSheet>

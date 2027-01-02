@@ -89,7 +89,7 @@ export function InspiredBySection({
             body={DOMAIN_HELP_COPY.inspiredByVsSimilarity.body}
           />
         </div>
-        <span className="section-sub">Explicit clone relationship · non-ecommerce</span>
+        <span className="section-sub">Direct inspired-by &amp; alternative links</span>
       </div>
 
       <div className="ibl-list">

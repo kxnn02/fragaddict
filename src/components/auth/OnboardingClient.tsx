@@ -41,7 +41,7 @@ const GLOBAL_TIERS: ReadonlySet<HouseOriginTier> = new Set<HouseOriginTier>([
 export function OnboardingClient({
   initialDisplayName,
   catalog,
-  nextPath = '/shelf',
+  nextPath = '/collection',
 }: OnboardingClientProps) {
   const [handleInput, setHandleInput] = useState('');
   const [handleStatus, setHandleStatus] = useState<HandleStatus>({ kind: 'idle' });
@@ -203,7 +203,7 @@ export function OnboardingClient({
 
     const trimmedName = displayName.trim();
     if (!trimmedName) {
-      setFormError('Enter a display name for your Shelf.');
+      setFormError('Enter a display name for your collection.');
       return;
     }
 
@@ -238,7 +238,7 @@ export function OnboardingClient({
           });
           handleInputRef.current?.focus();
         } else {
-          setFormError(data?.error ?? 'Unable to complete setup. Please try again.');
+          setFormError(data?.error ?? 'Unable to complete setup. Try again in a moment.');
         }
         setSubmitting(false);
         return;
@@ -248,7 +248,7 @@ export function OnboardingClient({
         data?.redirectTo ?? `/${formatCollectorHandle(validation.normalized)}`;
       window.location.assign(redirectTo);
     } catch {
-      setFormError('Unable to reach the server right now. Please try again.');
+      setFormError('Unable to reach the server. Check your connection and try again.');
       setSubmitting(false);
     }
   }
@@ -260,8 +260,8 @@ export function OnboardingClient({
         ? `Claim ${formatCollectorHandle(normalizedPreview)} with ${selectedIds.length} bottle${selectedIds.length === 1 ? '' : 's'}`
         : `Save ${selectedIds.length} starter bottle${selectedIds.length === 1 ? '' : 's'}`
       : normalizedPreview
-        ? `Claim ${formatCollectorHandle(normalizedPreview)} & open Shelf`
-        : 'Claim @handle & open Shelf';
+        ? `Claim ${formatCollectorHandle(normalizedPreview)} & open Collection`
+        : 'Claim @handle & open Collection';
 
   const handleInvalid = handleStatus.kind === 'error';
 
@@ -270,8 +270,8 @@ export function OnboardingClient({
       <section className="onboard-hero">
         <h1 className="onboard-title">Reserve your @handle</h1>
         <p className="onboard-subtitle">
-          Pick a unique public Shelf link, then optionally choose 3 or more starter Fragrances from
-          the published catalog. You can edit or add bottles anytime from your Shelf.
+          Pick a unique public link, then optionally choose 3 or more starter fragrances from the
+          catalog. You can edit or add bottles anytime from your collection.
         </p>
       </section>
 
@@ -396,7 +396,7 @@ export function OnboardingClient({
                 Pick 3 bottles you own
               </h2>
               <p className="onboard-picker-note">
-                Selected entries start on your Shelf as <strong>Owned · Full Bottle</strong>.
+                Selected entries start in your collection as <strong>Owned · Full Bottle</strong>.
               </p>
             </div>
             <span
@@ -491,7 +491,7 @@ export function OnboardingClient({
               })
             ) : (
               <div className="catalog-empty">
-                <p>No published Fragrances match that search. Clear your filter to browse all.</p>
+                <p>No fragrances match that search. Clear your filter to browse all.</p>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -500,7 +500,7 @@ export function OnboardingClient({
                     setOriginFilter('All');
                   }}
                 >
-                  Show all published Fragrances
+                  Show all fragrances
                 </button>
               </div>
             )}
@@ -526,7 +526,7 @@ export function OnboardingClient({
           </div>
 
           <button type="submit" className="btn-primary onboard-submit-btn" disabled={submitting}>
-            <span>{submitting ? 'Setting up your Shelf…' : submitLabel}</span>
+            <span>{submitting ? 'Setting up your collection…' : submitLabel}</span>
             {!submitting ? <ArrowRight size={15} weight="light" aria-hidden="true" /> : null}
           </button>
         </div>

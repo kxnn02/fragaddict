@@ -27,6 +27,11 @@ import {
   type CatalogSearchFilters,
   type DupeFilter,
 } from '@/domain/catalog-search';
+import {
+  FILIPINO_HOUSE_ORIGIN_TIERS,
+  selectFilipinoSpotlightHouses,
+  selectPopularAlternatives,
+} from '@/domain/discover';
 
 /**
  * Cross-ticket contract #1:
@@ -967,4 +972,167 @@ export async function getHouseDetailBySlug(slug: string): Promise<HouseDetail | 
       inferredWearContexts: inferWearContextsFromProfile(row.accords, row.concentration),
     })),
   };
+}
+
+export type FilipinoHouseSpotlightItem = {
+  id: string;
+  slug: string;
+  name: string;
+  originTier: HouseOriginTier;
+  signatureFragranceName: string;
+  signatureFragranceSlug: string;
+  fragranceCount: number;
+};
+
+export type PopularAlternativeItem = {
+  id: string;
+  closenessScore: number | null;
+  performanceVsOriginal: PerformanceVsOriginal | null;
+  ratingCount: number;
+  inspired: {
+    id: string;
+    slug: string;
+    name: string;
+    houseName: string;
+    houseOriginTier: HouseOriginTier;
+    priceTier: PriceTier | null;
+  };
+  original: {
+    id: string;
+    slug: string;
+    name: string;
+    houseName: string;
+  };
+};
+
+export async function getFilipinoHousesSpotlight(
+  limit = 3,
+): Promise<FilipinoHouseSpotlightItem[]> {
+  const db = getDb();
+
+  const rows = await db
+    .select({
+      houseId: houses.id,
+      houseSlug: houses.slug,
+      houseName: houses.name,
+      houseOriginTier: houses.originTier,
+      fragranceName: fragrances.name,
+      fragranceSlug: fragrances.slug,
+    })
+    .from(houses)
+    .innerJoin(fragrances, eq(fragrances.houseId, houses.id))
+    .where(
+      and(
+        publishedHousesWhere(),
+        publishedFragrancesWhere(),
+        inArray(houses.originTier, [...FILIPINO_HOUSE_ORIGIN_TIERS]),
+      ),
+    )
+    .orderBy(asc(fragrances.featuredOrder), asc(fragrances.name));
+
+  const byHouseId = new Map<string, FilipinoHouseSpotlightItem>();
+  for (const row of rows) {
+    const existing = byHouseId.get(row.houseId);
+    if (existing) {
+      existing.fragranceCount += 1;
+    } else {
+      byHouseId.set(row.houseId, {
+        id: row.houseId,
+        slug: row.houseSlug,
+        name: row.houseName,
+        originTier: row.houseOriginTier,
+        signatureFragranceName: row.fragranceName,
+        signatureFragranceSlug: row.fragranceSlug,
+        fragranceCount: 1,
+      });
+    }
+  }
+
+  return selectFilipinoSpotlightHouses(Array.from(byHouseId.values()), limit);
+}
+
+export async function getPopularAlternatives(
+  limit = 4,
+): Promise<PopularAlternativeItem[]> {
+  const db = getDb();
+
+  const linkRows = await db
+    .select({
+      id: inspiredByLinks.id,
+      inspiredFragranceId: inspiredByLinks.inspiredFragranceId,
+      originalFragranceId: inspiredByLinks.originalFragranceId,
+      closenessScore: inspiredByLinks.closenessScore,
+      performanceVsOriginal: inspiredByLinks.performanceVsOriginal,
+      ratingCount: inspiredByLinks.ratingCount,
+    })
+    .from(inspiredByLinks)
+    .orderBy(desc(inspiredByLinks.ratingCount), desc(inspiredByLinks.closenessScore))
+    .limit(24);
+
+  if (linkRows.length === 0) return [];
+
+  const idSet = new Set<string>();
+  for (const link of linkRows) {
+    idSet.add(link.inspiredFragranceId);
+    idSet.add(link.originalFragranceId);
+  }
+
+  const fragranceRows = await db
+    .select({
+      id: fragrances.id,
+      slug: fragrances.slug,
+      name: fragrances.name,
+      priceTier: fragrances.priceTier,
+      houseName: houses.name,
+      houseOriginTier: houses.originTier,
+    })
+    .from(fragrances)
+    .innerJoin(houses, eq(fragrances.houseId, houses.id))
+    .where(
+      and(
+        inArray(fragrances.id, Array.from(idSet)),
+        publishedFragrancesWhere(),
+        publishedHousesWhere(),
+      ),
+    );
+
+  const byId = new Map(fragranceRows.map((row) => [row.id, row]));
+  const candidates: Array<PopularAlternativeItem & { inspiredName: string }> = [];
+
+  for (const link of linkRows) {
+    const inspired = byId.get(link.inspiredFragranceId);
+    const original = byId.get(link.originalFragranceId);
+    if (!inspired || !original) continue;
+
+    candidates.push({
+      id: link.id,
+      closenessScore: link.closenessScore,
+      performanceVsOriginal: link.performanceVsOriginal,
+      ratingCount: link.ratingCount,
+      inspiredName: inspired.name,
+      inspired: {
+        id: inspired.id,
+        slug: inspired.slug,
+        name: inspired.name,
+        houseName: inspired.houseName,
+        houseOriginTier: inspired.houseOriginTier,
+        priceTier: inspired.priceTier,
+      },
+      original: {
+        id: original.id,
+        slug: original.slug,
+        name: original.name,
+        houseName: original.houseName,
+      },
+    });
+  }
+
+  return selectPopularAlternatives(candidates, limit).map((candidate) => ({
+    id: candidate.id,
+    closenessScore: candidate.closenessScore,
+    performanceVsOriginal: candidate.performanceVsOriginal,
+    ratingCount: candidate.ratingCount,
+    inspired: candidate.inspired,
+    original: candidate.original,
+  }));
 }

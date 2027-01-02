@@ -79,13 +79,13 @@ export function FragranceShelfAction({
             <>
               <Check size={15} weight="light" aria-hidden="true" />
               <span>
-                On Shelf · {entry.status} · {entry.bottleFormat}
+                In Collection · {entry.status} · {entry.bottleFormat}
               </span>
             </>
           ) : (
             <>
               <Plus size={15} weight="light" aria-hidden="true" />
-              <span>Add to Shelf</span>
+              <span>Add to Collection</span>
             </>
           )}
         </button>

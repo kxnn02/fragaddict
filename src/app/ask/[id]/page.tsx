@@ -18,7 +18,7 @@ import '@/styles/beli-recs-copilot.css';
 
 export const dynamic = 'force-dynamic';
 
-type RecDetailPageProps = {
+type AskDetailPageProps = {
   params: Promise<{ id: string }>;
 };
 
@@ -32,24 +32,24 @@ const loadRecRequest = cache(
 
 export async function generateMetadata({
   params,
-}: RecDetailPageProps): Promise<Metadata> {
+}: AskDetailPageProps): Promise<Metadata> {
   const { id } = await params;
   const rec = await loadRecRequest(id, null);
 
   if (!rec) {
     return {
-      title: 'Rec Request Not Found',
+      title: 'Thread Not Found',
       robots: { index: false, follow: false },
     };
   }
 
   return {
-    title: `@${rec.collector.handle} · Rec Request`,
+    title: `@${rec.collector.handle} · Ask`,
     description: truncateMetaDescription(rec.prompt),
   };
 }
 
-export default async function RecDetailPage({ params }: RecDetailPageProps) {
+export default async function AskDetailPage({ params }: AskDetailPageProps) {
   const { id } = await params;
   const viewer = await getViewerContext();
   const rec = await loadRecRequest(id, viewer.collector?.id ?? null);
@@ -72,11 +72,11 @@ export default async function RecDetailPage({ params }: RecDetailPageProps) {
   return (
     <div className="recs-detail-page">
       <div className="detail-topbar">
-        <Link href="/recs" className="back-btn">
+        <Link href="/ask" className="back-btn">
           <CaretLeft size={15} weight="light" aria-hidden="true" />
-          <span>Back to Rec Requests</span>
+          <span>Back to Ask</span>
         </Link>
-        <span className="detail-route-meta">Human-Only Rec Request</span>
+        <span className="detail-route-meta">Human-Only Ask Thread</span>
       </div>
 
       <article className="rec-dossier" data-rec-detail-id={rec.id}>
@@ -102,7 +102,7 @@ export default async function RecDetailPage({ params }: RecDetailPageProps) {
           <div className="rec-dossier-specs">
             {rec.wearContext ? (
               <div className="rec-spec-item">
-                <span className="rec-spec-key">Wear Context</span>
+                <span className="rec-spec-key">Best for</span>
                 <span className="mini-tag is-perf">{rec.wearContext}</span>
               </div>
             ) : null}
@@ -146,28 +146,28 @@ export default async function RecDetailPage({ params }: RecDetailPageProps) {
 
         <section
           className="rec-snapshot-panel"
-          aria-label="Requester public Owned Shelf snapshot"
+          aria-label="Requester collection snapshot"
           data-shelf-snapshot="true"
         >
           <div className="rec-snapshot-head">
             <div className="rec-snapshot-title-group">
               <Books size={15} weight="light" aria-hidden="true" />
               <span className="rec-spec-key">
-                Public Owned Shelf Snapshot ({rec.shelfSnapshot.length})
+                Collection attached ({rec.shelfSnapshot.length})
               </span>
             </div>
             <Link
               href={`/@${rec.collector.handle}`}
               className="recs-clear-link"
             >
-              View @{rec.collector.handle}&apos;s full Shelf →
+              View @{rec.collector.handle}&apos;s collection →
             </Link>
           </div>
 
           {rec.shelfSnapshot.length === 0 ? (
             <p className="rec-snapshot-empty">
-              No public Owned Fragrances were on @{rec.collector.handle}&apos;s Shelf when
-              this request was posted.
+              No owned fragrances were in @{rec.collector.handle}&apos;s collection when
+              this question was posted.
             </p>
           ) : (
             <ul className="rec-snapshot-list">

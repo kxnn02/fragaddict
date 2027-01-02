@@ -19,11 +19,11 @@
       "Body Mist"
     ],
     "canonicalWearContexts": [
-      "Commute / Heat",
-      "Aircon / Office",
-      "Night Out / Date",
-      "Rainy / Cool",
-      "Casual / Everyday"
+      "Hot & Humid",
+      "Office & Aircon",
+      "Date & Night",
+      "Rainy Days",
+      "Everyday"
     ],
     "disclaimer": "All House and Fragrance catalog entries, olfactory notes/accords, concentrations, PHP Price Tier bands, Inspired-By target relationships, and referenceImageUrl values in this prototype seed were verified against live primary public web sources (official house websites, official PH retailers such as Rustan's, Art of Scent, Sephora PH, and Dubai Fragrance Shop PH, and public fragrance community references). Entries with incomplete open primary metadata are explicitly flagged with needsSpotCheck: true. All sampleCollectors, shelfEntries, sampleReviews, similarityVotes, and communityRatings on inspiredByLinks are synthetic prototype sample data (isPrototypeSample: true) created solely for UI/UX prototyping and must never be represented as live user testimonials.",
     "summary": {
@@ -1609,9 +1609,9 @@
       "fragranceSlug": "wren-atelier-smoky-gourmand",
       "rating": 5,
       "wearContexts": [
-        "Rainy / Cool",
-        "Night Out / Date",
-        "Aircon / Office"
+        "Rainy Days",
+        "Date & Night",
+        "Office & Aircon"
       ],
       "longevity": "8h+",
       "projection": "Strong",
@@ -1626,8 +1626,8 @@
       "fragranceSlug": "parfums-astraux-yosi-break",
       "rating": 4,
       "wearContexts": [
-        "Night Out / Date",
-        "Rainy / Cool"
+        "Date & Night",
+        "Rainy Days"
       ],
       "longevity": "6–8h",
       "projection": "Moderate",
@@ -1642,9 +1642,9 @@
       "fragranceSlug": "simoy-ng-haraya-ulan",
       "rating": 5,
       "wearContexts": [
-        "Rainy / Cool",
-        "Commute / Heat",
-        "Casual / Everyday"
+        "Rainy Days",
+        "Hot & Humid",
+        "Everyday"
       ],
       "longevity": "4–6h",
       "projection": "Moderate",
@@ -1659,9 +1659,9 @@
       "fragranceSlug": "jo-malone-wood-sage-sea-salt",
       "rating": 5,
       "wearContexts": [
-        "Aircon / Office",
-        "Commute / Heat",
-        "Casual / Everyday"
+        "Office & Aircon",
+        "Hot & Humid",
+        "Everyday"
       ],
       "longevity": "2–4h",
       "projection": "Skin Scent",
@@ -1676,9 +1676,9 @@
       "fragranceSlug": "scent-therapy-woody-sage",
       "rating": 4,
       "wearContexts": [
-        "Commute / Heat",
-        "Aircon / Office",
-        "Casual / Everyday"
+        "Hot & Humid",
+        "Office & Aircon",
+        "Everyday"
       ],
       "longevity": "4–6h",
       "projection": "Moderate",
@@ -1693,9 +1693,9 @@
       "fragranceSlug": "armaf-club-de-nuit-intense-man-edt",
       "rating": 4,
       "wearContexts": [
-        "Aircon / Office",
-        "Night Out / Date",
-        "Casual / Everyday"
+        "Office & Aircon",
+        "Date & Night",
+        "Everyday"
       ],
       "longevity": "8h+",
       "projection": "Strong",
@@ -1710,8 +1710,8 @@
       "fragranceSlug": "father-and-son-debonair",
       "rating": 4,
       "wearContexts": [
-        "Aircon / Office",
-        "Casual / Everyday"
+        "Office & Aircon",
+        "Everyday"
       ],
       "longevity": "6–8h",
       "projection": "Moderate",
@@ -1726,9 +1726,9 @@
       "fragranceSlug": "chanel-bleu-de-chanel-edp",
       "rating": 5,
       "wearContexts": [
-        "Aircon / Office",
-        "Night Out / Date",
-        "Casual / Everyday"
+        "Office & Aircon",
+        "Date & Night",
+        "Everyday"
       ],
       "longevity": "6–8h",
       "projection": "Moderate",
@@ -1743,8 +1743,8 @@
       "fragranceSlug": "rasasi-hawas-for-him",
       "rating": 4,
       "wearContexts": [
-        "Commute / Heat",
-        "Casual / Everyday"
+        "Hot & Humid",
+        "Everyday"
       ],
       "longevity": "8h+",
       "projection": "Beast Mode",
@@ -1759,8 +1759,8 @@
       "fragranceSlug": "lattafa-khamrah",
       "rating": 5,
       "wearContexts": [
-        "Night Out / Date",
-        "Rainy / Cool"
+        "Date & Night",
+        "Rainy Days"
       ],
       "longevity": "8h+",
       "projection": "Beast Mode",
@@ -1775,9 +1775,9 @@
       "fragranceSlug": "french-avenue-liquid-brun",
       "rating": 5,
       "wearContexts": [
-        "Night Out / Date",
-        "Rainy / Cool",
-        "Aircon / Office"
+        "Date & Night",
+        "Rainy Days",
+        "Office & Aircon"
       ],
       "longevity": "8h+",
       "projection": "Strong",
@@ -1792,8 +1792,8 @@
       "fragranceSlug": "al-rehab-choco-musk-oil",
       "rating": 5,
       "wearContexts": [
-        "Rainy / Cool",
-        "Casual / Everyday"
+        "Rainy Days",
+        "Everyday"
       ],
       "longevity": "6–8h",
       "projection": "Skin Scent",

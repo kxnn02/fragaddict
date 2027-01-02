@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Sign in',
-  description: `Sign in or create your ${BRAND.name} Collector Shelf to claim your @handle and curate your collection.`,
+  description: `Sign in or create your ${BRAND.name} collector profile to claim your @handle and curate your collection.`,
 };
 
 type LoginPageProps = {
@@ -43,7 +43,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       const ownShelf = `/${formatCollectorHandle(viewer.collector.handle)}`;
       const safeNext = sanitizeCallbackUrl(rawNext, ownShelf);
       const safePathname = safeNext.split('?')[0].split('#')[0];
-      redirect(safePathname === '/shelf' ? ownShelf : safeNext);
+      redirect(
+        safePathname === '/collection' || safePathname === '/shelf'
+          ? ownShelf
+          : safeNext,
+      );
     }
     redirect(buildOnboardingRedirectHref(rawNext));
   }
@@ -52,7 +56,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     rawTab?.toLowerCase() === 'register' || rawTab?.toLowerCase() === 'signup'
       ? 'register'
       : 'signin';
-  const nextPath = sanitizeCallbackUrl(rawNext, '/shelf');
+  const nextPath = sanitizeCallbackUrl(rawNext, '/collection');
   const initialError = mapAuthErrorMessage(rawError);
   const flags = getAuthProviderFlags();
 

@@ -77,7 +77,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     revalidatePath('/admin');
-    revalidatePath(`/recs/${parsedId.data}`);
+    revalidatePath(`/ask/${parsedId.data}`);
 
     return NextResponse.json(
       { reported: true, reportId: result.reportId },

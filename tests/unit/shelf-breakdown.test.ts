@@ -104,11 +104,14 @@ describe('Collector handle normalization & URL parsing', () => {
     expect(parseShelfViewMode('SPOTLIGHT')).toBe('spotlight');
     expect(parseShelfViewMode('grid')).toBe('wall');
 
-    expect(parseWallClimateFilter('night')).toBe('Night Out / Date');
-    expect(parseWallClimateFilter('Night Out / Date')).toBe('Night Out / Date');
-    expect(parseWallClimateFilter('heat')).toBe('Commute / Heat');
-    expect(parseWallClimateFilter('office')).toBe('Aircon / Office');
-    expect(parseWallClimateFilter('rain')).toBe('Rainy / Cool');
+    expect(parseWallClimateFilter('night')).toBe('Date & Night');
+    expect(parseWallClimateFilter('Date & Night')).toBe('Date & Night');
+    expect(parseWallClimateFilter('Night Out / Date')).toBe('Date & Night');
+    expect(parseWallClimateFilter('heat')).toBe('Hot & Humid');
+    expect(parseWallClimateFilter('Hot & Humid')).toBe('Hot & Humid');
+    expect(parseWallClimateFilter('office')).toBe('Office & Aircon');
+    expect(parseWallClimateFilter('rain')).toBe('Rainy Days');
+    expect(parseWallClimateFilter('everyday')).toBe('Everyday');
     expect(parseWallClimateFilter('bogus')).toBe('All');
   });
 
@@ -119,7 +122,7 @@ describe('Collector handle normalization & URL parsing', () => {
     expect(
       buildPublicShelfHref('jelo.fragcom', {
         mode: 'wall',
-        climate: 'Night Out / Date',
+        climate: 'Date & Night',
       }),
     ).toBe('/@jelo.fragcom?climate=night');
     expect(
@@ -147,7 +150,7 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Owned',
         bottleFormat: 'Full Bottle',
         accords: ['Citrus', 'Smoky', 'Fruity', 'Leather'],
-        inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+        inferredWearContexts: ['Hot & Humid', 'Office & Aircon'],
       }),
       makeEntry({
         id: '2',
@@ -160,7 +163,7 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Owned',
         bottleFormat: 'Full Bottle',
         accords: ['Smoky', 'Amber', 'Woody'],
-        inferredWearContexts: ['Aircon / Office', 'Night Out / Date'],
+        inferredWearContexts: ['Office & Aircon', 'Date & Night'],
       }),
       makeEntry({
         id: '3',
@@ -173,7 +176,7 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Owned',
         bottleFormat: 'Decant',
         accords: ['Smoky', 'Gourmand', 'Sweet'],
-        inferredWearContexts: ['Aircon / Office', 'Night Out / Date'],
+        inferredWearContexts: ['Office & Aircon', 'Date & Night'],
       }),
       makeEntry({
         id: '4',
@@ -186,7 +189,7 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Owned',
         bottleFormat: 'Sample',
         accords: ['Green', 'Ozonic', 'Smoky'],
-        inferredWearContexts: ['Commute / Heat'],
+        inferredWearContexts: ['Hot & Humid'],
       }),
       // Non-Owned entries must NOT affect the Owned breakdown
       makeEntry({
@@ -200,7 +203,7 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Wishlist',
         bottleFormat: 'Full Bottle',
         accords: ['Vanilla', 'Tobacco', 'Oud'],
-        inferredWearContexts: ['Rainy / Cool', 'Casual / Everyday'],
+        inferredWearContexts: ['Rainy Days', 'Everyday'],
       }),
       makeEntry({
         id: '6',
@@ -213,7 +216,7 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Tried',
         bottleFormat: 'Sample',
         accords: ['Aquatic', 'Fresh', 'Musky'],
-        inferredWearContexts: ['Casual / Everyday'],
+        inferredWearContexts: ['Everyday'],
       }),
     ];
 
@@ -248,14 +251,14 @@ describe('Deterministic Owned Shelf breakdown', () => {
     expect(breakdown.dominantAccords.some((a) => a.accord === 'Vanilla')).toBe(false);
 
     // Explicit Wear Context gaps ignore Wishlist/Tried
-    expect(breakdown.wearContextGaps).toEqual(['Rainy / Cool', 'Casual / Everyday']);
-    expect(breakdown.lightestWearContext).toBe('Rainy / Cool');
+    expect(breakdown.wearContextGaps).toEqual(['Rainy Days', 'Everyday']);
+    expect(breakdown.lightestWearContext).toBe('Rainy Days');
     expect(breakdown.wearContextCoverage).toEqual([
-      { context: 'Commute / Heat', count: 2, sharePct: 50, isGap: false },
-      { context: 'Aircon / Office', count: 3, sharePct: 75, isGap: false },
-      { context: 'Night Out / Date', count: 2, sharePct: 50, isGap: false },
-      { context: 'Rainy / Cool', count: 0, sharePct: 0, isGap: true },
-      { context: 'Casual / Everyday', count: 0, sharePct: 0, isGap: true },
+      { context: 'Hot & Humid', count: 2, sharePct: 50, isGap: false },
+      { context: 'Office & Aircon', count: 3, sharePct: 75, isGap: false },
+      { context: 'Rainy Days', count: 0, sharePct: 0, isGap: true },
+      { context: 'Date & Night', count: 2, sharePct: 50, isGap: false },
+      { context: 'Everyday', count: 0, sharePct: 0, isGap: true },
     ]);
 
     // House distribution sorted count desc then name asc
@@ -323,11 +326,11 @@ describe('Deterministic Owned Shelf breakdown', () => {
         bottleFormat: 'Full Bottle',
         accords: ['Citrus', 'Woody'],
         inferredWearContexts: [
-          'Commute / Heat',
-          'Aircon / Office',
-          'Night Out / Date',
-          'Rainy / Cool',
-          'Casual / Everyday',
+          'Hot & Humid',
+          'Office & Aircon',
+          'Rainy Days',
+          'Date & Night',
+          'Everyday',
         ],
       }),
       makeEntry({
@@ -341,13 +344,13 @@ describe('Deterministic Owned Shelf breakdown', () => {
         status: 'Owned',
         bottleFormat: 'Full Bottle',
         accords: ['Marine'],
-        inferredWearContexts: ['Commute / Heat', 'Aircon / Office', 'Casual / Everyday'],
+        inferredWearContexts: ['Hot & Humid', 'Office & Aircon', 'Everyday'],
       }),
     ];
 
     const breakdown = computeOwnedShelfBreakdown(entries);
     expect(breakdown.wearContextGaps).toEqual([]);
-    expect(breakdown.lightestWearContext).toBe('Night Out / Date');
+    expect(breakdown.lightestWearContext).toBe('Rainy Days');
   });
 });
 
@@ -358,7 +361,7 @@ describe('Shelf Open Graph card helpers', () => {
     houseName: 'House One',
     originTier: 'Filipino Artisan' as const,
     accords: ['Citrus', 'Woody'],
-    inferredWearContexts: ['Commute / Heat'] as WearContext[],
+    inferredWearContexts: ['Hot & Humid'] as WearContext[],
   };
 
   it('exports exact 1200x630 dimensions and builds canonical /@[handle] OG image paths', () => {

@@ -20,7 +20,7 @@ export function ReferenceLinksBox({ sources, whereToSniff }: ReferenceLinksBoxPr
           <MapPin size={15} weight="light" aria-hidden="true" />
           <strong>Official House &amp; Where to Sniff</strong>
         </span>
-        <span className="section-sub">Reference only · non-ecommerce</span>
+        <span className="section-sub">Official links &amp; places to test</span>
       </div>
 
       {sniffSpots.length > 0 ? (

@@ -420,12 +420,12 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     ).toEqual([]);
     expect(bottleFiles.length).toBe(12);
 
-    // F15: Signed-out /shelf must not render a marketing eyebrow above "Your Shelf"
-    const shelfPageSource = fs.readFileSync(
-      path.join(REPO_ROOT, 'src', 'app', 'shelf', 'page.tsx'),
+    // F15: Signed-out /collection must not render a marketing eyebrow above "Your Collection"
+    const collectionPageSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'app', 'collection', 'page.tsx'),
       'utf8',
     );
-    expect(shelfPageSource).not.toContain('placeholder-label');
+    expect(collectionPageSource).not.toContain('placeholder-label');
 
     // F17: Spotlight public catalog description must use regular UI sans, not italic serif blockquote
     const shelfClientSource = fs.readFileSync(
@@ -476,6 +476,98 @@ describe('FragAddict architectural & harness contracts (AGENTS.md)', () => {
     expect(
       violations,
       `#56: Runtime security guards must route through src/domain/env.ts (resolveAppEnv / isDeployedAppEnv) instead of checking VERCEL_ENV directly. Violations: ${violations.join(', ')}`,
+    ).toEqual([]);
+  });
+
+  it('configures permanent 308 redirects for /recs, /recs/:id, /copilot, /shelf without shadowing route dirs (#73)', async () => {
+    const { default: nextConfig } = await import('../../next.config');
+    expect(typeof nextConfig.redirects).toBe('function');
+    const redirects = await nextConfig.redirects!();
+
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ source: '/recs', destination: '/ask', permanent: true }),
+        expect.objectContaining({ source: '/recs/:id', destination: '/ask/:id', permanent: true }),
+        expect.objectContaining({ source: '/copilot', destination: '/guide', permanent: true }),
+        expect.objectContaining({ source: '/shelf', destination: '/collection', permanent: true }),
+      ]),
+    );
+
+    for (const legacyDir of ['recs', 'copilot', 'shelf']) {
+      expect(
+        fs.existsSync(path.join(REPO_ROOT, 'src', 'app', legacyDir)),
+        `Legacy route dir src/app/${legacyDir} must be removed so it does not shadow the 308 redirect.`,
+      ).toBe(false);
+    }
+
+    const journal = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, 'drizzle', 'meta', '_journal.json'), 'utf8'),
+    ) as { entries: Array<{ tag: string }> };
+    const migrationEntry = journal.entries.find((e) =>
+      e.tag.includes('unify_ph_weather_taxonomy'),
+    );
+    expect(migrationEntry).toBeDefined();
+    expect(
+      fs.existsSync(path.join(REPO_ROOT, 'drizzle', `${migrationEntry!.tag}.sql`)),
+    ).toBe(true);
+  });
+
+  it('forbids engineering, AI-infra, QA, and museum jargon in public UI and metadata (#74)', () => {
+    const publicUiDirs = [
+      path.join(REPO_ROOT, 'src', 'app'),
+      path.join(REPO_ROOT, 'src', 'components'),
+      path.join(REPO_ROOT, 'src', 'lib', 'og'),
+    ];
+    const forbiddenPatterns: ReadonlyArray<{ label: string; regex: RegExp }> = [
+      { label: 'pgvector', regex: /\bpgvector\b/i },
+      { label: 'Hybrid pgvector + FTS', regex: /Hybrid\s+pgvector\s*\+\s*FTS/i },
+      { label: 'deterministic summary', regex: /\bdeterministic\s+(?:summary|Owned\s+Shelf)/i },
+      { label: 'shelfHash-cached', regex: /\bshelfHash-cached\b/i },
+      { label: 'Served from Shelf cache', regex: /Served from Shelf cache/i },
+      { label: 'daily calls', regex: /\bdaily calls\b/i },
+      { label: 'published Fragrances', regex: /\bpublished Fragrances\b/ },
+      { label: 'published Houses', regex: /\bpublished Houses\b/ },
+      { label: 'Spot-check badge', regex: />Spot-check</ },
+      { label: 'vitrine', regex: /\bvitrine\b/i },
+      { label: 'Open Fragrance Dossier', regex: /Open Fragrance Dossier/ },
+      { label: 'All Dupe Status', regex: /All Dupe Status/ },
+      { label: 'Sample Public Collector', regex: /Sample Public Collector/ },
+      { label: 'Owned PH balance', regex: /Owned PH balance/ },
+      { label: 'Zero AI auto-replies', regex: /Zero AI auto-replies/i },
+      { label: 'Reference only · non-ecommerce', regex: /Reference only\s*·\s*non-ecommerce/i },
+      { label: 'View House Lineup', regex: /View House Lineup/ },
+      { label: '0 community Reviews yet', regex: /0 community Reviews yet/ },
+      { label: 'Origin Classification', regex: /Origin Classification/ },
+      { label: 'Published Lineup', regex: /Published Lineup/ },
+      { label: 'Unverified Recommendation Rejected', regex: /Unverified Recommendation Rejected/ },
+      { label: "We won't guess uncataloged bottles", regex: /uncataloged bottles/i },
+    ];
+
+    const violations: string[] = [];
+
+    for (const dir of publicUiDirs) {
+      for (const file of walkFiles(dir, TS_EXTS)) {
+        const relativePath = rel(file);
+        if (
+          relativePath.startsWith('src/app/api/') ||
+          relativePath.startsWith('src/app/admin/') ||
+          relativePath.startsWith('src/components/admin/')
+        ) {
+          continue;
+        }
+
+        const content = stripComments(fs.readFileSync(file, 'utf8'));
+        for (const { label, regex } of forbiddenPatterns) {
+          if (regex.test(content)) {
+            violations.push(`${relativePath} matched "${label}"`);
+          }
+        }
+      }
+    }
+
+    expect(
+      violations,
+      `#74: Public UI and metadata must not contain internal engineering, AI-infra, QA, or museum jargon. Violations:\n${violations.join('\n')}`,
     ).toEqual([]);
   });
 });

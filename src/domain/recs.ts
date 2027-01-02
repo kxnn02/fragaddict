@@ -161,7 +161,7 @@ export function buildRecListHref(filters: Partial<RecListFilters> = {}): string 
     params.set('priceTier', filters.priceTier);
   }
   const qs = params.toString();
-  return qs ? `/recs?${qs}` : '/recs';
+  return qs ? `/ask?${qs}` : '/ask';
 }
 
 export function hasActiveRecFilters(filters: RecListFilters): boolean {

@@ -235,4 +235,17 @@ describe('Deployment, migration & CI configuration contracts (#57)', () => {
     expect(envExample).toContain('ADR-0007');
     expect(envExample).toMatch(/non-commercial/i);
   });
+
+  it('clears copilot_shelf_audit_cache and fragrance_embeddings in 0001_unify_ph_weather_taxonomy.sql', () => {
+    const migrationPath = path.join(
+      REPO_ROOT,
+      'drizzle',
+      '0001_unify_ph_weather_taxonomy.sql',
+    );
+    expect(fs.existsSync(migrationPath)).toBe(true);
+
+    const sqlContent = fs.readFileSync(migrationPath, 'utf8');
+    expect(sqlContent).toContain('DELETE FROM "copilot_shelf_audit_cache";');
+    expect(sqlContent).toContain('DELETE FROM "fragrance_embeddings";');
+  });
 });

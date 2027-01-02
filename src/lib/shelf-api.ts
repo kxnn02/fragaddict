@@ -70,5 +70,5 @@ export function parseFragranceIdParam(fragranceId: string) {
 export function revalidateCollectorShelfPaths(handle: string): void {
   revalidatePath(`/@${handle}`);
   revalidatePath(`/collectors/${handle}`);
-  revalidatePath('/shelf');
+  revalidatePath('/collection');
 }

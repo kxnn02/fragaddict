@@ -44,7 +44,7 @@ export const DOMAIN_HELP_COPY = {
   },
   bottleFormat: {
     title: 'Bottle Format',
-    body: 'Full Bottle is a retail flacon, Decant is a hand-poured travel atomizer (typically 5–10ml), and Sample is a 1–2ml discovery vial or card. Each displays as its own physical artifact on your Shelf.',
+    body: 'Full Bottle is a retail flacon, Decant is a hand-poured travel atomizer (typically 5–10ml), and Sample is a 1–2ml discovery vial or card. Each displays in its own format in your collection.',
   },
 } as const;
 
@@ -59,20 +59,20 @@ export const HOUSE_ORIGIN_TIERS = [
 export type HouseOriginTier = (typeof HOUSE_ORIGIN_TIERS)[number];
 
 export const WEAR_CONTEXTS = [
-  'Commute / Heat',
-  'Aircon / Office',
-  'Night Out / Date',
-  'Rainy / Cool',
-  'Casual / Everyday',
+  'Hot & Humid',
+  'Office & Aircon',
+  'Rainy Days',
+  'Date & Night',
+  'Everyday',
 ] as const;
 export type WearContext = (typeof WEAR_CONTEXTS)[number];
 
 export const WEAR_CONTEXT_COLORS: Record<WearContext, string> = {
-  'Commute / Heat': 'var(--heat-fill)',
-  'Aircon / Office': 'var(--office-fill)',
-  'Night Out / Date': 'var(--night-fill)',
-  'Rainy / Cool': 'var(--rain-fill)',
-  'Casual / Everyday': 'var(--casual-fill)',
+  'Hot & Humid': 'var(--heat-fill)',
+  'Office & Aircon': 'var(--office-fill)',
+  'Rainy Days': 'var(--rain-fill)',
+  'Date & Night': 'var(--night-fill)',
+  Everyday: 'var(--casual-fill)',
 };
 
 export const LONGEVITY_STEPS = ['<2h', '2–4h', '4–6h', '6–8h', '8h+'] as const;
@@ -249,24 +249,24 @@ export function inferWearContextsFromProfile(
   const matched = new Set<WearContext>();
 
   for (const accord of accords) {
-    if (HEAT_ACCORDS.has(accord)) matched.add('Commute / Heat');
-    if (OFFICE_ACCORDS.has(accord)) matched.add('Aircon / Office');
-    if (NIGHT_ACCORDS.has(accord)) matched.add('Night Out / Date');
-    if (RAIN_ACCORDS.has(accord)) matched.add('Rainy / Cool');
-    if (CASUAL_ACCORDS.has(accord)) matched.add('Casual / Everyday');
+    if (HEAT_ACCORDS.has(accord)) matched.add('Hot & Humid');
+    if (OFFICE_ACCORDS.has(accord)) matched.add('Office & Aircon');
+    if (NIGHT_ACCORDS.has(accord)) matched.add('Date & Night');
+    if (RAIN_ACCORDS.has(accord)) matched.add('Rainy Days');
+    if (CASUAL_ACCORDS.has(accord)) matched.add('Everyday');
   }
 
   if (concentration === 'Cologne' || concentration === 'Body Mist') {
-    matched.add('Commute / Heat');
-    matched.add('Casual / Everyday');
+    matched.add('Hot & Humid');
+    matched.add('Everyday');
   }
 
   if (concentration === 'Perfume Oil') {
-    matched.add('Rainy / Cool');
+    matched.add('Rainy Days');
   }
 
   if (matched.size === 0) {
-    matched.add('Casual / Everyday');
+    matched.add('Everyday');
   }
 
   return WEAR_CONTEXTS.filter((ctx) => matched.has(ctx));

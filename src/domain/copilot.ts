@@ -103,7 +103,7 @@ export function sanitizeCopilotVibeDraft(raw: unknown): CopilotVibeDraft | null 
 export function serializeCopilotDraftToPath(draft: Partial<CopilotVibeDraft>): string {
   const sanitized = sanitizeCopilotVibeDraft(draft);
   if (!sanitized) {
-    return '/copilot';
+    return '/guide';
   }
 
   const buildPath = (promptValue: string): string => {
@@ -121,7 +121,7 @@ export function serializeCopilotDraftToPath(draft: Partial<CopilotVibeDraft>): s
       params.set('priceTier', sanitized.priceTier);
     }
     const qs = params.toString();
-    return qs ? `/copilot?${qs}` : '/copilot';
+    return qs ? `/guide?${qs}` : '/guide';
   };
 
   const trimmedPrompt = sanitized.prompt.trim();
@@ -215,7 +215,7 @@ export const COPILOT_STARTER_PROMPTS: ReadonlyArray<{
     label: 'Humid BGC commute',
     mode: 'vibe',
     prompt: 'Fresh citrus-woody daily scent that survives a humid Manila commute and stays clean in cold office aircon',
-    wearContext: 'Commute / Heat',
+    wearContext: 'Hot & Humid',
     priceTier: '₱₱',
   },
   {
@@ -228,13 +228,13 @@ export const COPILOT_STARTER_PROMPTS: ReadonlyArray<{
     label: 'Poblacion date night',
     mode: 'vibe',
     prompt: 'Cozy spiced vanilla and praline gourmand for Poblacion date nights or cool Tagaytay evenings',
-    wearContext: 'Night Out / Date',
+    wearContext: 'Date & Night',
   },
   {
     label: 'Rainy-day Filipino artisan',
     mode: 'vibe',
     prompt: 'Quiet petrichor, tea, or woody skin scent from a local Filipino house for rainy afternoons',
-    wearContext: 'Rainy / Cool',
+    wearContext: 'Rainy Days',
   },
 ];
 
@@ -640,16 +640,25 @@ export function buildRecRequestBridgeHref(input: {
   if (input.priceTier) {
     params.set('priceTier', input.priceTier);
   }
-  return `/recs?${params.toString()}`;
+  return `/ask?${params.toString()}`;
 }
 
 export const PH_WEATHER_OPTIONS = [
   'Hot & Humid',
-  'Rainy / Cool',
-  'Cold Aircon',
-  'Breezy Evening',
+  'Breezy',
+  'Rainy',
+  'Cool / Aircon',
 ] as const;
 export type PhWeatherOption = (typeof PH_WEATHER_OPTIONS)[number];
+
+export const WEAR_TODAY_PLAN_OPTIONS = [
+  'Commute',
+  'Work / School',
+  'Casual',
+  'Date / Night Out',
+  'Formal',
+] as const;
+export type WearTodayPlanOption = (typeof WEAR_TODAY_PLAN_OPTIONS)[number];
 
 export type OwnedShelfHashItem = {
   fragranceId: string;
@@ -743,8 +752,8 @@ export type ShelfAuditCachedPayload = {
 };
 
 export const WhatToWearRequestSchema = z.object({
-  wearContext: z.enum(WEAR_CONTEXTS),
   weather: z.enum(PH_WEATHER_OPTIONS).default('Hot & Humid'),
+  plan: z.enum(WEAR_TODAY_PLAN_OPTIONS).default('Work / School'),
   note: z
     .string()
     .trim()

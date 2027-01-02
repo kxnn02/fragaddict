@@ -141,7 +141,7 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
 
     // Fill initial review (rating 4, Commute / Heat + Aircon / Office, 6–8h, Strong)
     await sheetPopup.getByRole('group', { name: 'Review rating' }).getByRole('button', { name: '4' }).click();
-    await sheetPopup.getByRole('button', { name: 'Aircon / Office' }).click();
+    await sheetPopup.getByRole('button', { name: 'Office & Aircon' }).click();
     await sheetPopup.getByRole('button', { name: '6–8h' }).click();
     await sheetPopup.getByRole('button', { name: 'Strong' }).click();
     await sheetPopup
@@ -162,8 +162,8 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await expect(page.locator('[data-wear-telemetry="live"]')).toBeVisible();
     await expect(page.locator('[data-wear-telemetry="estimated"]')).toHaveCount(0);
     await expect(page.locator('[data-community-rating="live"]')).toContainText('4.0 / 5 (1)');
-    await expect(page.locator('[data-wear-bar="Commute / Heat"]')).toContainText('100%');
-    await expect(page.locator('[data-wear-bar="Aircon / Office"]')).toContainText('100%');
+    await expect(page.locator('[data-wear-bar="Hot & Humid"]')).toContainText('100%');
+    await expect(page.locator('[data-wear-bar="Office & Aircon"]')).toContainText('100%');
     await expect(page.locator('[data-perf-strip="longevity"]')).toContainText('6–8h');
     await expect(page.locator('[data-perf-strip="projection"]')).toContainText('Strong');
 
@@ -177,9 +177,9 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await expect(sheetPopup).toBeVisible();
     await sheetPopup.getByRole('group', { name: 'Review rating' }).getByRole('button', { name: '5' }).click();
     // Uncheck Commute / Heat and Aircon / Office, select Night Out / Date
-    await sheetPopup.getByRole('button', { name: 'Commute / Heat' }).click();
-    await sheetPopup.getByRole('button', { name: 'Aircon / Office' }).click();
-    await sheetPopup.getByRole('button', { name: 'Night Out / Date' }).click();
+    await sheetPopup.getByRole('button', { name: 'Hot & Humid' }).click();
+    await sheetPopup.getByRole('button', { name: 'Office & Aircon' }).click();
+    await sheetPopup.getByRole('button', { name: 'Date & Night' }).click();
     await sheetPopup.getByRole('button', { name: '8h+' }).click();
     await sheetPopup.getByRole('button', { name: 'Beast Mode' }).click();
     await sheetPopup
@@ -191,13 +191,13 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await page.reload({ waitUntil: 'load' });
     await expect(page.locator('section[aria-label="Community Reviews"]')).toContainText('Reviews (1)');
     await expect(page.locator('[data-community-rating="live"]')).toContainText('5.0 / 5 (1)');
-    await expect(page.locator('[data-wear-bar="Night Out / Date"]')).toContainText('100%');
+    await expect(page.locator('[data-wear-bar="Date & Night"]')).toContainText('100%');
     await expect(page.locator('[data-perf-strip="longevity"]')).toContainText('8h+');
     await expect(page.locator('[data-perf-strip="projection"]')).toContainText('Beast Mode');
     await expect(reviewCardA).toContainText('Updated review: smoky drydown shines');
 
     // 3. Automatic Ownership Badge sync via Shelf Entry writes (Tried -> Owned Full Bottle)
-    await page.getByRole('button', { name: /Add to Shelf/i }).click();
+    await page.locator('button.detail-shelf-btn').click();
     const shelfSheet = page.locator(`[data-responsive-sheet="${expectedSheetKind}"]`).last();
     await expect(shelfSheet).toBeVisible();
 
@@ -217,13 +217,13 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await shelfSheet.getByRole('button', { name: 'Tried', exact: true }).click();
     await shelfSheet.getByRole('button', { name: 'Sample', exact: true }).click();
     await shelfSheet.locator('textarea').fill(secretNote);
-    await shelfSheet.getByRole('button', { name: /Save to Shelf/i }).click();
+    await shelfSheet.getByRole('button', { name: /Save to Collection/i }).click();
     await expect(shelfSheet).toBeHidden();
 
     await expect(reviewCardA.locator('[data-ownership-badge="Tried"]')).toBeVisible();
 
     // Update Shelf Entry from Tried -> Owned + Full Bottle
-    await page.getByRole('button', { name: /On Shelf/i }).click();
+    await page.locator('button.detail-shelf-btn').click();
     await expect(shelfSheet).toBeVisible();
     await expect(shelfSheet.getByRole('button', { name: /Save Changes/i })).toBeEnabled();
     await shelfSheet.getByRole('button', { name: 'Owned', exact: true }).click();
@@ -323,7 +323,7 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
       await expect(pageB.locator(`[data-review-handle="${handleB}"]`)).toHaveCount(0);
 
       // Filter: Tap Commute / Heat bar while Owned / Tried only is active -> 0 matches, then reset
-      await pageB.locator('[data-wear-bar="Commute / Heat"]').click();
+      await pageB.locator('[data-wear-bar="Hot & Humid"]').click();
       await expect(pageB.locator('section[aria-label="Community Reviews"]')).toContainText(
         'No Reviews match the active filters.',
       );
@@ -332,7 +332,7 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
       await expect(pageB.locator(`[data-review-handle="${handleA}"]`)).toHaveCount(0);
 
       // Clear Wear Context chip
-      await pageB.locator('[data-active-wear-filter="Commute / Heat"]').click();
+      await pageB.locator('[data-active-wear-filter="Hot & Humid"]').click();
       await expect(pageB.locator(`[data-review-handle="${handleA}"]`)).toBeVisible();
       await expect(pageB.locator(`[data-review-handle="${handleB}"]`)).toBeVisible();
 

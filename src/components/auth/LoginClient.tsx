@@ -45,26 +45,26 @@ function FacebookMark() {
 
 function getReturnContextCopy(nextPath: string): string | null {
   const pathname = nextPath.split('?')[0].split('#')[0];
-  if (!pathname || pathname === '/' || pathname === '/shelf') {
+  if (!pathname || pathname === '/' || pathname === '/collection' || pathname === '/shelf') {
     return null;
   }
   if (pathname.startsWith('/fragrances/')) {
-    return 'Sign in to return to this Fragrance and save it to your Shelf.';
+    return 'Sign in to return to this fragrance and save it to your collection.';
   }
   if (pathname.startsWith('/houses/')) {
-    return 'Sign in to return to this House page.';
+    return 'Sign in to return to this house page.';
   }
   if (pathname.startsWith('/admin')) {
     return 'Sign in with a moderator account to open the Moderation Queue.';
   }
-  if (pathname.startsWith('/recs')) {
-    return 'Sign in to return to Recommendations.';
+  if (pathname.startsWith('/ask') || pathname.startsWith('/recs')) {
+    return 'Sign in to return to Ask.';
   }
-  if (pathname.startsWith('/copilot')) {
-    return 'Sign in to return to Scent Copilot.';
+  if (pathname.startsWith('/guide') || pathname.startsWith('/copilot')) {
+    return 'Sign in to return to Guide.';
   }
   if (pathname.startsWith('/onboarding')) {
-    return 'Sign in to claim your @handle and set up your Shelf.';
+    return 'Sign in to claim your @handle and set up your collection.';
   }
   if (pathname.startsWith('/@')) {
     return `Sign in to return to ${pathname}.`;
@@ -127,7 +127,7 @@ export function LoginClient({
 
       window.location.assign(postAuthTarget);
     } catch {
-      setError('Unable to sign in right now. Please try again.');
+      setError('Unable to sign in right now. Check your connection and try again.');
       setPending(false);
     }
   }
@@ -139,7 +139,7 @@ export function LoginClient({
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     if (!trimmedName) {
-      setError('Enter your name to create your Collector Shelf.');
+      setError('Enter your name to create your collection.');
       return;
     }
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
@@ -160,14 +160,14 @@ export function LoginClient({
       });
 
       if (result.error) {
-        setError(result.error.message || 'Unable to create your Collector Shelf right now.');
+        setError(result.error.message || 'Unable to create your collector profile right now.');
         setPending(false);
         return;
       }
 
       window.location.assign(onboardingTarget);
     } catch {
-      setError('Unable to create your Collector Shelf right now. Please try again.');
+      setError('Unable to create your collector profile right now. Check your connection and try again.');
       setPending(false);
     }
   }
@@ -197,11 +197,12 @@ export function LoginClient({
       <section className="auth-panel" aria-labelledby="auth-heading">
         <div className="auth-header">
           <h1 id="auth-heading" className="auth-title">
-            {tab === 'signin' ? 'Sign in to your Shelf' : 'Claim your Collector Shelf'}
+            {tab === 'signin' ? 'Sign in to Halimuyak' : 'Create your collection'}
           </h1>
           <p className="auth-subtitle">
-            Browse the {BRAND.name} catalog freely anytime. Sign in to reserve your{' '}
-            <span>@handle</span>, log Full Bottles, Decants, and Samples, and share your Shelf card.
+            Browse the {BRAND.name} catalog freely anytime. Sign in to claim your{' '}
+            <span>@handle</span>, log full bottles, decants, and samples, and share your
+            collection card.
           </p>
         </div>
 
@@ -295,7 +296,7 @@ export function LoginClient({
                   className="auth-input"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
+                  placeholder="••••••••"
                   disabled={pending}
                   required
                 />
@@ -359,11 +360,11 @@ export function LoginClient({
                   className="auth-input"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder="••••••••"
                   disabled={pending}
                   required
                 />
-                <span className="auth-hint">Minimum 8 characters.</span>
+                <span className="auth-hint">Use at least 8 characters.</span>
               </div>
 
               <button type="submit" className="btn-primary auth-submit" disabled={pending}>
@@ -379,7 +380,7 @@ export function LoginClient({
             Continue browsing the Catalog
           </Link>
           <span className="auth-note">
-            No shopping cart, no seller listings — strictly community catalog and personal Shelves.
+            Built for Philippine fragrance enthusiasts — community catalog and personal collections.
           </span>
         </div>
       </section>
