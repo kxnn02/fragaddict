@@ -3,9 +3,16 @@ import { BRAND } from '@/config/brand';
 
 const CONCENTRATIONS = ['Extrait', 'EDP', 'EDT', 'Cologne', 'Perfume Oil', 'Body Mist'];
 const PRICE_TIERS = ['₱', '₱₱', '₱₱₱', '₱₱₱₱'];
+const BEST_FOR_CHIPS = [
+  'Hot & Humid',
+  'Office & Aircon',
+  'Rainy Days',
+  'Date & Night',
+  'Everyday',
+];
 
 test.describe('Discover (/)', () => {
-  test('renders 20 seeded Fragrances with Gallery Monochrome parity and zero ecommerce UI', async ({
+  test('renders editorial home, Filipino Houses Spotlight, Popular Alternatives, 20 featured fragrances, and zero overflow', async ({
     page,
   }, testInfo) => {
     const consoleErrors: string[] = [];
@@ -21,16 +28,83 @@ test.describe('Discover (/)', () => {
     const response = await page.goto('/', { waitUntil: 'load' });
     expect(response?.status()).toBe(200);
 
-    // Zero horizontal overflow
+    // Zero horizontal overflow on mobile (390x844) and desktop (1440x900)
     const overflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth > document.documentElement.clientWidth;
     });
     expect(overflow).toBe(false);
 
-    // All 20 seeded Fragrances render without login
+    // Compact 3-second editorial header
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Fragrances rated for Philippine weather.',
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        'Explore global, Middle Eastern, and local Filipino houses — built for humid commutes and cold office aircon.',
+      ),
+    ).toBeVisible();
+
+    // Search bar with concrete PH placeholder & 5 Best for chips (no redundant filter-bar jump link)
+    const searchInput = page.getByRole('combobox', {
+      name: 'Search fragrances, houses, or aliases',
+    });
+    await expect(searchInput).toBeVisible();
+    await expect(searchInput).toHaveAttribute(
+      'placeholder',
+      'Try "Aventus", "BR540", "Lattafa", or "Symmetry Lab"…',
+    );
+    await expect(page.locator('.discover-controls .catalog-jump-link')).toHaveCount(0);
+
+    const bestForGroup = page.getByRole('group', { name: 'Best for' });
+    await expect(bestForGroup).toBeVisible();
+    for (const label of BEST_FOR_CHIPS) {
+      const chip = bestForGroup.getByRole('button', { name: label, exact: true });
+      await expect(chip).toBeVisible();
+      const box = await chip.boundingBox();
+      expect(box).not.toBeNull();
+      const viewport = page.viewportSize();
+      if (box && viewport) {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+      }
+    }
+
+    // Filipino Houses Spotlight section
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Filipino Houses Spotlight' }),
+    ).toBeVisible();
+    await expect(page.locator('[data-spotlight-house]')).toHaveCount(3);
+    await expect(page.locator('[data-spotlight-house="wren-atelier"]')).toBeVisible();
+    await expect(page.locator('[data-spotlight-house="symmetry-lab"]')).toBeVisible();
+    await expect(page.locator('[data-spotlight-house="simoy-ng-haraya"]')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'All local houses' })).toHaveAttribute(
+      'href',
+      '/catalog?origin=Filipino+Artisan',
+    );
+
+    // Popular Alternatives (Inspired-By) strip
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Popular Alternatives' }),
+    ).toBeVisible();
+    await expect(page.locator('[data-alternative-slug]')).toHaveCount(4);
+    const ecstaticRougeAlt = page.locator(
+      '[data-alternative-slug="symmetry-lab-ecstatic-rouge"]',
+    );
+    await expect(ecstaticRougeAlt).toBeVisible();
+    await expect(ecstaticRougeAlt).toContainText('Inspired by Baccarat Rouge 540');
+    await expect(ecstaticRougeAlt).toContainText('%');
+    await expect(page.getByRole('link', { name: 'Browse all alternatives' })).toHaveAttribute(
+      'href',
+      '/catalog?dupe=is-dupe',
+    );
+
+    // All 20 seeded fragrances render in Featured in the Catalog without login
     const cards = page.locator('[data-specimen-slug]');
     await expect(cards).toHaveCount(20);
-    await expect(page.getByText('20 of 20 Fragrances')).toBeVisible();
+    await expect(page.getByText('Featured in the Catalog')).toBeVisible();
 
     const bodyText = await page.locator('main').innerText();
 
@@ -42,10 +116,29 @@ test.describe('Discover (/)', () => {
       expect(bodyText).toContain(tier);
     }
 
-    // Strict non-ecommerce boundary
-    for (const banned of ['Add to Cart', 'Checkout', 'Buy Now', 'Shop Now']) {
+    // Strict non-ecommerce boundary & de-jargon check
+    for (const banned of [
+      'Add to Cart',
+      'Checkout',
+      'Buy Now',
+      'Shop Now',
+      'published Fragrances',
+      'entry slice',
+    ]) {
       expect(bodyText).not.toContain(banned);
     }
+
+    // Single clean Catalog CTA + updated Collection nudge card
+    const catalogBridge = page.getByRole('link', { name: /Browse all 20 fragrances/i });
+    await expect(catalogBridge).toHaveCount(1);
+    await expect(catalogBridge).toHaveAttribute('href', '/catalog');
+    await expect(
+      page.getByRole('heading', { name: 'Build a shareable Philippine Collection' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open Your Collection' })).toHaveAttribute(
+      'href',
+      '/collection',
+    );
 
     // Scroll images into view in case lazy-loading deferred offscreen cutouts
     await page.evaluate(async () => {
@@ -94,20 +187,20 @@ test.describe('Discover (/)', () => {
       'typographic',
     );
 
-    // Viewport-appropriate 4-tab navigation shell
+    // Viewport-appropriate 5-tab navigation shell
     const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
     const desktopNav = page.getByRole('navigation', { name: 'Primary navigation' });
 
     if (testInfo.project.name === 'mobile') {
       await expect(mobileNav).toBeVisible();
       await expect(desktopNav).toBeHidden();
-      for (const tab of ['Discover', 'Recs', 'Copilot', 'Shelf']) {
+      for (const tab of ['Discover', 'Catalog', 'Ask', 'Guide', 'Collection']) {
         await expect(mobileNav.getByRole('link', { name: tab })).toBeVisible();
       }
     } else {
       await expect(desktopNav).toBeVisible();
       await expect(mobileNav).toBeHidden();
-      for (const tab of ['Discover', 'Recs', 'Copilot', 'Shelf']) {
+      for (const tab of ['Discover', 'Catalog', 'Ask', 'Guide', 'Collection']) {
         await expect(desktopNav.getByRole('link', { name: tab })).toBeVisible();
       }
     }
@@ -116,60 +209,44 @@ test.describe('Discover (/)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('filters by unified Dupe select and search query via URL params and matches Catalog facet order', async ({
+  test('filters Featured picks with Best for chips and submits search queries to /catalog', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'load' });
 
-    // Discover exposes the curated full-catalog bridge directly above the Shelf CTA
-    const catalogBridge = page.getByRole('link', { name: /Explore all 20 Fragrances in Catalog/i });
-    await expect(catalogBridge).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Build a shareable Philippine Shelf' })).toBeVisible();
+    const hotHumidChip = page
+      .getByRole('group', { name: 'Best for' })
+      .getByRole('button', { name: 'Hot & Humid', exact: true });
+    await hotHumidChip.click();
+    await expect(page).toHaveURL(/wear=Hot\+%26\+Humid|wear=Hot%20%26%20Humid/);
+    await expect(hotHumidChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Best for Hot & Humid')).toBeVisible();
 
-    const discoverFacetLabels = await page
-      .locator('.facet-group [role="combobox"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
-    expect(discoverFacetLabels).toEqual([
-      'House origin tier',
-      'PHP Price Tier',
-      'Inspired-By status',
-    ]);
-
-    await page.getByRole('combobox', { name: 'Inspired-By status' }).click();
-    await page.getByRole('option', { name: 'Has or Is Dupe', exact: true }).click();
-    await expect(page).toHaveURL(/dupe=any/);
     const filteredCount = await page.locator('[data-specimen-slug]').count();
     expect(filteredCount).toBeGreaterThan(0);
     expect(filteredCount).toBeLessThan(20);
 
     // Filtered view where all matches fit on Discover points the catalog bridge to unfiltered /catalog
-    // and updates the summary meta to reflect matching Fragrances rather than the unfiltered slice.
     const filteredBridge = page.locator('.discover-catalog-cta-link');
     await expect(filteredBridge).toHaveAttribute('href', '/catalog');
     await expect(page.locator('.discover-catalog-cta-meta')).toContainText(
       `Showing all ${filteredCount} matching`,
     );
 
-    const search = page.getByRole('combobox', { name: 'Search catalog' });
+    // Toggling the active chip off restores the full editorial Discover view
+    await hotHumidChip.click();
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('[data-spotlight-house]')).toHaveCount(3);
+    await expect(page.locator('[data-specimen-slug]')).toHaveCount(20);
+
+    // Submitting a search query navigates into /catalog with query preserved
+    const search = page.getByRole('combobox', {
+      name: 'Search fragrances, houses, or aliases',
+    });
     await search.fill('Aventus');
     await search.press('Enter');
-    await expect(page).toHaveURL(/\/catalog\?q=Aventus&dupe=any/);
+    await expect(page).toHaveURL(/\/catalog\?q=Aventus/);
     await expect(page.locator('[data-specimen-slug="creed-aventus"]')).toBeVisible();
-
-    const catalogFacetLabels = await page
-      .locator('.facet-group [role="combobox"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
-    expect(catalogFacetLabels.slice(0, 3)).toEqual(discoverFacetLabels);
-    expect(catalogFacetLabels).toEqual([
-      'House origin tier',
-      'PHP Price Tier',
-      'Inspired-By status',
-      'Concentration',
-    ]);
-
-    await page.getByRole('button', { name: 'Clear all' }).click();
-    await expect(page).toHaveURL('/catalog');
-    await expect(page.locator('[data-specimen-slug]')).toHaveCount(20);
   });
 
   test('serves valid installable PWA manifest and icons', async ({ request }) => {
