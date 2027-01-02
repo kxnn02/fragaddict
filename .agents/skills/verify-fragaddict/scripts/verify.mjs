@@ -148,6 +148,9 @@ async function captureScreenshots(selectedJourneys, outDir, testDatabaseUrl) {
         APP_ENV: process.env.APP_ENV || 'test',
         DATABASE_URL: testDatabaseUrl,
         DATABASE_URL_UNPOOLED: testDatabaseUrl,
+        // Keep proof screenshots offline-deterministic against local public/bottles/
+        // even when R2_PUBLIC_BASE_URL is configured in .env.local (#76).
+        R2_PUBLIC_BASE_URL: '',
       },
       stdio: 'pipe',
     },

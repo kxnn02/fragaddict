@@ -31,7 +31,7 @@
 
 Downstream tickets (`#21`–`#27`) should establish authenticated Playwright sessions via `/api/test/auth/session` instead of calling external OAuth providers:
 
-- **Guard:** Fails closed and strictly gated by `FRAGADDICT_TEST_AUTH_ENABLED === '1'`, `VERCEL_ENV !== 'production'`, AND a non-empty `FRAGADDICT_TEST_AUTH_SECRET` (returns `404` if disabled or secret is unset/empty). Every request must send header `x-test-auth-secret` matching `FRAGADDICT_TEST_AUTH_SECRET` via `crypto.timingSafeEqual` (returns `403` on mismatch).
+- **Guard:** Fails closed and strictly gated by `FRAGADDICT_TEST_AUTH_ENABLED === '1'`, `APP_ENV` being neither `staging` nor `production` (`src/domain/env.ts`), AND a non-empty `FRAGADDICT_TEST_AUTH_SECRET` (returns `404` if disabled or secret is unset/empty). Every request must send header `x-test-auth-secret` matching `FRAGADDICT_TEST_AUTH_SECRET` via `crypto.timingSafeEqual` (returns `403` on mismatch).
 - **Create / Sign In (`POST /api/test/auth/session`):**
   ```json
   {

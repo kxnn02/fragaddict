@@ -77,6 +77,9 @@ export default defineConfig({
         process.env.FRAGADDICT_TEST_AUTH_SECRET || 'fragaddict-e2e-seam-secret',
       FRAGADDICT_TEST_STORAGE_STUB: '1',
       FRAGADDICT_TEST_AI_MOCK: '1',
+      // Keep Playwright E2E offline-deterministic against local public/bottles/
+      // even when R2_PUBLIC_BASE_URL is configured in .env.local (#76).
+      R2_PUBLIC_BASE_URL: '',
     },
   },
 });

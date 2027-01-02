@@ -28,4 +28,4 @@
 
 - **Catalog visibility isolation (Contract #1, ADR-0003):** Every public query enforces `publishedFragrancesWhere()` / `publishedHousesWhere()`; `getOwnerPendingShelfEntries()` runs strictly when `viewer.collector.id === shelf.collector.id`.
 - **No external hotlinking (`#23`):** `POST /api/catalog/submissions` accepts only collector-scoped `imageKey` references verified against the Cloudflare R2 adapter and derives canonical `imageUrl` server-side.
-- **Edge-only storage seam (Contract #5):** Local R2 stub routes fail closed (`404`) unless `FRAGADDICT_TEST_STORAGE_STUB="1"` and `VERCEL_ENV !== "production"`, and validate HMAC tokens, size limits, and image magic bytes.
+- **Edge-only storage seam (Contract #5):** Local R2 stub routes fail closed (`404`) unless `FRAGADDICT_TEST_STORAGE_STUB="1"` and `APP_ENV` is neither `staging` nor `production` (`src/domain/env.ts`), and validate HMAC tokens, size limits, and image magic bytes.

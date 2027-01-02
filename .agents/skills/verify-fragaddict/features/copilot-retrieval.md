@@ -10,7 +10,7 @@
 
 - Isolated `TEST_DATABASE_URL` pushed with `fragrance_embeddings` (`vector(768)` + HNSW cosine index) and `copilot_usage_events`.
 - Seeded published catalog synced into `fragrance_embeddings` via `seedCatalog()`.
-- Edge-only test seams enabled in Playwright (`FRAGADDICT_TEST_AUTH_ENABLED=1`, `FRAGADDICT_TEST_AI_MOCK=1`; both fail closed in `VERCEL_ENV=production`).
+- Edge-only test seams enabled in Playwright (`FRAGADDICT_TEST_AUTH_ENABLED=1`, `FRAGADDICT_TEST_AI_MOCK=1`; both fail closed in `APP_ENV=staging` and `APP_ENV=production`).
 
 ## Verified User Steps & Invariants
 

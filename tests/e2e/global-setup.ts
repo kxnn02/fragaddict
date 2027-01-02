@@ -8,6 +8,9 @@ import { SEEDED_COLLECTOR_HANDLES } from '@/domain/auth';
 
 export default async function globalSetup() {
   dotenv.config({ path: path.resolve(process.cwd(), '.env.local'), quiet: true });
+  // Keep test-branch seeding offline-deterministic against local public/bottles/
+  // even when R2_PUBLIC_BASE_URL is configured in .env.local (#76).
+  process.env.R2_PUBLIC_BASE_URL = '';
 
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   if (!testDatabaseUrl) {
