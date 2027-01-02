@@ -10,9 +10,11 @@ import {
   bundleNeedsCutoutZip,
   createEmptyFetchState,
   FetchStateSchema,
+  findAuthorizedStockistCandidate,
   findOfficialStorefrontCandidate,
   findOpenBeautyFactsCandidate,
   findPressKitFile,
+  findWikimediaCommonsCandidate,
   hasOpenBeautyFactsBrandMatch,
   HostRateLimiter,
   HOUSE_OFFICIAL_STOREFRONTS,
@@ -22,6 +24,7 @@ import {
   isAllowedWikimediaLicense,
   isBlockedHost,
   isPrivateOrLoopbackHost,
+  isValidManualBottleUrl,
   loadFetchState,
   normalizeProductUrlKey,
   parseFetchBottlesArgs,
@@ -30,6 +33,7 @@ import {
   runFetchBottlesCli,
   saveFetchState,
   selectTargetFragrances,
+  stripConcentrationSuffix,
   toOpenBeautyFactsFullResUrl,
   triageBottleImageBuffer,
   type CatalogSeedFragrance,
@@ -115,8 +119,6 @@ describe('host allowlist and blocklist guardrails', () => {
       'https://dubaifragranceshop.ph/products/lattafa-khamrah',
       'https://www.dubaifragranceshop.ph/cdn/shop/files/bottle.jpg',
       'https://perfumevaultmnl.com/products/parfums-astraux-yosi-break',
-      'https://artofscent.com/products/smoky-gourmand-parfum-100ml',
-      'https://rustans.com/products/creed-aventus',
       'https://www.sephora.ph/products/versace-dylan-blue',
       'https://www.scento.com/perfume-database',
     ];
@@ -149,6 +151,8 @@ describe('host allowlist and blocklist guardrails', () => {
       'https://creedboutique.com/products/aventus',
       'https://parfums-de-marly.com/products/althair',
       'https://soldejaneiro.com/products/cheirosa-62',
+      'https://artofscent.com/products/creed-aventus-100ml',
+      'https://rustans.com/products/creed-aventus',
     ];
 
     for (const url of allowedUrls) {
@@ -220,6 +224,8 @@ describe('CLI argument parsing', () => {
       dropinDir: 'data/raw-bottles/press-kits',
       concurrency: 4,
       force: false,
+      fromQa: undefined,
+      retryRejected: false,
     });
 
     expect(
@@ -253,6 +259,22 @@ describe('CLI argument parsing', () => {
       dropinDir: 'custom/press-kits',
       concurrency: 6,
       force: true,
+      fromQa: undefined,
+      retryRejected: false,
+    });
+
+    expect(parseFetchBottlesArgs(['--from-qa'])).toMatchObject({
+      ok: true,
+      fromQa: 'data/raw-bottles/qa-decisions.json',
+      retryRejected: false,
+    });
+
+    expect(
+      parseFetchBottlesArgs(['--from-qa', 'custom/qa.json', '--retry-rejected']),
+    ).toMatchObject({
+      ok: true,
+      fromQa: 'custom/qa.json',
+      retryRejected: true,
     });
   });
 
@@ -800,6 +822,7 @@ describe('WooCommerce storefronts, OBF brand matching, transcoding, and SSRF gua
       license: 'official-storefront',
       sourceUrl: 'https://scenttherapyperfumes.com/product/woody-sage/',
       imageUrl: 'https://scenttherapyperfumes.com/wp-content/uploads/woody-sage.jpg',
+      candidateUrls: ['https://scenttherapyperfumes.com/wp-content/uploads/woody-sage.jpg'],
     });
   });
 
@@ -1023,5 +1046,629 @@ describe('WooCommerce storefronts, OBF brand matching, transcoding, and SSRF gua
     expect(
       toOpenBeautyFactsFullResUrl('https://lattafa.com/wp-content/uploads/khamrah.400.jpg'),
     ).toBe('https://lattafa.com/wp-content/uploads/khamrah.400.jpg');
+  });
+});
+
+describe('authorized PH luxury stockists, multi-candidate galleries, and rejectedUrls', () => {
+  it('captures up to 5 gallery imageUrls on official storefronts and skips rejectedUrls', async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes('/products.json')) {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                title: 'Aventus Eau de Parfum 100ml',
+                handle: 'aventus',
+                vendor: 'Creed',
+                images: [
+                  { src: 'https://cdn.shopify.com/s/files/1/aventus-1.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/aventus-2.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/aventus-3.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/aventus-4.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/aventus-5.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/aventus-6.jpg' },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'creed-aventus',
+      houseSlug: 'creed',
+      name: 'Aventus',
+      originTier: 'Global Niche',
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'creed',
+      name: 'Creed',
+      originTier: 'Global Niche',
+      sources: ['https://creedboutique.com'],
+    };
+
+    const candidate = await findOfficialStorefrontCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      new Map(),
+      mockFetch,
+      new Set(['https://cdn.shopify.com/s/files/1/aventus-1.jpg']),
+    );
+
+    expect(candidate).not.toBeNull();
+    expect(candidate?.imageUrl).toBe('https://cdn.shopify.com/s/files/1/aventus-2.jpg');
+    expect(candidate?.candidateUrls).toHaveLength(5);
+    expect(candidate?.candidateUrls).toEqual([
+      'https://cdn.shopify.com/s/files/1/aventus-1.jpg',
+      'https://cdn.shopify.com/s/files/1/aventus-2.jpg',
+      'https://cdn.shopify.com/s/files/1/aventus-3.jpg',
+      'https://cdn.shopify.com/s/files/1/aventus-4.jpg',
+      'https://cdn.shopify.com/s/files/1/aventus-5.jpg',
+    ]);
+  });
+
+  it('matches Art of Scent /products.json with strict brand matching and extracts gallery candidateUrls', async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.startsWith('https://artofscent.com/products.json')) {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                title: 'Wrong Brand Orpheon',
+                handle: 'wrong-brand-orpheon',
+                vendor: 'Imposter House',
+                images: [{ src: 'https://cdn.shopify.com/s/files/1/wrong.jpg' }],
+              },
+              {
+                title: 'Orphéon Eau de Parfum 75ml',
+                handle: 'diptyque-orpheon-edp',
+                vendor: 'Diptyque',
+                images: [
+                  { src: 'https://cdn.shopify.com/s/files/1/orpheon-1.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/orpheon-2.jpg' },
+                  { src: 'https://cdn.shopify.com/s/files/1/orpheon-3.jpg' },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'diptyque-orpheon',
+      houseSlug: 'diptyque',
+      name: 'Orpheon',
+      originTier: 'Global Niche',
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'diptyque',
+      name: 'Diptyque',
+      originTier: 'Global Niche',
+      sources: [],
+    };
+
+    const candidate = await findAuthorizedStockistCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      new Map(),
+      mockFetch,
+    );
+
+    expect(candidate).toEqual({
+      license: 'official-storefront',
+      sourceUrl: 'https://artofscent.com/products/diptyque-orpheon-edp',
+      imageUrl: 'https://cdn.shopify.com/s/files/1/orpheon-1.jpg',
+      candidateUrls: [
+        'https://cdn.shopify.com/s/files/1/orpheon-1.jpg',
+        'https://cdn.shopify.com/s/files/1/orpheon-2.jpg',
+        'https://cdn.shopify.com/s/files/1/orpheon-3.jpg',
+      ],
+    });
+  });
+
+  it('uses Rustans predictive search + /products/<handle>.json gallery and enforces brand match', async () => {
+    const requestedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.startsWith('https://artofscent.com/products.json')) {
+        return new Response(JSON.stringify({ products: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.startsWith('https://rustans.com/search/suggest.json')) {
+        return new Response(
+          JSON.stringify({
+            resources: {
+              results: {
+                products: [
+                  {
+                    title: 'Baccarat Rouge 540 Candle',
+                    handle: 'wrong-brand-br540',
+                    vendor: 'Unrelated Brand',
+                    url: '/products/wrong-brand-br540',
+                    image: 'https://cdn.shopify.com/s/files/1/wrong-br540.jpg',
+                  },
+                  {
+                    title: 'Baccarat Rouge 540 Eau de Parfum 70ml',
+                    handle: 'mfk-baccarat-rouge-540-edp',
+                    vendor: 'Maison Francis Kurkdjian',
+                    url: '/products/mfk-baccarat-rouge-540-edp',
+                    image: 'https://cdn.shopify.com/s/files/1/br540-thumb.jpg',
+                  },
+                ],
+              },
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (url === 'https://rustans.com/products/mfk-baccarat-rouge-540-edp.json') {
+        return new Response(
+          JSON.stringify({
+            product: {
+              images: [
+                { src: 'https://cdn.shopify.com/s/files/1/br540-1.jpg' },
+                { src: 'https://cdn.shopify.com/s/files/1/br540-2.jpg' },
+                { src: 'https://cdn.shopify.com/s/files/1/br540-3.jpg' },
+              ],
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'maison-francis-kurkdjian-baccarat-rouge-540-edp',
+      houseSlug: 'maison-francis-kurkdjian',
+      name: 'Baccarat Rouge 540 Eau de Parfum',
+      originTier: 'Global Niche',
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'maison-francis-kurkdjian',
+      name: 'Maison Francis Kurkdjian',
+      originTier: 'Global Niche',
+      sources: [],
+    };
+
+    const candidate = await findAuthorizedStockistCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      new Map(),
+      mockFetch,
+      new Set(['https://cdn.shopify.com/s/files/1/br540-1.jpg']),
+    );
+
+    expect(requestedUrls.some((u) => u.includes('/search/suggest.json'))).toBe(true);
+    expect(requestedUrls).toContain(
+      'https://rustans.com/products/mfk-baccarat-rouge-540-edp.json',
+    );
+    expect(candidate).toEqual({
+      license: 'official-storefront',
+      sourceUrl: 'https://rustans.com/products/mfk-baccarat-rouge-540-edp',
+      imageUrl: 'https://cdn.shopify.com/s/files/1/br540-2.jpg',
+      candidateUrls: [
+        'https://cdn.shopify.com/s/files/1/br540-1.jpg',
+        'https://cdn.shopify.com/s/files/1/br540-2.jpg',
+        'https://cdn.shopify.com/s/files/1/br540-3.jpg',
+      ],
+    });
+  });
+});
+
+describe('OBF short-name fallback and Wikidata P18 Wikimedia fallback', () => {
+  it('strips concentration suffixes while preserving core modifiers like Intense', () => {
+    expect(stripConcentrationSuffix('Sauvage Eau de Parfum')).toBe('Sauvage');
+    expect(stripConcentrationSuffix('Club de Nuit Intense Man EDT')).toBe(
+      'Club de Nuit Intense Man',
+    );
+    expect(stripConcentrationSuffix('Dior Homme Intense Eau de Parfum')).toBe(
+      'Dior Homme Intense',
+    );
+    expect(stripConcentrationSuffix('Baccarat Rouge 540 Extrait de Parfum')).toBe(
+      'Baccarat Rouge 540',
+    );
+    expect(stripConcentrationSuffix('Acqua di Gio Cologne')).toBe('Acqua di Gio');
+    expect(stripConcentrationSuffix('Parfum')).toBe('Parfum');
+  });
+
+  it('retries OBF once with short name when full query misses, while enforcing brand match and rejectedUrls', async () => {
+    const queries: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      queries.push(url);
+      if (url.includes(encodeURIComponent('Dior Sauvage Eau de Parfum'))) {
+        return new Response(JSON.stringify({ products: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.includes(encodeURIComponent('Dior Sauvage'))) {
+        return new Response(
+          JSON.stringify({
+            products: [
+              {
+                code: '999',
+                brands: 'Clone Brand',
+                product_name: 'Sauvage',
+                image_front_url: 'https://images.openbeautyfacts.org/images/products/999/front.400.jpg',
+              },
+              {
+                code: '123',
+                brands: 'Dior',
+                product_name: 'Sauvage',
+                image_front_url: 'https://images.openbeautyfacts.org/images/products/123/front.400.jpg',
+              },
+              {
+                code: '456',
+                brands: 'Dior',
+                product_name: 'Sauvage',
+                image_front_url: 'https://images.openbeautyfacts.org/images/products/456/front.400.jpg',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'dior-sauvage-edp',
+      houseSlug: 'dior',
+      name: 'Sauvage Eau de Parfum',
+      originTier: 'Global Designer',
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'dior',
+      name: 'Dior',
+      originTier: 'Global Designer',
+      sources: [],
+    };
+
+    const candidate = await findOpenBeautyFactsCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      mockFetch,
+      new Set(['https://images.openbeautyfacts.org/images/products/123/front.full.jpg']),
+    );
+
+    expect(queries).toHaveLength(2);
+    expect(candidate).toEqual({
+      license: 'open-beauty-facts',
+      sourceUrl: 'https://world.openbeautyfacts.org/product/456',
+      imageUrl: 'https://images.openbeautyfacts.org/images/products/456/front.full.jpg',
+      candidateUrls: [
+        'https://images.openbeautyfacts.org/images/products/123/front.full.jpg',
+        'https://images.openbeautyfacts.org/images/products/456/front.full.jpg',
+      ],
+    });
+  });
+
+  it('falls back to Wikidata P18 when direct Commons search misses and enforces CC license', async () => {
+    const requestedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes('commons.wikimedia.org/w/api.php') && url.includes('generator=search')) {
+        return new Response(JSON.stringify({ query: { pages: {} } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.includes('www.wikidata.org/w/api.php') && url.includes('action=wbsearchentities')) {
+        return new Response(
+          JSON.stringify({
+            search: [
+              {
+                id: 'Q420829',
+                label: 'Chanel No. 5',
+                description: 'perfume by Chanel',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (url.includes('www.wikidata.org/w/api.php') && url.includes('action=wbgetentities')) {
+        return new Response(
+          JSON.stringify({
+            entities: {
+              Q420829: {
+                claims: {
+                  P18: [
+                    { mainsnak: { datavalue: { value: 'Chanel_No5_NC.jpg' } } },
+                    { mainsnak: { datavalue: { value: 'Chanel_No5_CCBY.jpg' } } },
+                  ],
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (url.includes('commons.wikimedia.org/w/api.php') && url.includes('titles=')) {
+        return new Response(
+          JSON.stringify({
+            query: {
+              pages: {
+                '1': {
+                  title: 'File:Chanel_No5_NC.jpg',
+                  imageinfo: [
+                    {
+                      url: 'https://upload.wikimedia.org/wikipedia/commons/1/11/Chanel_No5_NC.jpg',
+                      descriptionurl: 'https://commons.wikimedia.org/wiki/File:Chanel_No5_NC.jpg',
+                      mime: 'image/jpeg',
+                      extmetadata: {
+                        LicenseShortName: { value: 'CC BY-NC 4.0' },
+                        Artist: { value: 'Blocked Artist' },
+                      },
+                    },
+                  ],
+                },
+                '2': {
+                  title: 'File:Chanel_No5_CCBY.jpg',
+                  imageinfo: [
+                    {
+                      url: 'https://upload.wikimedia.org/wikipedia/commons/2/22/Chanel_No5_CCBY.jpg',
+                      descriptionurl: 'https://commons.wikimedia.org/wiki/File:Chanel_No5_CCBY.jpg',
+                      mime: 'image/jpeg',
+                      extmetadata: {
+                        LicenseShortName: { value: 'CC BY-SA 4.0' },
+                        Artist: { value: '<a>Commons Photographer</a>' },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const fragrance = makeFragrance({
+      slug: 'chanel-no-5',
+      houseSlug: 'chanel',
+      name: 'No. 5',
+      originTier: 'Global Designer',
+    });
+    const house: CatalogSeedHouse = {
+      slug: 'chanel',
+      name: 'Chanel',
+      originTier: 'Global Designer',
+      sources: [],
+    };
+
+    const candidate = await findWikimediaCommonsCandidate(
+      fragrance,
+      house,
+      new HostRateLimiter(),
+      mockFetch,
+    );
+
+    expect(requestedUrls.some((u) => u.includes('www.wikidata.org/w/api.php'))).toBe(true);
+    expect(candidate).toEqual({
+      license: 'wikimedia-cc',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Chanel_No5_CCBY.jpg',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/2/22/Chanel_No5_CCBY.jpg',
+      candidateUrls: [
+        'https://upload.wikimedia.org/wikipedia/commons/2/22/Chanel_No5_CCBY.jpg',
+      ],
+      attribution: 'CC BY-SA 4.0 — Commons Photographer',
+    });
+  });
+});
+
+describe('--from-qa and --retry-rejected recovery mode', () => {
+  it('validates manual URLs strictly against protocol, blocklist, and private IPs', () => {
+    expect(isValidManualBottleUrl('https://brand-cdn.example.com/bottle.png')).toBe(true);
+    expect(isValidManualBottleUrl('https://www.fragrantica.com/mdimg/perfume/375x500.jpg')).toBe(
+      false,
+    );
+    expect(isValidManualBottleUrl('http://127.0.0.1/bottle.png')).toBe(false);
+    expect(isValidManualBottleUrl('http://169.254.169.254/latest/meta-data/')).toBe(false);
+    expect(isValidManualBottleUrl('ftp://brand.example.com/bottle.png')).toBe(false);
+  });
+
+  it('handles wrong-photo (rejectedUrls + next candidate), selectedCandidateUrl, and manualUrls in --from-qa', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fragaddict-from-qa-'));
+    try {
+      const dataDir = path.join(tmpRoot, 'data');
+      const rawDir = path.join(dataDir, 'raw-bottles');
+      const needsCutoutDir = path.join(rawDir, 'needs-cutout');
+      const readyDir = path.join(rawDir, 'ready');
+      fs.mkdirSync(needsCutoutDir, { recursive: true });
+      fs.mkdirSync(readyDir, { recursive: true });
+
+      fs.writeFileSync(
+        path.join(dataDir, 'catalog-seed.json'),
+        JSON.stringify({
+          houses: [
+            {
+              slug: 'creed',
+              name: 'Creed',
+              originTier: 'Global Niche',
+              sources: ['https://creedboutique.com'],
+            },
+          ],
+          fragrances: [
+            makeFragrance({
+              slug: 'wrong-photo-slug',
+              houseSlug: 'creed',
+              name: 'Aventus',
+              originTier: 'Global Niche',
+            }),
+            makeFragrance({
+              slug: 'selected-candidate-slug',
+              houseSlug: 'creed',
+              name: 'Green Irish Tweed',
+              originTier: 'Global Niche',
+            }),
+            makeFragrance({
+              slug: 'manual-url-slug',
+              houseSlug: 'creed',
+              name: 'Silver Mountain Water',
+              originTier: 'Global Niche',
+            }),
+            makeFragrance({
+              slug: 'blocked-manual-slug',
+              houseSlug: 'creed',
+              name: 'Millesime Imperial',
+              originTier: 'Global Niche',
+            }),
+          ],
+        }),
+      );
+      fs.writeFileSync(
+        path.join(dataDir, 'bottle-manifest.json'),
+        JSON.stringify({ version: 1, excludedSlugs: [], bottles: {} }),
+      );
+
+      const opaqueJpg = await createSyntheticOpaqueJpeg(400, 600);
+      const alphaPng = await createSyntheticNativeAlphaPng(400, 600);
+
+      // Stale opaque file in needs-cutout for wrong-photo-slug to verify opposite-bucket cleanup
+      fs.writeFileSync(path.join(needsCutoutDir, 'wrong-photo-slug.jpg'), opaqueJpg);
+
+      const initialState: FetchState = {
+        version: 1,
+        updatedAt: '2027-01-02T00:00:00.000Z',
+        entries: {
+          'wrong-photo-slug': {
+            slug: 'wrong-photo-slug',
+            status: 'fetched',
+            sourceUrl: 'https://creedboutique.com/products/aventus',
+            imageUrl: 'https://cdn.shopify.com/s/files/1/bad-1.jpg',
+            candidateUrls: [
+              'https://cdn.shopify.com/s/files/1/bad-1.jpg',
+              'https://cdn.shopify.com/s/files/1/good-2.png',
+            ],
+            license: 'official-storefront',
+            triageBucket: 'needs-cutout',
+            fetchedAt: '2027-01-02T00:00:00.000Z',
+          },
+          'selected-candidate-slug': {
+            slug: 'selected-candidate-slug',
+            status: 'fetched',
+            sourceUrl: 'https://creedboutique.com/products/git',
+            imageUrl: 'https://cdn.shopify.com/s/files/1/git-1.jpg',
+            candidateUrls: [
+              'https://cdn.shopify.com/s/files/1/git-1.jpg',
+              'https://cdn.shopify.com/s/files/1/git-2.jpg',
+              'https://cdn.shopify.com/s/files/1/git-3.png',
+            ],
+            license: 'official-storefront',
+            triageBucket: 'needs-cutout',
+            fetchedAt: '2027-01-02T00:00:00.000Z',
+          },
+        },
+      };
+      saveFetchState(path.join(rawDir, 'fetch-state.json'), initialState);
+
+      const qaDecisionsPath = path.join(rawDir, 'qa-decisions.json');
+      fs.writeFileSync(
+        qaDecisionsPath,
+        JSON.stringify({
+          decisions: {
+            'wrong-photo-slug': {
+              status: 'rejected',
+              reason: 'wrong-photo',
+            },
+            'selected-candidate-slug': {
+              status: 'approved',
+              selectedCandidateUrl: 'https://cdn.shopify.com/s/files/1/git-3.png',
+            },
+          },
+          manualUrls: {
+            'manual-url-slug': 'https://press.creed-assets.example/smw-bottle.png',
+            'blocked-manual-slug': 'https://www.fragrantica.com/mdimg/perfume/375x500.jpg',
+          },
+        }),
+      );
+
+      const downloadedUrls: string[] = [];
+      const mockFetch: typeof fetch = async (input) => {
+        const url = String(input);
+        downloadedUrls.push(url);
+        if (url === 'https://cdn.shopify.com/s/files/1/good-2.png') {
+          return new Response(new Uint8Array(alphaPng), {
+            status: 200,
+            headers: { 'content-type': 'image/png' },
+          });
+        }
+        if (url === 'https://cdn.shopify.com/s/files/1/git-3.png') {
+          return new Response(new Uint8Array(alphaPng), {
+            status: 200,
+            headers: { 'content-type': 'image/png' },
+          });
+        }
+        if (url === 'https://press.creed-assets.example/smw-bottle.png') {
+          return new Response(new Uint8Array(opaqueJpg), {
+            status: 200,
+            headers: { 'content-type': 'image/jpeg' },
+          });
+        }
+        throw new Error(`Unexpected fetch URL: ${url}`);
+      };
+
+      const exitCode = await runFetchBottlesCli(['--from-qa'], tmpRoot, mockFetch);
+      expect(exitCode).toBe(0);
+
+      // Never re-fetched the rejected bad-1.jpg URL
+      expect(downloadedUrls).not.toContain('https://cdn.shopify.com/s/files/1/bad-1.jpg');
+      expect(downloadedUrls).toContain('https://cdn.shopify.com/s/files/1/good-2.png');
+      expect(downloadedUrls).toContain('https://cdn.shopify.com/s/files/1/git-3.png');
+      expect(downloadedUrls).toContain('https://press.creed-assets.example/smw-bottle.png');
+
+      // Stale needs-cutout file removed when wrong-photo-slug flipped to native-alpha
+      expect(fs.existsSync(path.join(needsCutoutDir, 'wrong-photo-slug.jpg'))).toBe(false);
+      expect(fs.existsSync(path.join(readyDir, 'wrong-photo-slug.png'))).toBe(true);
+      expect(fs.existsSync(path.join(readyDir, 'selected-candidate-slug.png'))).toBe(true);
+      expect(fs.existsSync(path.join(needsCutoutDir, 'manual-url-slug.jpg'))).toBe(true);
+
+      const updatedState = loadFetchState(path.join(rawDir, 'fetch-state.json'));
+      expect(updatedState.entries['wrong-photo-slug']).toMatchObject({
+        status: 'fetched',
+        imageUrl: 'https://cdn.shopify.com/s/files/1/good-2.png',
+        rejectedUrls: ['https://cdn.shopify.com/s/files/1/bad-1.jpg'],
+        triageBucket: 'native-alpha',
+      });
+      expect(updatedState.entries['selected-candidate-slug']).toMatchObject({
+        status: 'fetched',
+        imageUrl: 'https://cdn.shopify.com/s/files/1/git-3.png',
+        triageBucket: 'native-alpha',
+      });
+      expect(updatedState.entries['manual-url-slug']).toMatchObject({
+        status: 'fetched',
+        sourceUrl: 'https://press.creed-assets.example/smw-bottle.png',
+        imageUrl: 'https://press.creed-assets.example/smw-bottle.png',
+        license: 'official-storefront',
+        triageBucket: 'needs-cutout',
+      });
+      expect(updatedState.entries['blocked-manual-slug']).toMatchObject({
+        status: 'error',
+        imageUrl: null,
+      });
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

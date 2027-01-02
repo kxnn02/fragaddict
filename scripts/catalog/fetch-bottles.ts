@@ -40,6 +40,9 @@ export const FetchStateEntrySchema = z.object({
   slug: z.string().min(1),
   status: z.enum(FETCH_ENTRY_STATUSES),
   sourceUrl: z.string().nullable(),
+  imageUrl: z.string().nullable().optional(),
+  candidateUrls: z.array(z.string()).optional(),
+  rejectedUrls: z.array(z.string()).optional(),
   license: z.enum(BOTTLE_MANIFEST_LICENSES).nullable(),
   triageBucket: z.enum(TRIAGE_BUCKETS).nullable(),
   attribution: z.string().nullable().optional(),
@@ -47,6 +50,20 @@ export const FetchStateEntrySchema = z.object({
   fetchedAt: z.iso.datetime({ offset: true }),
 });
 export type FetchStateEntry = z.infer<typeof FetchStateEntrySchema>;
+
+export const QaDecisionEntrySchema = z.object({
+  status: z.string(),
+  framing: z.string().optional(),
+  reason: z.string().optional(),
+  selectedCandidateUrl: z.string().nullable().optional(),
+});
+export type QaDecisionEntry = z.infer<typeof QaDecisionEntrySchema>;
+
+export const QaDecisionsFileSchema = z.object({
+  decisions: z.record(z.string().min(1), QaDecisionEntrySchema).default({}),
+  manualUrls: z.record(z.string().min(1), z.string()).optional(),
+});
+export type QaDecisionsFile = z.infer<typeof QaDecisionsFileSchema>;
 
 export const FetchStateSchema = z.object({
   version: z.literal(FETCH_STATE_VERSION),
@@ -80,8 +97,10 @@ type CatalogSeedFile = {
 
 export const DEFAULT_RAW_DIR = 'data/raw-bottles';
 export const DEFAULT_DROPIN_DIR = 'data/raw-bottles/press-kits';
+export const DEFAULT_QA_DECISIONS_PATH = 'data/raw-bottles/qa-decisions.json';
 export const DEFAULT_CONCURRENCY = 4;
 export const MAX_CONCURRENCY = 16;
+export const MAX_CANDIDATE_URLS = 5;
 export const WAVE_1_NON_PH_LIMIT = 250;
 
 export const MIN_IMAGE_DIMENSION = 350;
@@ -116,8 +135,6 @@ export const BLOCKED_SOURCE_HOSTS: ReadonlySet<string> = new Set([
   // Third-party resellers, stockists, and marketplaces
   'dubaifragranceshop.ph',
   'perfumevaultmnl.com',
-  'artofscent.com',
-  'rustans.com',
   'sephora.ph',
   'sephora.com',
   'fragrancenet.com',
@@ -126,6 +143,14 @@ export const BLOCKED_SOURCE_HOSTS: ReadonlySet<string> = new Set([
   'shopee.ph',
   'lazada.com.ph',
   'amazon.com',
+]);
+
+/**
+ * Authorized PH luxury fragrance stockists permitted for rights-safe bottle sourcing.
+ */
+export const AUTHORIZED_STOCKIST_HOSTS: ReadonlySet<string> = new Set([
+  'artofscent.com',
+  'rustans.com',
 ]);
 
 /**
@@ -223,6 +248,7 @@ const OPEN_BEAUTY_FACTS_HOSTS: ReadonlySet<string> = new Set([
 const WIKIMEDIA_HOSTS: ReadonlySet<string> = new Set([
   'commons.wikimedia.org',
   'upload.wikimedia.org',
+  'wikidata.org',
 ]);
 
 export function normalizeHostname(rawUrlOrHost: string): string | null {
@@ -353,7 +379,30 @@ export function isAllowedOfficialStorefrontUrl(rawUrl: string): boolean {
     if (hostMatchesSet(host, BLOCKED_SOURCE_HOSTS)) {
       return false;
     }
-    return hostMatchesSet(host, OFFICIAL_STOREFRONT_HOSTS);
+    return (
+      hostMatchesSet(host, OFFICIAL_STOREFRONT_HOSTS) ||
+      hostMatchesSet(host, AUTHORIZED_STOCKIST_HOSTS)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function isValidManualBottleUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    if (isPrivateOrLoopbackHost(parsed.toString())) {
+      return false;
+    }
+    if (isBlockedHost(parsed.toString())) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -379,6 +428,7 @@ export function isAllowedDownloadImageUrl(
     if (license === 'official-storefront') {
       return (
         hostMatchesSet(host, OFFICIAL_STOREFRONT_HOSTS) ||
+        hostMatchesSet(host, AUTHORIZED_STOCKIST_HOSTS) ||
         hostMatchesSet(host, STOREFRONT_MEDIA_CDN_HOSTS)
       );
     }
@@ -436,6 +486,8 @@ export type FetchBottlesCliArgs =
       dropinDir: string;
       concurrency: number;
       force: boolean;
+      fromQa?: string;
+      retryRejected: boolean;
     }
   | {
       ok: false;
@@ -452,6 +504,8 @@ export function parseFetchBottlesArgs(
   let dropinDir = DEFAULT_DROPIN_DIR;
   let concurrency = DEFAULT_CONCURRENCY;
   let force = false;
+  let fromQa: string | undefined;
+  let retryRejected = false;
 
   const requireValue = (flag: string, idx: number): string | null => {
     const next = argv[idx + 1];
@@ -523,6 +577,16 @@ export function parseFetchBottlesArgs(
       i += 1;
     } else if (arg === '--force') {
       force = true;
+    } else if (arg === '--from-qa') {
+      const maybePath = requireValue(arg, i);
+      if (maybePath) {
+        fromQa = maybePath;
+        i += 1;
+      } else {
+        fromQa = DEFAULT_QA_DECISIONS_PATH;
+      }
+    } else if (arg === '--retry-rejected') {
+      retryRejected = true;
     } else {
       return { ok: false, error: `Unknown argument: "${arg}".` };
     }
@@ -537,7 +601,15 @@ export function parseFetchBottlesArgs(
     dropinDir,
     concurrency,
     force,
+    fromQa,
+    retryRejected,
   };
+}
+
+export function loadQaDecisions(qaFilePath: string): QaDecisionsFile {
+  const raw = fs.readFileSync(qaFilePath, 'utf8');
+  const parsed: unknown = JSON.parse(raw);
+  return QaDecisionsFileSchema.parse(parsed);
 }
 
 // ---------------------------------------------------------------------------
@@ -1146,11 +1218,41 @@ export async function politeFetch(
 export type StorefrontProductRecord = {
   title: string;
   handle: string;
+  vendor?: string;
   productUrl: string;
   imageUrl: string;
+  imageUrls: string[];
 };
 
 export type StorefrontCache = Map<string, Promise<StorefrontProductRecord[]>>;
+
+function collectUniqueUrls(
+  urls: readonly (string | null | undefined)[],
+  limit: number = MAX_CANDIDATE_URLS,
+): string[] {
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const url of urls) {
+    if (!url) continue;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    result.push(url);
+    if (result.length >= limit) break;
+  }
+  return result;
+}
+
+function firstUnrejectedUrl(
+  urls: readonly string[],
+  rejectedUrls?: ReadonlySet<string>,
+): string | null {
+  for (const url of urls) {
+    if (!rejectedUrls || !rejectedUrls.has(url)) {
+      return url;
+    }
+  }
+  return null;
+}
 
 export function inferStorefrontPlatformFromUrl(
   rawUrl: string,
@@ -1205,7 +1307,7 @@ async function fetchShopifyProductDirectly(
   productUrl: string,
   limiter: HostRateLimiter,
   fetchImpl?: typeof fetch,
-): Promise<string | null> {
+): Promise<{ imageUrl: string; imageUrls: string[] } | null> {
   if (!isAllowedOfficialStorefrontUrl(productUrl)) return null;
   const parsed = new URL(productUrl);
   if (!/\/products\/[^/]+/i.test(parsed.pathname)) return null;
@@ -1222,8 +1324,16 @@ async function fetchShopifyProductDirectly(
     const payload = (await res.json()) as {
       product?: { images?: Array<{ src?: string }>; image?: { src?: string } };
     };
-    const rawImg = payload.product?.images?.[0]?.src ?? payload.product?.image?.src;
-    return normalizeStorefrontImageUrl(rawImg, parsed.origin);
+    const rawImages = [
+      ...(payload.product?.images ?? []).map((img) => img.src),
+      payload.product?.image?.src,
+    ];
+    const imageUrls = collectUniqueUrls(
+      rawImages.map((src) => normalizeStorefrontImageUrl(src, parsed.origin)),
+      MAX_CANDIDATE_URLS,
+    );
+    if (imageUrls.length === 0) return null;
+    return { imageUrl: imageUrls[0], imageUrls };
   } catch {
     return null;
   }
@@ -1251,19 +1361,25 @@ async function fetchShopifyStorefrontProducts(
         products?: Array<{
           title?: string;
           handle?: string;
+          vendor?: string;
           images?: Array<{ src?: string }>;
         }>;
       };
       const list = data.products ?? [];
       if (list.length === 0) break;
       for (const p of list) {
-        const img = normalizeStorefrontImageUrl(p.images?.[0]?.src, normalizedOrigin);
-        if (!img || !p.title) continue;
+        const imageUrls = collectUniqueUrls(
+          (p.images ?? []).map((img) => normalizeStorefrontImageUrl(img.src, normalizedOrigin)),
+          MAX_CANDIDATE_URLS,
+        );
+        if (imageUrls.length === 0 || !p.title) continue;
         records.push({
           title: p.title,
           handle: p.handle ?? '',
+          vendor: p.vendor ?? '',
           productUrl: `${normalizedOrigin}/products/${p.handle ?? ''}`,
-          imageUrl: img,
+          imageUrl: imageUrls[0],
+          imageUrls,
         });
       }
       if (list.length < 250) break;
@@ -1300,13 +1416,17 @@ async function fetchWooCommerceStorefrontProducts(
       }>;
       if (!Array.isArray(list) || list.length === 0) break;
       for (const p of list) {
-        const img = normalizeStorefrontImageUrl(p.images?.[0]?.src, normalizedOrigin);
-        if (!img || !p.name) continue;
+        const imageUrls = collectUniqueUrls(
+          (p.images ?? []).map((img) => normalizeStorefrontImageUrl(img.src, normalizedOrigin)),
+          MAX_CANDIDATE_URLS,
+        );
+        if (imageUrls.length === 0 || !p.name) continue;
         records.push({
           title: p.name,
           handle: p.slug ?? '',
           productUrl: p.permalink ?? `${normalizedOrigin}/product/${p.slug ?? ''}`,
-          imageUrl: img,
+          imageUrl: imageUrls[0],
+          imageUrls,
         });
       }
       if (list.length < 100) break;
@@ -1359,6 +1479,7 @@ export type AdapterCandidate = {
   license: BottleManifestLicense;
   sourceUrl: string | null;
   imageUrl?: string;
+  candidateUrls?: string[];
   localFilePath?: string;
   attribution?: string | null;
 };
@@ -1369,17 +1490,22 @@ export async function findOfficialStorefrontCandidate(
   limiter: HostRateLimiter,
   cache: StorefrontCache,
   fetchImpl?: typeof fetch,
+  rejectedUrls?: ReadonlySet<string>,
 ): Promise<AdapterCandidate | null> {
   // 1. Try direct allowlisted Shopify product URLs from fragrance.sources first.
   for (const src of fragrance.sources) {
     if (!isAllowedOfficialStorefrontUrl(src)) continue;
-    const directImg = await fetchShopifyProductDirectly(src, limiter, fetchImpl);
-    if (directImg) {
-      return {
-        license: 'official-storefront',
-        sourceUrl: src,
-        imageUrl: directImg,
-      };
+    const direct = await fetchShopifyProductDirectly(src, limiter, fetchImpl);
+    if (direct) {
+      const chosen = firstUnrejectedUrl(direct.imageUrls, rejectedUrls);
+      if (chosen) {
+        return {
+          license: 'official-storefront',
+          sourceUrl: src,
+          imageUrl: chosen,
+          candidateUrls: direct.imageUrls,
+        };
+      }
     }
   }
 
@@ -1445,25 +1571,31 @@ export async function findOfficialStorefrontCandidate(
       for (const product of products) {
         const productKey = normalizeProductUrlKey(product.productUrl);
         if (productKey && normalizedSourceUrlKeys.has(productKey)) {
-          return {
-            license: 'official-storefront',
-            sourceUrl: product.productUrl,
-            imageUrl: product.imageUrl,
-          };
+          const chosen = firstUnrejectedUrl(product.imageUrls, rejectedUrls);
+          if (chosen) {
+            return {
+              license: 'official-storefront',
+              sourceUrl: product.productUrl,
+              imageUrl: chosen,
+              candidateUrls: product.imageUrls,
+            };
+          }
         }
       }
     }
 
     // 2b. Fallback to token similarity matching.
-    let best: { record: StorefrontProductRecord; score: number } | null = null;
+    let best: { record: StorefrontProductRecord; chosenUrl: string; score: number } | null = null;
     for (const product of products) {
+      const chosenUrl = firstUnrejectedUrl(product.imageUrls, rejectedUrls);
+      if (!chosenUrl) continue;
       const score = Math.max(
         computeTokenSimilarity(fragrance.name, product.title),
         computeTokenSimilarity(`${house?.name ?? ''} ${fragrance.name}`, product.title),
         computeTokenSimilarity(fragrance.slug.replace(/-/g, ' '), product.handle.replace(/-/g, ' ')),
       );
       if (score >= 0.65 && (!best || score > best.score)) {
-        best = { record: product, score };
+        best = { record: product, chosenUrl, score };
       }
     }
 
@@ -1471,7 +1603,8 @@ export async function findOfficialStorefrontCandidate(
       return {
         license: 'official-storefront',
         sourceUrl: best.record.productUrl,
-        imageUrl: best.record.imageUrl,
+        imageUrl: best.chosenUrl,
+        candidateUrls: best.record.imageUrls,
       };
     }
   }
@@ -1480,8 +1613,174 @@ export async function findOfficialStorefrontCandidate(
 }
 
 // ---------------------------------------------------------------------------
+// Adapter 2b — Authorized PH Luxury Stockists (Art of Scent, Rustan's)
+// ---------------------------------------------------------------------------
+
+const ART_OF_SCENT_ORIGIN = 'https://artofscent.com';
+const RUSTANS_ORIGIN = 'https://rustans.com';
+
+function extractShopifyHandleFromUrl(rawUrl: string | undefined): string | null {
+  if (!rawUrl) return null;
+  const match = /\/products\/([^/?#]+)/i.exec(rawUrl);
+  return match ? match[1] : null;
+}
+
+export async function findAuthorizedStockistCandidate(
+  fragrance: CatalogSeedFragrance,
+  house: CatalogSeedHouse | undefined,
+  limiter: HostRateLimiter,
+  cache: StorefrontCache,
+  fetchImpl?: typeof fetch,
+  rejectedUrls?: ReadonlySet<string>,
+): Promise<AdapterCandidate | null> {
+  const houseName = house?.name ?? fragrance.houseSlug.replace(/-/g, ' ');
+
+  // 1. Art of Scent (perfume-only Shopify store -> /products.json cached across fragrances)
+  const aosProducts = await loadStorefrontProducts(
+    ART_OF_SCENT_ORIGIN,
+    'shopify',
+    limiter,
+    cache,
+    fetchImpl,
+  );
+  let bestAos: { record: StorefrontProductRecord; chosenUrl: string; score: number } | null = null;
+  for (const product of aosProducts) {
+    if (!hasOpenBeautyFactsBrandMatch(houseName, product.vendor, product.title)) {
+      continue;
+    }
+    const chosenUrl = firstUnrejectedUrl(product.imageUrls, rejectedUrls);
+    if (!chosenUrl) continue;
+
+    const nameScore = computeTokenSimilarity(fragrance.name, product.title);
+    const fullScore = computeTokenSimilarity(
+      `${houseName} ${fragrance.name}`,
+      `${product.vendor ?? ''} ${product.title}`.trim(),
+    );
+    const score = Math.max(nameScore, fullScore);
+    if (nameScore > 0 && score >= 0.65 && (!bestAos || score > bestAos.score)) {
+      bestAos = { record: product, chosenUrl, score };
+    }
+  }
+
+  if (bestAos) {
+    return {
+      license: 'official-storefront',
+      sourceUrl: bestAos.record.productUrl,
+      imageUrl: bestAos.chosenUrl,
+      candidateUrls: bestAos.record.imageUrls,
+    };
+  }
+
+  // 2. Rustan's (full department store -> Shopify predictive search + /products/<handle>.json gallery)
+  const suggestQuery = encodeURIComponent(`${houseName} ${fragrance.name}`);
+  const suggestUrl = `${RUSTANS_ORIGIN}/search/suggest.json?q=${suggestQuery}&resources[type]=product&resources[limit]=8`;
+  const suggestRes = await politeFetch(suggestUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
+  if (!suggestRes) return null;
+
+  try {
+    const payload = (await suggestRes.json()) as {
+      resources?: {
+        results?: {
+          products?: Array<{
+            title?: string;
+            handle?: string;
+            url?: string;
+            vendor?: string;
+            image?: string;
+            featured_image?: { url?: string };
+          }>;
+        };
+      };
+    };
+
+    const candidates = payload.resources?.results?.products ?? [];
+    const ranked: Array<{
+      product: (typeof candidates)[number];
+      handle: string | null;
+      productUrl: string;
+      score: number;
+    }> = [];
+
+    for (const p of candidates) {
+      if (!p.title) continue;
+      if (!hasOpenBeautyFactsBrandMatch(houseName, p.vendor, p.title)) {
+        continue;
+      }
+      const nameScore = computeTokenSimilarity(fragrance.name, p.title);
+      const fullScore = computeTokenSimilarity(
+        `${houseName} ${fragrance.name}`,
+        `${p.vendor ?? ''} ${p.title}`.trim(),
+      );
+      const score = Math.max(nameScore, fullScore);
+      if (nameScore > 0 && score >= 0.65) {
+        const handle = p.handle ?? extractShopifyHandleFromUrl(p.url);
+        const productUrl = handle
+          ? `${RUSTANS_ORIGIN}/products/${handle}`
+          : p.url
+            ? new URL(p.url, RUSTANS_ORIGIN).toString()
+            : RUSTANS_ORIGIN;
+        ranked.push({ product: p, handle, productUrl, score });
+      }
+    }
+
+    ranked.sort((a, b) => b.score - a.score);
+
+    for (const match of ranked) {
+      let galleryUrls: string[] = [];
+      if (match.handle) {
+        const direct = await fetchShopifyProductDirectly(
+          `${RUSTANS_ORIGIN}/products/${match.handle}`,
+          limiter,
+          fetchImpl,
+        );
+        if (direct) {
+          galleryUrls = direct.imageUrls;
+        }
+      }
+
+      if (galleryUrls.length === 0) {
+        const fallbackImg = normalizeStorefrontImageUrl(
+          match.product.featured_image?.url ?? match.product.image,
+          RUSTANS_ORIGIN,
+        );
+        if (fallbackImg) {
+          galleryUrls = [fallbackImg];
+        }
+      }
+
+      const chosenUrl = firstUnrejectedUrl(galleryUrls, rejectedUrls);
+      if (chosenUrl) {
+        return {
+          license: 'official-storefront',
+          sourceUrl: match.productUrl,
+          imageUrl: chosenUrl,
+          candidateUrls: galleryUrls,
+        };
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
 // Adapter 3 — Open Beauty Facts
 // ---------------------------------------------------------------------------
+
+const CONCENTRATION_SUFFIX_RE =
+  /(?:[\s,-]+(?:\((?:eau\s+de\s+parfum|eau\s+de\s+toilette|extrait\s+de\s+parfum|eau\s+de\s+cologne|eau\s+fra[iî]che|parfum|edp|edt|extrait|cologne)\)|(?:eau\s+de\s+parfum|eau\s+de\s+toilette|extrait\s+de\s+parfum|eau\s+de\s+cologne|eau\s+fra[iî]che|parfum|edp|edt|extrait|cologne)))+\s*$/i;
+
+export function stripConcentrationSuffix(name: string): string {
+  const trimmed = name.trim();
+  const stripped = trimmed.replace(CONCENTRATION_SUFFIX_RE, '').trim();
+  return stripped.length > 0 ? stripped : trimmed;
+}
 
 export function hasOpenBeautyFactsBrandMatch(
   houseName: string,
@@ -1520,14 +1819,14 @@ export function toOpenBeautyFactsFullResUrl(rawUrl: string): string {
   return rawUrl;
 }
 
-export async function findOpenBeautyFactsCandidate(
-  fragrance: CatalogSeedFragrance,
-  house: CatalogSeedHouse | undefined,
+async function searchOpenBeautyFactsOnce(
+  houseName: string,
+  fragranceName: string,
   limiter: HostRateLimiter,
   fetchImpl?: typeof fetch,
+  rejectedUrls?: ReadonlySet<string>,
 ): Promise<AdapterCandidate | null> {
-  const houseName = house?.name ?? fragrance.houseSlug.replace(/-/g, ' ');
-  const query = encodeURIComponent(`${houseName} ${fragrance.name}`);
+  const query = encodeURIComponent(`${houseName} ${fragranceName}`);
   const searchUrl = `https://world.openbeautyfacts.org/cgi/search.pl?search_terms=${query}&search_simple=1&action=process&json=1&page_size=10`;
   const res = await politeFetch(searchUrl, limiter, {
     accept: 'application/json',
@@ -1547,7 +1846,7 @@ export async function findOpenBeautyFactsCandidate(
       }>;
     };
 
-    let best: { imageUrl: string; sourceUrl: string; score: number } | null = null;
+    const matched: Array<{ imageUrl: string; sourceUrl: string; score: number }> = [];
     for (const product of data.products ?? []) {
       const rawImageUrl = product.image_front_url ?? product.image_url;
       if (!rawImageUrl) continue;
@@ -1561,80 +1860,203 @@ export async function findOpenBeautyFactsCandidate(
       }
 
       const candidateLabel = `${product.brands ?? ''} ${product.product_name ?? ''}`.trim();
-      const nameScore = computeTokenSimilarity(fragrance.name, product.product_name ?? '');
-      const fullScore = computeTokenSimilarity(`${houseName} ${fragrance.name}`, candidateLabel);
+      const nameScore = computeTokenSimilarity(fragranceName, product.product_name ?? '');
+      const fullScore = computeTokenSimilarity(`${houseName} ${fragranceName}`, candidateLabel);
       const combined = Math.max(nameScore, fullScore);
 
-      if (combined >= 0.7 && (!best || combined > best.score)) {
-        best = {
+      if (combined >= 0.7) {
+        matched.push({
           imageUrl: fullResUrl,
           sourceUrl: product.code
             ? `https://world.openbeautyfacts.org/product/${product.code}`
             : searchUrl,
           score: combined,
-        };
+        });
       }
     }
 
+    if (matched.length === 0) return null;
+    matched.sort((a, b) => b.score - a.score);
+
+    const candidateUrls = collectUniqueUrls(
+      matched.map((m) => m.imageUrl),
+      MAX_CANDIDATE_URLS,
+    );
+    const best = matched.find((m) => !rejectedUrls || !rejectedUrls.has(m.imageUrl));
     if (!best) return null;
+
     return {
       license: 'open-beauty-facts',
       sourceUrl: best.sourceUrl,
       imageUrl: best.imageUrl,
+      candidateUrls,
     };
   } catch {
     return null;
   }
 }
 
-// ---------------------------------------------------------------------------
-// Adapter 4 — Wikimedia Commons (strictly CC0 / CC-BY / CC-BY-SA / PD)
-// ---------------------------------------------------------------------------
-
-async function findWikimediaCommonsCandidate(
+export async function findOpenBeautyFactsCandidate(
   fragrance: CatalogSeedFragrance,
   house: CatalogSeedHouse | undefined,
   limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
+  rejectedUrls?: ReadonlySet<string>,
 ): Promise<AdapterCandidate | null> {
   const houseName = house?.name ?? fragrance.houseSlug.replace(/-/g, ' ');
-  const searchQuery = encodeURIComponent(`${houseName} ${fragrance.name} perfume bottle`);
-  const apiUrl =
-    `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=8` +
-    `&gsrsearch=${searchQuery}&prop=imageinfo&iiprop=url|extmetadata|mime|size&format=json`;
+  const fullMatch = await searchOpenBeautyFactsOnce(
+    houseName,
+    fragrance.name,
+    limiter,
+    fetchImpl,
+    rejectedUrls,
+  );
+  if (fullMatch) return fullMatch;
 
-  const res = await politeFetch(apiUrl, limiter, 'application/json');
-  if (!res) return null;
+  const shortName = stripConcentrationSuffix(fragrance.name);
+  if (shortName.toLowerCase() !== fragrance.name.trim().toLowerCase()) {
+    return searchOpenBeautyFactsOnce(houseName, shortName, limiter, fetchImpl, rejectedUrls);
+  }
 
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Adapter 4 — Wikimedia Commons & Wikidata P18 (strictly CC0 / CC-BY / CC-BY-SA / PD)
+// ---------------------------------------------------------------------------
+
+type WikimediaCommonsPagesResponse = {
+  query?: {
+    pages?: Record<
+      string,
+      {
+        title?: string;
+        imageinfo?: Array<{
+          url?: string;
+          descriptionurl?: string;
+          mime?: string;
+          width?: number;
+          height?: number;
+          extmetadata?: {
+            LicenseShortName?: { value?: string };
+            Artist?: { value?: string };
+          };
+        }>;
+      }
+    >;
+  };
+};
+
+export async function findWikidataP18Candidate(
+  fragrance: CatalogSeedFragrance,
+  house: CatalogSeedHouse | undefined,
+  limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
+  rejectedUrls?: ReadonlySet<string>,
+): Promise<AdapterCandidate | null> {
+  const houseName = house?.name ?? fragrance.houseSlug.replace(/-/g, ' ');
+  const searchQuery = encodeURIComponent(`${houseName} ${fragrance.name}`);
+  const searchUrl =
+    `https://www.wikidata.org/w/api.php?action=wbsearchentities` +
+    `&search=${searchQuery}&language=en&limit=5&format=json`;
+
+  const searchRes = await politeFetch(searchUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
+  if (!searchRes) return null;
+
+  const entityIds: string[] = [];
   try {
-    const data = (await res.json()) as {
-      query?: {
-        pages?: Record<
-          string,
-          {
-            title?: string;
-            imageinfo?: Array<{
-              url?: string;
-              descriptionurl?: string;
-              mime?: string;
-              width?: number;
-              height?: number;
-              extmetadata?: {
-                LicenseShortName?: { value?: string };
-                Artist?: { value?: string };
+    const searchData = (await searchRes.json()) as {
+      search?: Array<{ id?: string; label?: string; description?: string }>;
+    };
+    const items = searchData.search ?? [];
+    for (const item of items) {
+      if (!item.id) continue;
+      const label = item.label ?? '';
+      const description = item.description ?? '';
+      const combined = `${label} ${description}`.trim();
+      if (!hasOpenBeautyFactsBrandMatch(houseName, description, label)) {
+        continue;
+      }
+      const nameScore = computeTokenSimilarity(fragrance.name, label);
+      const fullScore = computeTokenSimilarity(`${houseName} ${fragrance.name}`, combined);
+      if (nameScore >= 0.5 || fullScore >= 0.45) {
+        entityIds.push(item.id);
+      }
+      if (entityIds.length >= 3) break;
+    }
+  } catch {
+    return null;
+  }
+
+  if (entityIds.length === 0) return null;
+
+  const entitiesUrl =
+    `https://www.wikidata.org/w/api.php?action=wbgetentities` +
+    `&ids=${encodeURIComponent(entityIds.join('|'))}&props=claims&format=json`;
+  const entitiesRes = await politeFetch(entitiesUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
+  if (!entitiesRes) return null;
+
+  const p18FileNames: string[] = [];
+  try {
+    const entitiesData = (await entitiesRes.json()) as {
+      entities?: Record<
+        string,
+        {
+          claims?: {
+            P18?: Array<{
+              mainsnak?: {
+                datavalue?: {
+                  value?: unknown;
+                };
               };
             }>;
-          }
-        >;
-      };
+          };
+        }
+      >;
     };
+    for (const id of entityIds) {
+      const claims = entitiesData.entities?.[id]?.claims?.P18 ?? [];
+      for (const claim of claims) {
+        const val = claim.mainsnak?.datavalue?.value;
+        if (typeof val === 'string' && val.trim().length > 0) {
+          const normalizedTitle = val.trim().startsWith('File:')
+            ? val.trim()
+            : `File:${val.trim()}`;
+          if (!p18FileNames.includes(normalizedTitle)) {
+            p18FileNames.push(normalizedTitle);
+          }
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
 
+  if (p18FileNames.length === 0) return null;
+
+  const commonsUrl =
+    `https://commons.wikimedia.org/w/api.php?action=query` +
+    `&titles=${encodeURIComponent(p18FileNames.slice(0, MAX_CANDIDATE_URLS).join('|'))}` +
+    `&prop=imageinfo&iiprop=url|extmetadata|mime|size&format=json`;
+  const commonsRes = await politeFetch(commonsUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
+  if (!commonsRes) return null;
+
+  try {
+    const data = (await commonsRes.json()) as WikimediaCommonsPagesResponse;
     const pages = Object.values(data.query?.pages ?? {});
-    let best: {
-      imageUrl: string;
-      sourceUrl: string;
-      attribution: string;
-      score: number;
-    } | null = null;
+    const valid: Array<{ imageUrl: string; sourceUrl: string; attribution: string }> = [];
 
     for (const page of pages) {
       const info = page.imageinfo?.[0];
@@ -1645,33 +2067,109 @@ async function findWikimediaCommonsCandidate(
       const licenseShort = info.extmetadata?.LicenseShortName?.value ?? '';
       if (!isAllowedWikimediaLicense(licenseShort)) continue;
 
-      const cleanTitle = (page.title ?? '').replace(/^File:/i, '').replace(/\.[^.]+$/, '');
-      const score = computeTokenSimilarity(`${houseName} ${fragrance.name}`, cleanTitle);
-      if (score < 0.55) continue;
-
       const artist = stripSimpleHtml(info.extmetadata?.Artist?.value ?? 'Wikimedia Commons');
-      const attribution = `${licenseShort.trim()} — ${artist}`;
-
-      if (!best || score > best.score) {
-        best = {
-          imageUrl: info.url,
-          sourceUrl: info.descriptionurl ?? info.url,
-          attribution,
-          score,
-        };
-      }
+      valid.push({
+        imageUrl: info.url,
+        sourceUrl: info.descriptionurl ?? info.url,
+        attribution: `${licenseShort.trim()} — ${artist}`,
+      });
     }
 
-    if (!best) return null;
+    if (valid.length === 0) return null;
+    const candidateUrls = collectUniqueUrls(
+      valid.map((v) => v.imageUrl),
+      MAX_CANDIDATE_URLS,
+    );
+    const chosen = valid.find((v) => !rejectedUrls || !rejectedUrls.has(v.imageUrl));
+    if (!chosen) return null;
+
     return {
       license: 'wikimedia-cc',
-      sourceUrl: best.sourceUrl,
-      imageUrl: best.imageUrl,
-      attribution: best.attribution,
+      sourceUrl: chosen.sourceUrl,
+      imageUrl: chosen.imageUrl,
+      candidateUrls,
+      attribution: chosen.attribution,
     };
   } catch {
     return null;
   }
+}
+
+export async function findWikimediaCommonsCandidate(
+  fragrance: CatalogSeedFragrance,
+  house: CatalogSeedHouse | undefined,
+  limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
+  rejectedUrls?: ReadonlySet<string>,
+): Promise<AdapterCandidate | null> {
+  const houseName = house?.name ?? fragrance.houseSlug.replace(/-/g, ' ');
+  const searchQuery = encodeURIComponent(`${houseName} ${fragrance.name} perfume bottle`);
+  const apiUrl =
+    `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=8` +
+    `&gsrsearch=${searchQuery}&prop=imageinfo&iiprop=url|extmetadata|mime|size&format=json`;
+
+  const res = await politeFetch(apiUrl, limiter, {
+    accept: 'application/json',
+    maxBytes: MAX_JSON_RESPONSE_BYTES,
+    fetchImpl,
+  });
+
+  if (res) {
+    try {
+      const data = (await res.json()) as WikimediaCommonsPagesResponse;
+      const pages = Object.values(data.query?.pages ?? {});
+      const matched: Array<{
+        imageUrl: string;
+        sourceUrl: string;
+        attribution: string;
+        score: number;
+      }> = [];
+
+      for (const page of pages) {
+        const info = page.imageinfo?.[0];
+        if (!info?.url) continue;
+        if (!info.mime || !/^image\/(png|jpeg|webp)$/i.test(info.mime)) continue;
+        if (!isAllowedDownloadImageUrl(info.url, 'wikimedia-cc')) continue;
+
+        const licenseShort = info.extmetadata?.LicenseShortName?.value ?? '';
+        if (!isAllowedWikimediaLicense(licenseShort)) continue;
+
+        const cleanTitle = (page.title ?? '').replace(/^File:/i, '').replace(/\.[^.]+$/, '');
+        const score = computeTokenSimilarity(`${houseName} ${fragrance.name}`, cleanTitle);
+        if (score < 0.55) continue;
+
+        const artist = stripSimpleHtml(info.extmetadata?.Artist?.value ?? 'Wikimedia Commons');
+        matched.push({
+          imageUrl: info.url,
+          sourceUrl: info.descriptionurl ?? info.url,
+          attribution: `${licenseShort.trim()} — ${artist}`,
+          score,
+        });
+      }
+
+      if (matched.length > 0) {
+        matched.sort((a, b) => b.score - a.score);
+        const candidateUrls = collectUniqueUrls(
+          matched.map((m) => m.imageUrl),
+          MAX_CANDIDATE_URLS,
+        );
+        const best = matched.find((m) => !rejectedUrls || !rejectedUrls.has(m.imageUrl));
+        if (best) {
+          return {
+            license: 'wikimedia-cc',
+            sourceUrl: best.sourceUrl,
+            imageUrl: best.imageUrl,
+            candidateUrls,
+            attribution: best.attribution,
+          };
+        }
+      }
+    } catch {
+      // fall through to Wikidata P18
+    }
+  }
+
+  return findWikidataP18Candidate(fragrance, house, limiter, fetchImpl, rejectedUrls);
 }
 
 // ---------------------------------------------------------------------------
@@ -1704,18 +2202,25 @@ export async function prepareOpaqueImageOutput(
 async function fetchCandidateBuffer(
   candidate: AdapterCandidate,
   limiter: HostRateLimiter,
+  fetchImpl?: typeof fetch,
+  allowValidatedPublicUrl = false,
 ): Promise<Buffer | null> {
   if (candidate.localFilePath) {
     return fs.readFileSync(candidate.localFilePath);
   }
   if (!candidate.imageUrl) return null;
-  if (!isAllowedDownloadImageUrl(candidate.imageUrl, candidate.license)) {
+  if (allowValidatedPublicUrl) {
+    if (!isValidManualBottleUrl(candidate.imageUrl)) {
+      return null;
+    }
+  } else if (!isAllowedDownloadImageUrl(candidate.imageUrl, candidate.license)) {
     return null;
   }
 
   const res = await politeFetch(candidate.imageUrl, limiter, {
     accept: 'image/*',
     maxBytes: MAX_IMAGE_RESPONSE_BYTES,
+    fetchImpl,
   });
   if (!res) return null;
   const arrayBuffer = await res.arrayBuffer();
@@ -1729,12 +2234,13 @@ async function fetchCandidateBuffer(
 export async function runFetchBottlesCli(
   argv: readonly string[],
   repoRoot: string = process.cwd(),
+  fetchImpl?: typeof fetch,
 ): Promise<number> {
   const args = parseFetchBottlesArgs(argv);
   if (!args.ok) {
     console.error(`Error: ${args.error}`);
     console.error(
-      'Usage: npm run catalog:fetch-bottles -- [--wave 1] [--tier <originTier>] [--top <N>] [--slug <slug>] [--dropin <dir>] [--concurrency <N>] [--force]',
+      'Usage: npm run catalog:fetch-bottles -- [--wave 1] [--tier <originTier>] [--top <N>] [--slug <slug>] [--dropin <dir>] [--concurrency <N>] [--force] [--from-qa [path]] [--retry-rejected]',
     );
     return 1;
   }
@@ -1767,20 +2273,83 @@ export async function runFetchBottlesCli(
   fs.mkdirSync(dropinDir, { recursive: true });
 
   const fetchState = loadFetchState(statePath);
-  const targets = selectTargetFragrances(seed.fragrances, manifest, fetchState, {
-    wave: args.wave,
-    tier: args.tier,
-    top: args.top,
-    slugs: args.slugs,
-    force: args.force,
-  });
+
+  const isQaMode = Boolean(args.fromQa || args.retryRejected);
+  let qaDecisions: QaDecisionsFile | null = null;
+  let targets: CatalogSeedFragrance[];
+
+  if (isQaMode) {
+    const qaPath = path.resolve(repoRoot, args.fromQa ?? DEFAULT_QA_DECISIONS_PATH);
+    if (!fs.existsSync(qaPath)) {
+      console.error(`Error: QA decisions file not found at ${qaPath}`);
+      return 1;
+    }
+    qaDecisions = loadQaDecisions(qaPath);
+
+    // Pre-pass: record previous imageUrl into rejectedUrls for all wrong-photo decisions.
+    let stateMutated = false;
+    for (const [slug, decision] of Object.entries(qaDecisions.decisions)) {
+      if (decision.reason === 'wrong-photo') {
+        const existing = fetchState.entries[slug];
+        if (existing?.imageUrl) {
+          const prevRejected = existing.rejectedUrls ?? [];
+          if (!prevRejected.includes(existing.imageUrl)) {
+            existing.rejectedUrls = [...prevRejected, existing.imageUrl];
+            stateMutated = true;
+          }
+        }
+      }
+    }
+    if (stateMutated) {
+      fetchState.updatedAt = new Date().toISOString();
+      saveFetchState(statePath, fetchState);
+    }
+
+    const qaTargetSlugs = new Set<string>();
+    for (const [slug, manualUrl] of Object.entries(qaDecisions.manualUrls ?? {})) {
+      if (manualUrl.trim().length > 0) {
+        qaTargetSlugs.add(slug);
+      }
+    }
+    for (const [slug, decision] of Object.entries(qaDecisions.decisions)) {
+      const currentImageUrl = fetchState.entries[slug]?.imageUrl ?? null;
+      const selectedCandidateUrl = decision.selectedCandidateUrl?.trim() ?? '';
+      if (selectedCandidateUrl && selectedCandidateUrl !== currentImageUrl) {
+        qaTargetSlugs.add(slug);
+      } else if (decision.reason === 'wrong-photo') {
+        qaTargetSlugs.add(slug);
+      } else if (args.retryRejected && decision.status === 'rejected') {
+        qaTargetSlugs.add(slug);
+      }
+    }
+
+    const requestedSlugs = args.slugs.length > 0 ? new Set(args.slugs) : null;
+    const excludedSet = new Set(manifest.excludedSlugs);
+    const filteredQa = seed.fragrances.filter((f) => {
+      if (!qaTargetSlugs.has(f.slug)) return false;
+      if (requestedSlugs && !requestedSlugs.has(f.slug)) return false;
+      if (excludedSet.has(f.slug)) return false;
+      if (args.tier && f.originTier !== args.tier) return false;
+      return true;
+    });
+
+    targets = args.top !== undefined ? filteredQa.slice(0, args.top) : filteredQa;
+  } else {
+    targets = selectTargetFragrances(seed.fragrances, manifest, fetchState, {
+      wave: args.wave,
+      tier: args.tier,
+      top: args.top,
+      slugs: args.slugs,
+      force: args.force,
+    });
+  }
 
   const houseBySlug = new Map<string, CatalogSeedHouse>(
     seed.houses.map((h) => [h.slug, h]),
   );
 
   console.log(
-    `Bottle fetcher: targeting ${targets.length} fragrance(s) (concurrency=${args.concurrency}, force=${args.force})`,
+    `Bottle fetcher: targeting ${targets.length} fragrance(s) (concurrency=${args.concurrency}, force=${args.force || isQaMode}${isQaMode ? ', mode=from-qa' : ''})`,
   );
 
   const limiter = new HostRateLimiter();
@@ -1807,11 +2376,324 @@ export async function runFetchBottlesCli(
     await persistChain;
   };
 
+  const routeAndSaveBuffer = async (
+    slug: string,
+    buffer: Buffer,
+    meta: {
+      license: BottleManifestLicense;
+      sourceUrl: string | null;
+      imageUrl: string | null;
+      candidateUrls?: string[];
+      rejectedUrls?: string[];
+      attribution?: string | null;
+    },
+    nowIso: string,
+  ): Promise<
+    | { ok: true }
+    | { ok: false; message: string }
+  > => {
+    const triage = await triageBottleImageBuffer(buffer);
+    if (!triage.ok) {
+      return { ok: false, message: triage.message };
+    }
+
+    const candidateUrls =
+      meta.candidateUrls && meta.candidateUrls.length > 0
+        ? collectUniqueUrls(meta.candidateUrls, MAX_CANDIDATE_URLS)
+        : meta.imageUrl
+          ? [meta.imageUrl]
+          : undefined;
+    const rejectedUrls =
+      meta.rejectedUrls && meta.rejectedUrls.length > 0
+        ? Array.from(new Set(meta.rejectedUrls))
+        : undefined;
+
+    if (triage.triageBucket === 'native-alpha') {
+      const pngOut =
+        triage.format === 'png'
+          ? buffer
+          : await sharp(buffer).png().toBuffer();
+      removeSlugFiles(needsCutoutDir, slug);
+      removeSlugFiles(originalsDir, slug);
+      removeSlugFiles(readyDir, slug);
+      fs.writeFileSync(path.join(readyDir, `${slug}.png`), pngOut);
+
+      const bucket: TriageBucket =
+        meta.license === 'brand-press-kit' ? 'press-kit' : 'native-alpha';
+      if (bucket === 'press-kit') {
+        stats.pressKit += 1;
+      } else {
+        stats.nativeAlpha += 1;
+      }
+
+      await recordEntry({
+        slug,
+        status: 'fetched',
+        sourceUrl: meta.sourceUrl,
+        imageUrl: meta.imageUrl,
+        ...(candidateUrls ? { candidateUrls } : {}),
+        ...(rejectedUrls ? { rejectedUrls } : {}),
+        license: meta.license,
+        triageBucket: bucket,
+        attribution: meta.attribution ?? null,
+        error: null,
+        fetchedAt: nowIso,
+      });
+      return { ok: true };
+    }
+
+    // Opaque image -> transcode non-jpeg/png/webp (e.g. avif/tiff/gif) to PNG,
+    // remove any stale files for this slug, then write to needs-cutout + originals.
+    const opaqueOut = await prepareOpaqueImageOutput(buffer, triage.format);
+    removeSlugFiles(readyDir, slug);
+    removeSlugFiles(needsCutoutDir, slug);
+    removeSlugFiles(originalsDir, slug);
+    fs.writeFileSync(
+      path.join(needsCutoutDir, `${slug}.${opaqueOut.ext}`),
+      opaqueOut.buffer,
+    );
+    fs.writeFileSync(
+      path.join(originalsDir, `${slug}.${opaqueOut.ext}`),
+      opaqueOut.buffer,
+    );
+    stats.needsCutout += 1;
+
+    await recordEntry({
+      slug,
+      status: 'fetched',
+      sourceUrl: meta.sourceUrl,
+      imageUrl: meta.imageUrl,
+      ...(candidateUrls ? { candidateUrls } : {}),
+      ...(rejectedUrls ? { rejectedUrls } : {}),
+      license: meta.license,
+      triageBucket: 'needs-cutout',
+      attribution: meta.attribution ?? null,
+      error: null,
+      fetchedAt: nowIso,
+    });
+    return { ok: true };
+  };
+
   const processFragrance = async (fragrance: CatalogSeedFragrance) => {
     const house = houseBySlug.get(fragrance.houseSlug);
     const nowIso = new Date().toISOString();
+    const existingEntry = fetchState.entries[fragrance.slug];
+    const rejectedList = Array.from(new Set(existingEntry?.rejectedUrls ?? []));
+    const rejectedSet = new Set<string>(rejectedList);
+    const existingCandidates = existingEntry?.candidateUrls ?? [];
 
     try {
+      // QA Recovery fast-paths: (a) manualUrls, (b) selectedCandidateUrl, (c) remaining candidateUrls
+      if (isQaMode && qaDecisions) {
+        const manualUrl = qaDecisions.manualUrls?.[fragrance.slug]?.trim();
+        if (manualUrl) {
+          if (!isValidManualBottleUrl(manualUrl)) {
+            removeSlugFiles(readyDir, fragrance.slug);
+            removeSlugFiles(needsCutoutDir, fragrance.slug);
+            removeSlugFiles(originalsDir, fragrance.slug);
+            stats.errors += 1;
+            await recordEntry({
+              slug: fragrance.slug,
+              status: 'error',
+              sourceUrl: manualUrl,
+              imageUrl: null,
+              ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+              ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
+              license: 'official-storefront',
+              triageBucket: null,
+              attribution: null,
+              error: `Invalid or blocked manual URL: ${manualUrl}`,
+              fetchedAt: nowIso,
+            });
+            return;
+          }
+
+          const buffer = await fetchCandidateBuffer(
+            {
+              license: 'official-storefront',
+              sourceUrl: manualUrl,
+              imageUrl: manualUrl,
+            },
+            limiter,
+            fetchImpl,
+            true,
+          );
+          if (!buffer) {
+            removeSlugFiles(readyDir, fragrance.slug);
+            removeSlugFiles(needsCutoutDir, fragrance.slug);
+            removeSlugFiles(originalsDir, fragrance.slug);
+            stats.errors += 1;
+            await recordEntry({
+              slug: fragrance.slug,
+              status: 'error',
+              sourceUrl: manualUrl,
+              imageUrl: null,
+              ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+              ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
+              license: 'official-storefront',
+              triageBucket: null,
+              attribution: null,
+              error: `Failed to download manual URL: ${manualUrl}`,
+              fetchedAt: nowIso,
+            });
+            return;
+          }
+
+          const saved = await routeAndSaveBuffer(
+            fragrance.slug,
+            buffer,
+            {
+              license: 'official-storefront',
+              sourceUrl: manualUrl,
+              imageUrl: manualUrl,
+              candidateUrls: collectUniqueUrls([manualUrl, ...existingCandidates], MAX_CANDIDATE_URLS),
+              rejectedUrls: rejectedList,
+            },
+            nowIso,
+          );
+          if (!saved.ok) {
+            removeSlugFiles(readyDir, fragrance.slug);
+            removeSlugFiles(needsCutoutDir, fragrance.slug);
+            removeSlugFiles(originalsDir, fragrance.slug);
+            stats.rejectedHeuristics += 1;
+            await recordEntry({
+              slug: fragrance.slug,
+              status: 'rejected-heuristics',
+              sourceUrl: manualUrl,
+              imageUrl: null,
+              ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+              ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
+              license: 'official-storefront',
+              triageBucket: null,
+              attribution: null,
+              error: saved.message,
+              fetchedAt: nowIso,
+            });
+          }
+          return;
+        }
+
+        const decision = qaDecisions.decisions[fragrance.slug];
+        const selectedCandidateUrl = decision?.selectedCandidateUrl?.trim();
+        if (selectedCandidateUrl && selectedCandidateUrl !== existingEntry?.imageUrl) {
+          if (!isValidManualBottleUrl(selectedCandidateUrl) || rejectedSet.has(selectedCandidateUrl)) {
+            stats.errors += 1;
+            await recordEntry({
+              slug: fragrance.slug,
+              status: 'error',
+              sourceUrl: existingEntry?.sourceUrl ?? selectedCandidateUrl,
+              imageUrl: null,
+              ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+              ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
+              license: existingEntry?.license ?? 'official-storefront',
+              triageBucket: null,
+              attribution: existingEntry?.attribution ?? null,
+              error: `Invalid, blocked, or rejected selectedCandidateUrl: ${selectedCandidateUrl}`,
+              fetchedAt: nowIso,
+            });
+            return;
+          }
+
+          const effectiveLicense: BottleManifestLicense =
+            existingEntry?.license ?? 'official-storefront';
+          const buffer = await fetchCandidateBuffer(
+            {
+              license: effectiveLicense,
+              sourceUrl: existingEntry?.sourceUrl ?? selectedCandidateUrl,
+              imageUrl: selectedCandidateUrl,
+            },
+            limiter,
+            fetchImpl,
+            true,
+          );
+          if (!buffer) {
+            stats.errors += 1;
+            await recordEntry({
+              slug: fragrance.slug,
+              status: 'error',
+              sourceUrl: existingEntry?.sourceUrl ?? selectedCandidateUrl,
+              imageUrl: null,
+              ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+              ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
+              license: effectiveLicense,
+              triageBucket: null,
+              attribution: existingEntry?.attribution ?? null,
+              error: `Failed to download selectedCandidateUrl: ${selectedCandidateUrl}`,
+              fetchedAt: nowIso,
+            });
+            return;
+          }
+
+          const saved = await routeAndSaveBuffer(
+            fragrance.slug,
+            buffer,
+            {
+              license: effectiveLicense,
+              sourceUrl: existingEntry?.sourceUrl ?? selectedCandidateUrl,
+              imageUrl: selectedCandidateUrl,
+              candidateUrls: collectUniqueUrls(
+                [...existingCandidates, selectedCandidateUrl],
+                MAX_CANDIDATE_URLS,
+              ),
+              rejectedUrls: rejectedList,
+              attribution: existingEntry?.attribution ?? null,
+            },
+            nowIso,
+          );
+          if (!saved.ok) {
+            stats.rejectedHeuristics += 1;
+            await recordEntry({
+              slug: fragrance.slug,
+              status: 'rejected-heuristics',
+              sourceUrl: existingEntry?.sourceUrl ?? selectedCandidateUrl,
+              imageUrl: null,
+              ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+              ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
+              license: effectiveLicense,
+              triageBucket: null,
+              attribution: existingEntry?.attribution ?? null,
+              error: saved.message,
+              fetchedAt: nowIso,
+            });
+          }
+          return;
+        }
+
+        // Case (c): wrong-photo or --retry-rejected -> try next unrejected URL in candidateUrls first
+        const remainingCandidates = existingCandidates.filter((url) => !rejectedSet.has(url));
+        const effectiveLicense: BottleManifestLicense =
+          existingEntry?.license ?? 'official-storefront';
+        for (const candidateUrl of remainingCandidates) {
+          const buffer = await fetchCandidateBuffer(
+            {
+              license: effectiveLicense,
+              sourceUrl: existingEntry?.sourceUrl ?? candidateUrl,
+              imageUrl: candidateUrl,
+            },
+            limiter,
+            fetchImpl,
+          );
+          if (!buffer) continue;
+
+          const saved = await routeAndSaveBuffer(
+            fragrance.slug,
+            buffer,
+            {
+              license: effectiveLicense,
+              sourceUrl: existingEntry?.sourceUrl ?? candidateUrl,
+              imageUrl: candidateUrl,
+              candidateUrls: existingCandidates,
+              rejectedUrls: rejectedList,
+              attribution: existingEntry?.attribution ?? null,
+            },
+            nowIso,
+          );
+          if (saved.ok) {
+            return;
+          }
+        }
+      }
+
       const adapterSteps: Array<() => Promise<AdapterCandidate | null>> = [
         async () => {
           const localFile = findPressKitFile(dropinDir, fragrance.slug);
@@ -1822,87 +2704,110 @@ export async function runFetchBottlesCli(
             localFilePath: localFile,
           };
         },
-        () => findOfficialStorefrontCandidate(fragrance, house, limiter, storefrontCache),
-        () => findOpenBeautyFactsCandidate(fragrance, house, limiter),
-        () => findWikimediaCommonsCandidate(fragrance, house, limiter),
+        () =>
+          findOfficialStorefrontCandidate(
+            fragrance,
+            house,
+            limiter,
+            storefrontCache,
+            fetchImpl,
+            rejectedSet,
+          ),
+        () =>
+          findAuthorizedStockistCandidate(
+            fragrance,
+            house,
+            limiter,
+            storefrontCache,
+            fetchImpl,
+            rejectedSet,
+          ),
+        () => findOpenBeautyFactsCandidate(fragrance, house, limiter, fetchImpl, rejectedSet),
+        () => findWikimediaCommonsCandidate(fragrance, house, limiter, fetchImpl, rejectedSet),
       ];
 
       let lastHeuristicRejection: string | null = null;
       let lastRejectedSourceUrl: string | null = null;
       let lastRejectedLicense: BottleManifestLicense | null = null;
+      let discoveredCandidates: string[] = [...existingCandidates];
 
       for (const runAdapter of adapterSteps) {
         const candidate = await runAdapter();
         if (!candidate) continue;
 
-        const buffer = await fetchCandidateBuffer(candidate, limiter);
-        if (!buffer) continue;
+        if (candidate.candidateUrls && candidate.candidateUrls.length > 0) {
+          discoveredCandidates = collectUniqueUrls(
+            [...candidate.candidateUrls, ...discoveredCandidates],
+            MAX_CANDIDATE_URLS,
+          );
+        } else if (candidate.imageUrl) {
+          discoveredCandidates = collectUniqueUrls(
+            [candidate.imageUrl, ...discoveredCandidates],
+            MAX_CANDIDATE_URLS,
+          );
+        }
 
-        const triage = await triageBottleImageBuffer(buffer);
-        if (!triage.ok) {
-          lastHeuristicRejection = triage.message;
+        if (candidate.localFilePath) {
+          const buffer = await fetchCandidateBuffer(candidate, limiter, fetchImpl);
+          if (!buffer) continue;
+          const saved = await routeAndSaveBuffer(
+            fragrance.slug,
+            buffer,
+            {
+              license: candidate.license,
+              sourceUrl: candidate.sourceUrl,
+              imageUrl: null,
+              candidateUrls: discoveredCandidates,
+              rejectedUrls: rejectedList,
+              attribution: candidate.attribution ?? null,
+            },
+            nowIso,
+          );
+          if (saved.ok) return;
+          lastHeuristicRejection = saved.message;
           lastRejectedSourceUrl = candidate.sourceUrl;
           lastRejectedLicense = candidate.license;
           continue;
         }
 
-        if (triage.triageBucket === 'native-alpha') {
-          const pngOut =
-            triage.format === 'png'
-              ? buffer
-              : await sharp(buffer).png().toBuffer();
-          removeSlugFiles(needsCutoutDir, fragrance.slug);
-          removeSlugFiles(readyDir, fragrance.slug);
-          fs.writeFileSync(path.join(readyDir, `${fragrance.slug}.png`), pngOut);
+        const urlsToTry = collectUniqueUrls(
+          [candidate.imageUrl, ...(candidate.candidateUrls ?? [])],
+          MAX_CANDIDATE_URLS,
+        ).filter((url) => !rejectedSet.has(url));
 
-          const bucket: TriageBucket =
-            candidate.license === 'brand-press-kit' ? 'press-kit' : 'native-alpha';
-          if (bucket === 'press-kit') {
-            stats.pressKit += 1;
-          } else {
-            stats.nativeAlpha += 1;
-          }
+        for (const imageUrl of urlsToTry) {
+          const buffer = await fetchCandidateBuffer(
+            { ...candidate, imageUrl },
+            limiter,
+            fetchImpl,
+          );
+          if (!buffer) continue;
 
-          await recordEntry({
-            slug: fragrance.slug,
-            status: 'fetched',
-            sourceUrl: candidate.sourceUrl,
-            license: candidate.license,
-            triageBucket: bucket,
-            attribution: candidate.attribution ?? null,
-            error: null,
-            fetchedAt: nowIso,
-          });
-          return;
+          const saved = await routeAndSaveBuffer(
+            fragrance.slug,
+            buffer,
+            {
+              license: candidate.license,
+              sourceUrl: candidate.sourceUrl,
+              imageUrl,
+              candidateUrls: discoveredCandidates,
+              rejectedUrls: rejectedList,
+              attribution: candidate.attribution ?? null,
+            },
+            nowIso,
+          );
+          if (saved.ok) return;
+
+          lastHeuristicRejection = saved.message;
+          lastRejectedSourceUrl = candidate.sourceUrl;
+          lastRejectedLicense = candidate.license;
         }
+      }
 
-        // Opaque image -> transcode non-jpeg/png/webp (e.g. avif/tiff/gif) to PNG,
-        // remove any stale files for this slug, then write to needs-cutout + originals.
-        const opaqueOut = await prepareOpaqueImageOutput(buffer, triage.format);
+      if (isQaMode) {
         removeSlugFiles(readyDir, fragrance.slug);
         removeSlugFiles(needsCutoutDir, fragrance.slug);
         removeSlugFiles(originalsDir, fragrance.slug);
-        fs.writeFileSync(
-          path.join(needsCutoutDir, `${fragrance.slug}.${opaqueOut.ext}`),
-          opaqueOut.buffer,
-        );
-        fs.writeFileSync(
-          path.join(originalsDir, `${fragrance.slug}.${opaqueOut.ext}`),
-          opaqueOut.buffer,
-        );
-        stats.needsCutout += 1;
-
-        await recordEntry({
-          slug: fragrance.slug,
-          status: 'fetched',
-          sourceUrl: candidate.sourceUrl,
-          license: candidate.license,
-          triageBucket: 'needs-cutout',
-          attribution: candidate.attribution ?? null,
-          error: null,
-          fetchedAt: nowIso,
-        });
-        return;
       }
 
       if (lastHeuristicRejection) {
@@ -1911,6 +2816,9 @@ export async function runFetchBottlesCli(
           slug: fragrance.slug,
           status: 'rejected-heuristics',
           sourceUrl: lastRejectedSourceUrl,
+          imageUrl: null,
+          ...(discoveredCandidates.length > 0 ? { candidateUrls: discoveredCandidates } : {}),
+          ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
           license: lastRejectedLicense,
           triageBucket: null,
           attribution: null,
@@ -1925,6 +2833,9 @@ export async function runFetchBottlesCli(
         slug: fragrance.slug,
         status: 'not-found',
         sourceUrl: null,
+        imageUrl: null,
+        ...(discoveredCandidates.length > 0 ? { candidateUrls: discoveredCandidates } : {}),
+        ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
         license: null,
         triageBucket: null,
         attribution: null,
@@ -1937,6 +2848,9 @@ export async function runFetchBottlesCli(
         slug: fragrance.slug,
         status: 'error',
         sourceUrl: null,
+        imageUrl: null,
+        ...(existingCandidates.length > 0 ? { candidateUrls: existingCandidates } : {}),
+        ...(rejectedList.length > 0 ? { rejectedUrls: rejectedList } : {}),
         license: null,
         triageBucket: null,
         attribution: null,
