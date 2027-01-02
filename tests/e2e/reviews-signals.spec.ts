@@ -197,7 +197,7 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await expect(reviewCardA).toContainText('Updated review: smoky drydown shines');
 
     // 3. Automatic Ownership Badge sync via Shelf Entry writes (Tried -> Owned Full Bottle)
-    await page.getByRole('button', { name: /Add to Collection/i }).click();
+    await page.locator('button.detail-shelf-btn').click();
     const shelfSheet = page.locator(`[data-responsive-sheet="${expectedSheetKind}"]`).last();
     await expect(shelfSheet).toBeVisible();
 
@@ -223,7 +223,7 @@ test.describe('Editable Tropical Reviews, Automatic Ownership Badges & Community
     await expect(reviewCardA.locator('[data-ownership-badge="Tried"]')).toBeVisible();
 
     // Update Shelf Entry from Tried -> Owned + Full Bottle
-    await page.getByRole('button', { name: /In Collection/i }).click();
+    await page.locator('button.detail-shelf-btn').click();
     await expect(shelfSheet).toBeVisible();
     await expect(shelfSheet.getByRole('button', { name: /Save Changes/i })).toBeEnabled();
     await shelfSheet.getByRole('button', { name: 'Owned', exact: true }).click();

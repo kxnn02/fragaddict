@@ -146,9 +146,9 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     expect(blendingAudit.broken).toEqual([]);
     expect(blendingAudit.isolatingAncestors).toEqual([]);
 
-    // Floating PH climate pill switches Wall to localized #1D1C1A Vitrine Night alcove on Night
+    // Floating PH climate pill switches Wall to localized #1D1C1A Vitrine Night alcove on Date & Night
     const climateGroup = page.getByRole('group', { name: 'Tropical climate spotlight' });
-    await climateGroup.getByRole('button', { name: 'Night', exact: true }).click();
+    await climateGroup.getByRole('button', { name: 'Date & Night', exact: true }).click();
     await expect(wall).toHaveAttribute('data-mood', 'night');
     const nightBg = await wall
       .locator('.wall-bottles-row')
@@ -205,9 +205,9 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     await expect(wall.locator('[data-shelf-entry]')).toHaveCount(6);
 
     // Deterministic Owned Breakdown checks for @mikoscent
-    const breakdownSection = page.locator('section[aria-label="Owned Shelf breakdown"]');
+    const breakdownSection = page.locator('section[aria-label="Collection breakdown"]');
     await expect(breakdownSection).toBeVisible();
-    await expect(breakdownSection).toContainText('6 Owned Fragrances');
+    await expect(breakdownSection).toContainText('6 owned fragrances');
     const formatCard = breakdownSection.locator('[data-breakdown-card="formats"]');
     await expect(formatCard).toContainText('Full Bottle');
     await expect(formatCard).toContainText('4 (67%)');
@@ -223,7 +223,7 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     await expect(accordCard).toContainText('Smoky');
     const wearCard = breakdownSection.locator('[data-breakdown-card="wear-contexts"]');
     await expect(wearCard).toContainText('Hot & Humid');
-    await expect(wearCard).toContainText('All 5 tropical contexts covered');
+    await expect(wearCard).toContainText('All 5 situations covered');
 
     // Status tabs: Wishlist (2), Tried (2), back to Owned (6)
     await page.getByRole('tab', { name: /Wishlist/i }).click();

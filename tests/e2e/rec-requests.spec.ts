@@ -105,7 +105,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     await page.goto(`/ask/${SEEDED_REC_ID}`, { waitUntil: 'load' });
     await expect(page.locator('[data-rec-detail-id]')).toBeVisible();
     await expect(page.locator('[data-shelf-snapshot="true"]')).toContainText(
-      'Public Owned Collection Snapshot',
+      'Collection attached (6)',
     );
     await expect(page.locator('[data-tagged-fragrance="scent-therapy-woody-sage"]')).toBeVisible();
 

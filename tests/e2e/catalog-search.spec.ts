@@ -21,7 +21,9 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
 
     await page.goto('/', { waitUntil: 'load' });
 
-    const combobox = page.getByRole('combobox', { name: 'Search catalog' });
+    const combobox = page.getByRole('combobox', {
+      name: 'Search fragrances, houses, or aliases',
+    });
     await expect(combobox).toBeVisible();
 
     if (testInfo.project.name === 'mobile') {
@@ -42,7 +44,9 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
 
     // Return to Discover, type "aventis", preview Creed Aventus, press Enter -> /catalog?q=aventis
     await page.goto('/', { waitUntil: 'load' });
-    const searchAgain = page.getByRole('combobox', { name: 'Search catalog' });
+    const searchAgain = page.getByRole('combobox', {
+      name: 'Search fragrances, houses, or aliases',
+    });
     await searchAgain.fill('aventis');
     await expect(popup).toBeVisible();
     await expect(popup).toContainText('Creed');
@@ -115,7 +119,7 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
     const metaDesc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(metaDesc && metaDesc.trim().length).toBeGreaterThan(20);
     await expect(page.locator('[data-specimen-slug]')).toHaveCount(20);
-    await expect(page.getByText('20 of 20 Fragrances')).toBeVisible();
+    await expect(page.getByText('20 of 20 fragrances')).toBeVisible();
 
     // Non-ecommerce boundary and zero horizontal overflow
     const mainText = await page.locator('main').innerText();
@@ -152,8 +156,8 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
     await expect(page.locator('[data-specimen-slug="french-avenue-liquid-brun"]')).toBeVisible();
     await expect(page.locator('[data-specimen-slug]')).toHaveCount(1);
 
-    // Also verify Has Dupes + Wear Context filter
-    await page.goto('/catalog?dupe=has-dupes&wear=Commute+%2F+Heat', { waitUntil: 'load' });
+    // Also verify Has Dupes + Best for filter
+    await page.goto('/catalog?dupe=has-dupes&wear=Hot+%26+Humid', { waitUntil: 'load' });
     await expect(page.locator('[data-specimen-slug="creed-aventus"]')).toBeVisible();
     await expect(page.locator('[data-specimen-slug="jo-malone-wood-sage-sea-salt"]')).toBeVisible();
     await expect(page.locator('[data-specimen-slug="french-avenue-liquid-brun"]')).toHaveCount(0);
@@ -256,12 +260,12 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
       await page.goto('/', { waitUntil: 'load' });
       await expect(page.locator('[data-specimen-slug]')).toHaveCount(24);
       const exploreAllPattern = new RegExp(
-        `Explore all ${expectedTotal} Fragrances in Catalog`,
+        `Browse all ${expectedTotal} fragrances`,
         'i',
       );
       await expect(page.getByRole('link', { name: exploreAllPattern })).toBeVisible();
       await expect(
-        page.getByRole('heading', { name: 'Build a shareable Philippine Shelf' }),
+        page.getByRole('heading', { name: 'Build a shareable Philippine Collection' }),
       ).toBeVisible();
 
       const discoverOverflow = await page.evaluate(

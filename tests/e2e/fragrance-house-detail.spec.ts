@@ -95,7 +95,7 @@ test.describe('Public Fragrance Detail & House Detail', () => {
 
     await expect(page.locator('[data-specimen-kind="typographic"]')).toBeVisible();
     const creedInspired = page.locator('section[aria-label="Inspired-By Links"]');
-    await expect(creedInspired).toContainText('Dupes & Inspired-By Alternatives');
+    await expect(creedInspired).toContainText('Inspired-by alternatives');
     await expect(creedInspired).toContainText('Father & Son — Debonair');
     await expect(creedInspired).toContainText('Armaf — Club de Nuit Intense Man');
 

@@ -59,7 +59,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
 
     // Fragrance Detail Add to Collection redirects to /login?next=/fragrances/lattafa-khamrah
     await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
-    await page.getByRole('button', { name: /Add to Collection/i }).click();
+    await page.locator('button.detail-shelf-btn').click();
     await expect(page).toHaveURL(/\/login\?next=%2Ffragrances%2Flattafa-khamrah/);
 
     // Signing in returns directly to /fragrances/lattafa-khamrah
@@ -67,7 +67,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await page.getByLabel('Password').fill(password);
     await page.locator('form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
-    await expect(page.getByRole('button', { name: /Add to Collection/i })).toBeVisible();
+    await expect(page.locator('button.detail-shelf-btn')).toContainText('Add to Collection');
 
     // New account sign-up also preserves `next` through /onboarding?next=...
     const newEmail = `retnew.${projTag}.${stamp}@example.test`;
@@ -79,7 +79,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await expect(page.locator('header').getByRole('link', { name: 'Sign in' })).toBeVisible();
 
     await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
-    await page.getByRole('button', { name: /Add to Collection/i }).click();
+    await page.locator('button.detail-shelf-btn').click();
     await expect(page).toHaveURL(/\/login\?next=%2Ffragrances%2Flattafa-khamrah/);
 
     await page.getByRole('tab', { name: 'Create account' }).click();
@@ -96,7 +96,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     ).toContainText(`@${newHandle} is available`);
     await page.locator('.onboard-submit-btn').click();
     await expect(page).toHaveURL(/\/fragrances\/lattafa-khamrah$/);
-    await expect(page.getByRole('button', { name: /Add to Collection/i })).toBeVisible();
+    await expect(page.locator('button.detail-shelf-btn')).toContainText('Add to Collection');
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -152,8 +152,9 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
 
     // 1) Open ResponsiveSheet on /fragrances/lattafa-khamrah
     await page.goto('/fragrances/lattafa-khamrah', { waitUntil: 'load' });
-    const addBtn = page.getByRole('button', { name: /Add to Collection/i });
+    const addBtn = page.locator('button.detail-shelf-btn');
     await expect(addBtn).toBeVisible();
+    await expect(addBtn).toContainText('Add to Collection');
     const khamrahId = await addBtn.getAttribute('data-fragrance-id');
     expect(khamrahId).toBeTruthy();
 
@@ -296,8 +297,8 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await expect(spotlight.locator('[data-owner-private-note="true"]')).toContainText(secretNote);
     await expect(spotlight.getByRole('button', { name: 'Edit Entry' })).toBeVisible();
 
-    const breakdownSection = page.locator('section[aria-label="Owned Shelf breakdown"]');
-    await expect(breakdownSection).toContainText('2 Owned Fragrances');
+    const breakdownSection = page.locator('section[aria-label="Collection breakdown"]');
+    await expect(breakdownSection).toContainText('2 owned fragrances');
     const formatCard = breakdownSection.locator('[data-breakdown-card="formats"]');
     await expect(formatCard).toContainText('1 (50%)');
     await expect(breakdownSection.locator('[data-breakdown-card="houses"]')).toContainText(
@@ -443,7 +444,7 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('tab', { name: /Owned/i })).toContainText('1');
     await expect(page.getByRole('tab', { name: /Tried/i })).toContainText('1');
-    await expect(breakdownSection).toContainText('1 Owned Fragrance');
+    await expect(breakdownSection).toContainText('1 owned fragrance');
     await expect(spotlight.locator('.c-meta')).toContainText('Tried · Decant · 4/5');
 
     await spotlight.getByRole('button', { name: 'Edit Entry' }).click();
@@ -507,11 +508,11 @@ test.describe('2-Tap Shelf Entry Writes via ResponsiveSheet (#21)', () => {
     await expect(sheet).toBeHidden();
     await expect(page.locator('.shelf-toast-root').last()).toContainText('Removed from your collection');
     await expect(page.getByRole('tab', { name: /Owned/i })).toContainText('1');
-    await expect(page.locator('section[aria-label="Owned Shelf breakdown"]')).toContainText(
-      '1 Owned Fragrance',
+    await expect(page.locator('section[aria-label="Collection breakdown"]')).toContainText(
+      '1 owned fragrance',
     );
     await expect(
-      page.locator('section[aria-label="Owned Shelf breakdown"] [data-breakdown-card="houses"]'),
+      page.locator('section[aria-label="Collection breakdown"] [data-breakdown-card="houses"]'),
     ).not.toContainText('Lattafa');
 
     expect(consoleErrors).toEqual([]);
