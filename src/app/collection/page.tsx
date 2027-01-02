@@ -12,22 +12,26 @@ import { getViewerContext } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-type ShelfPageProps = {
+type CollectionPageProps = {
   searchParams: Promise<{
     next?: string | string[];
   }>;
 };
 
-export default async function ShelfPage({ searchParams }: ShelfPageProps) {
+export default async function CollectionPage({ searchParams }: CollectionPageProps) {
   const [params, viewer] = await Promise.all([searchParams, getViewerContext()]);
 
   if (viewer.session) {
     const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
     if (viewer.collector) {
-      const ownShelf = `/${formatCollectorHandle(viewer.collector.handle)}`;
-      const safeNext = sanitizeCallbackUrl(rawNext, ownShelf);
+      const ownCollection = `/${formatCollectorHandle(viewer.collector.handle)}`;
+      const safeNext = sanitizeCallbackUrl(rawNext, ownCollection);
       const safePathname = safeNext.split('?')[0].split('#')[0];
-      redirect(safePathname === '/shelf' ? ownShelf : safeNext);
+      redirect(
+        safePathname === '/collection' || safePathname === '/shelf'
+          ? ownCollection
+          : safeNext,
+      );
     }
     redirect(buildOnboardingRedirectHref(rawNext));
   }
@@ -37,10 +41,10 @@ export default async function ShelfPage({ searchParams }: ShelfPageProps) {
   return (
     <div className="shelf-directory-page">
       <section className="shelf-directory-hero">
-        <h1 className="shelf-directory-title">Your Shelf</h1>
+        <h1 className="shelf-directory-title">Your Collection</h1>
         <p className="shelf-directory-body">
-          Sign in or claim your unique @handle to build a personal Shelf across Wall, Tray, and
-          Spotlight modes. You can also explore public Collector Shelves below without an account.
+          Sign in or claim your unique @handle to build a personal Collection across Wall, Tray, and
+          Spotlight modes. You can also explore public Collector Collections below without an account.
         </p>
         <div className="shelf-directory-actions">
           <Link href="/login" className="btn-primary">
@@ -55,9 +59,9 @@ export default async function ShelfPage({ searchParams }: ShelfPageProps) {
         </div>
       </section>
 
-      <section className="shelf-directory-section" aria-label="Public Collector Shelves">
+      <section className="shelf-directory-section" aria-label="Public Collector Collections">
         <div className="section-head">
-          <h2 className="section-title">Sample Public Collector Shelves</h2>
+          <h2 className="section-title">Sample Public Collections</h2>
           <span className="section-sub mono-num">{collectors.length} public profiles</span>
         </div>
 

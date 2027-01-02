@@ -53,7 +53,7 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
     expect(authRes.status()).toBe(200);
 
     // 1. Empty Owned Shelf: both personal tools guide cleanly and consume 0 daily calls
-    await page.goto('/copilot?tool=shelf-audit', { waitUntil: 'load' });
+    await page.goto('/guide?tool=shelf-audit', { waitUntil: 'load' });
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
       '5 / 5 daily calls remaining',
     );
@@ -109,7 +109,7 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
     expect(clearRes.status()).toBe(200);
 
     // 3. Shelf Audit #1 (fresh): decrements quota 5 -> 4, returns non-owned catalog cards
-    await page.goto('/copilot?tool=shelf-audit', { waitUntil: 'load' });
+    await page.goto('/guide?tool=shelf-audit', { waitUntil: 'load' });
     await page.locator('[data-audit-submit="true"]').click();
     await expect(page.locator('[data-audit-results="true"]')).toBeVisible();
     await expect(page.locator('[data-audit-results="true"]')).toHaveAttribute(
@@ -200,11 +200,11 @@ test.describe('AI Copilot Personal Tools: Shelf Audit (shelfHash Cached) & What 
       '3 / 5 daily calls remaining',
     );
 
-    // 6. What to Wear Today: strictly recommends from the Collector's 3 Owned bottles
+    // 6. Wear Today: strictly recommends from the Collector's 3 Owned bottles
     const ownedIds = [woodySage.id, khamrah.id, cdnim.id];
     await page.locator('[data-copilot-tab="what-to-wear"]').click();
-    await page.locator('[data-wear-context="Night Out / Date"]').click();
-    await page.locator('[data-wear-weather="Breezy Evening"]').click();
+    await page.locator('[data-wear-weather="Breezy"]').click();
+    await page.locator('[data-wear-plan="Date / Night Out"]').click();
     await page.locator('[data-wear-note="true"]').fill('Dinner in Poblacion');
     await page.locator('[data-wear-submit="true"]').click();
 

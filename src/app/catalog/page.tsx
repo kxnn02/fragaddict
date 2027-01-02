@@ -172,10 +172,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                       Browse Middle Eastern
                     </Link>
                     <Link
-                      href="/catalog?wear=Commute+%2F+Heat"
+                      href="/catalog?wear=Hot+%26+Humid"
                       className="beli-empty-quick-link"
                     >
-                      Commute / Heat Picks
+                      Hot &amp; Humid Picks
                     </Link>
                   </div>
                 </div>

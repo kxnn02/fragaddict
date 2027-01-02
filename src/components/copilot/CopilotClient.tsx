@@ -36,6 +36,7 @@ import {
   COPILOT_DRAFT_STORAGE_KEY,
   COPILOT_STARTER_PROMPTS,
   PH_WEATHER_OPTIONS,
+  WEAR_TODAY_PLAN_OPTIONS,
   parseCopilotDraftFromStorage,
   serializeCopilotDraftForStorage,
   serializeCopilotDraftToPath,
@@ -44,6 +45,7 @@ import {
   type CopilotVibeDraft,
   type HybridRetrievalMetrics,
   type PhWeatherOption,
+  type WearTodayPlanOption,
 } from '@/domain/copilot';
 import type {
   OwnedShelfBreakdown,
@@ -181,11 +183,11 @@ export function CopilotClient({
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditResult, setAuditResult] = useState<ShelfAuditApiSuccess | null>(null);
 
-  // What to Wear Today state
-  const [wearPickContext, setWearPickContext] =
-    useState<WearContext>('Commute / Heat');
+  // Wear Today state (orthogonal Weather + Plans)
   const [wearPickWeather, setWearPickWeather] =
     useState<PhWeatherOption>('Hot & Humid');
+  const [wearPickPlan, setWearPickPlan] =
+    useState<WearTodayPlanOption>('Work / School');
   const [wearPickNote, setWearPickNote] = useState('');
   const [wearLoading, setWearLoading] = useState(false);
   const [wearResult, setWearResult] = useState<WhatToWearApiSuccess | null>(null);
@@ -353,7 +355,7 @@ export function CopilotClient({
   async function handleRunShelfAudit() {
     const redirectHref = resolveViewerAuthRedirect(
       viewerAuth,
-      '/copilot?tool=shelf-audit',
+      '/guide?tool=shelf-audit',
     );
     if (redirectHref) {
       router.push(redirectHref);
@@ -402,7 +404,7 @@ export function CopilotClient({
 
     const redirectHref = resolveViewerAuthRedirect(
       viewerAuth,
-      '/copilot?tool=what-to-wear',
+      '/guide?tool=what-to-wear',
     );
     if (redirectHref) {
       router.push(redirectHref);
@@ -426,8 +428,8 @@ export function CopilotClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          wearContext: wearPickContext,
           weather: wearPickWeather,
+          plan: wearPickPlan,
           note: wearPickNote.trim(),
         }),
       });
@@ -478,10 +480,10 @@ export function CopilotClient({
       <div className="copilot-page">
         <header className="copilot-header">
           <div className="copilot-header-copy">
-            <h1 className="copilot-title">Copilot</h1>
+            <h1 className="copilot-title">Guide</h1>
             <p className="copilot-subtitle">
-              Catalog-grounded matches from published Fragrances and your Owned
-              Shelf—never invented bottles or private notes.
+              Catalog-grounded matches from Halimuyak and your Owned
+              Collection—never invented bottles or private notes.
             </p>
           </div>
 
@@ -509,7 +511,7 @@ export function CopilotClient({
                         wearContext,
                         priceTier,
                       }),
-                    ) ?? '/login?next=%2Fcopilot'
+                    ) ?? '/login?next=%2Fguide'
                   }
                   onClick={() => {
                     persistDraftAndBuildReturnPath();
@@ -525,7 +527,7 @@ export function CopilotClient({
           </div>
         </header>
 
-        <div className="copilot-tool-tabs" role="tablist" aria-label="Copilot tools">
+        <div className="copilot-tool-tabs" role="tablist" aria-label="Guide tools">
           <button
             type="button"
             role="tab"
@@ -534,7 +536,7 @@ export function CopilotClient({
             className={`pill-tab ${activeTab === 'vibe-dupe' ? 'is-active' : ''}`.trim()}
             onClick={() => switchTab('vibe-dupe')}
           >
-            Vibe / Dupe
+            Find a Match
           </button>
           <button
             type="button"
@@ -544,7 +546,7 @@ export function CopilotClient({
             className={`pill-tab ${activeTab === 'what-to-wear' ? 'is-active' : ''}`.trim()}
             onClick={() => switchTab('what-to-wear')}
           >
-            What to Wear
+            Wear Today
           </button>
           <button
             type="button"
@@ -554,7 +556,7 @@ export function CopilotClient({
             className={`pill-tab ${activeTab === 'shelf-audit' ? 'is-active' : ''}`.trim()}
             onClick={() => switchTab('shelf-audit')}
           >
-            Shelf Audit
+            Collection Check
           </button>
         </div>
 
@@ -777,7 +779,7 @@ export function CopilotClient({
                     data-copilot-rec-cta="true"
                   >
                     <ChatCircleText size={15} weight="light" aria-hidden="true" />
-                    <span>Post Pre-Filled Rec Request on /recs</span>
+                    <span>Ask the Community on /ask</span>
                     <ArrowRight size={14} weight="light" aria-hidden="true" />
                   </Link>
                   <Link href="/catalog" className="btn-secondary">
@@ -889,7 +891,7 @@ export function CopilotClient({
                     className="copilot-rec-bridge-link"
                     data-copilot-rec-cta="true"
                   >
-                    <span>Post a Rec Request on /recs</span>
+                    <span>Ask the Community on /ask</span>
                     <ArrowRight size={13} weight="light" aria-hidden="true" />
                   </Link>
                 </div>
@@ -1126,34 +1128,9 @@ export function CopilotClient({
                   <div
                     className="copilot-filter-row"
                     role="group"
-                    aria-label="Today Wear Context"
+                    aria-label="Weather"
                   >
-                    <span className="copilot-filter-label">Wear Context</span>
-                    <div className="chip-scroll copilot-chip-row">
-                      {WEAR_CONTEXTS.map((ctx) => {
-                        const active = wearPickContext === ctx;
-                        return (
-                          <button
-                            key={ctx}
-                            type="button"
-                            className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
-                            data-wear-context={ctx}
-                            aria-pressed={active}
-                            onClick={() => setWearPickContext(ctx)}
-                          >
-                            {ctx}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div
-                    className="copilot-filter-row"
-                    role="group"
-                    aria-label="Philippine Weather"
-                  >
-                    <span className="copilot-filter-label">Philippine Weather</span>
+                    <span className="copilot-filter-label">Weather</span>
                     <div className="chip-scroll copilot-chip-row">
                       {PH_WEATHER_OPTIONS.map((w) => {
                         const active = wearPickWeather === w;
@@ -1167,6 +1144,31 @@ export function CopilotClient({
                             onClick={() => setWearPickWeather(w)}
                           >
                             {w}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div
+                    className="copilot-filter-row"
+                    role="group"
+                    aria-label="Plans"
+                  >
+                    <span className="copilot-filter-label">Plans</span>
+                    <div className="chip-scroll copilot-chip-row">
+                      {WEAR_TODAY_PLAN_OPTIONS.map((p) => {
+                        const active = wearPickPlan === p;
+                        return (
+                          <button
+                            key={p}
+                            type="button"
+                            className={`filter-chip ${active ? 'is-active' : ''}`.trim()}
+                            data-wear-plan={p}
+                            aria-pressed={active}
+                            onClick={() => setWearPickPlan(p)}
+                          >
+                            {p}
                           </button>
                         );
                       })}
@@ -1369,9 +1371,9 @@ export function CopilotClient({
               on Rec Requests.
             </p>
             <div className="copilot-banner-actions">
-              <Link href="/recs" className="btn-primary">
+              <Link href="/ask" className="btn-primary">
                 <ChatCircleText size={15} weight="light" aria-hidden="true" />
-                <span>Ask Humans on /recs</span>
+                <span>Ask the Community</span>
               </Link>
               <Link href="/catalog" className="btn-secondary">
                 Browse Catalog
@@ -1403,7 +1405,7 @@ export function CopilotClient({
                   className="btn-secondary"
                   data-copilot-rec-cta="true"
                 >
-                  <span>Post a Human Rec Request on /recs</span>
+                  <span>Ask the Community</span>
                   <ArrowRight size={14} weight="light" aria-hidden="true" />
                 </Link>
               </div>

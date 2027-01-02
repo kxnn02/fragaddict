@@ -118,7 +118,7 @@ export function PostRecRequestSheet({
       });
       onCreated?.(payload.recRequest);
       onOpenChange(false);
-      router.push(`/recs/${payload.recRequest.id}`);
+      router.push(`/ask/${payload.recRequest.id}`);
     } catch {
       setError('Network error while posting your Rec Request.');
       setSubmitting(false);

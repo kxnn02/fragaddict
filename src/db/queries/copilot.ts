@@ -897,7 +897,7 @@ export async function findShelfAuditGapCandidates(
       ? breakdown.wearContextGaps
       : breakdown.lightestWearContext
         ? [breakdown.lightestWearContext]
-        : ['Commute / Heat', 'Aircon / Office'];
+        : ['Hot & Humid', 'Office & Aircon'];
 
   const gapPrompt = `Philippine fragrance for ${targetContexts.join(', ')} complementing ${breakdown.dominantAccords
     .slice(0, 2)

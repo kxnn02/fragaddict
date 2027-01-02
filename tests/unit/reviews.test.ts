@@ -15,7 +15,7 @@ function makeReview(overrides: Partial<PublicReviewItem> = {}): PublicReviewItem
     id: '11111111-1111-4111-8111-111111111111',
     fragranceId: '22222222-2222-4222-8222-222222222222',
     rating: 4,
-    wearContexts: ['Commute / Heat'],
+    wearContexts: ['Hot & Humid'],
     longevity: '6–8h',
     projection: 'Moderate',
     commentary: 'Crisp in Manila heat.',
@@ -78,19 +78,19 @@ describe('computeReviewAggregates', () => {
     const agg = computeReviewAggregates([
       {
         rating: 5,
-        wearContexts: ['Commute / Heat', 'Aircon / Office'],
+        wearContexts: ['Hot & Humid', 'Office & Aircon'],
         longevity: '6–8h',
         projection: 'Strong',
       },
       {
         rating: 4,
-        wearContexts: ['Commute / Heat', 'Casual / Everyday'],
+        wearContexts: ['Hot & Humid', 'Everyday'],
         longevity: '6–8h',
         projection: 'Moderate',
       },
       {
         rating: 4,
-        wearContexts: ['Night Out / Date'],
+        wearContexts: ['Date & Night'],
         longevity: '8h+',
         projection: 'Strong',
       },
@@ -100,18 +100,18 @@ describe('computeReviewAggregates', () => {
     expect(agg.averageRating).toBe(4.3);
 
     const byContext = Object.fromEntries(agg.wearContexts.map((w) => [w.context, w]));
-    expect(byContext['Commute / Heat']).toEqual({
-      context: 'Commute / Heat',
+    expect(byContext['Hot & Humid']).toEqual({
+      context: 'Hot & Humid',
       count: 2,
       pct: 67,
     });
-    expect(byContext['Aircon / Office']).toEqual({
-      context: 'Aircon / Office',
+    expect(byContext['Office & Aircon']).toEqual({
+      context: 'Office & Aircon',
       count: 1,
       pct: 33,
     });
-    expect(byContext['Rainy / Cool']).toEqual({
-      context: 'Rainy / Cool',
+    expect(byContext['Rainy Days']).toEqual({
+      context: 'Rainy Days',
       count: 0,
       pct: 0,
     });
@@ -128,17 +128,17 @@ describe('filterReviews', () => {
     makeReview({
       id: 'a',
       ownershipBadge: 'Owned Full Bottle',
-      wearContexts: ['Commute / Heat', 'Aircon / Office'],
+      wearContexts: ['Hot & Humid', 'Office & Aircon'],
     }),
     makeReview({
       id: 'b',
       ownershipBadge: 'Tried',
-      wearContexts: ['Night Out / Date'],
+      wearContexts: ['Date & Night'],
     }),
     makeReview({
       id: 'c',
       ownershipBadge: null,
-      wearContexts: ['Commute / Heat'],
+      wearContexts: ['Hot & Humid'],
     }),
   ];
 
@@ -150,7 +150,7 @@ describe('filterReviews', () => {
   it('filters by wearContext', () => {
     const filtered = filterReviews(reviews, {
       ownedOrTriedOnly: false,
-      wearContext: 'Commute / Heat',
+      wearContext: 'Hot & Humid',
     });
     expect(filtered.map((r) => r.id)).toEqual(['a', 'c']);
   });
@@ -158,7 +158,7 @@ describe('filterReviews', () => {
   it('combines ownedOrTriedOnly and wearContext', () => {
     const filtered = filterReviews(reviews, {
       ownedOrTriedOnly: true,
-      wearContext: 'Commute / Heat',
+      wearContext: 'Hot & Humid',
     });
     expect(filtered.map((r) => r.id)).toEqual(['a']);
   });
@@ -201,7 +201,7 @@ describe('Review & Signal Zod schemas', () => {
     const parsed = ReviewUpsertSchema.safeParse({
       fragranceId: '22222222-2222-4222-8222-222222222222',
       rating: 5,
-      wearContexts: ['Commute / Heat', 'Commute / Heat', 'Aircon / Office'],
+      wearContexts: ['Hot & Humid', 'Hot & Humid', 'Office & Aircon'],
       longevity: '6–8h',
       projection: 'Moderate',
       commentary: '   ',
@@ -209,7 +209,7 @@ describe('Review & Signal Zod schemas', () => {
 
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.wearContexts).toEqual(['Commute / Heat', 'Aircon / Office']);
+      expect(parsed.data.wearContexts).toEqual(['Hot & Humid', 'Office & Aircon']);
       expect(parsed.data.commentary).toBeNull();
     }
   });
@@ -219,7 +219,7 @@ describe('Review & Signal Zod schemas', () => {
       ReviewUpsertSchema.safeParse({
         fragranceId: '22222222-2222-4222-8222-222222222222',
         rating: 6,
-        wearContexts: ['Commute / Heat'],
+        wearContexts: ['Hot & Humid'],
         longevity: '4–6h',
         projection: 'Moderate',
       }).success,

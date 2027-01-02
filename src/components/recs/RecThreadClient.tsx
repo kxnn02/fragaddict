@@ -98,7 +98,7 @@ export function RecThreadClient({
   const [reportTarget, setReportTarget] = useState<PublicRecReplyItem | null>(null);
 
   function ensureSignedInCollector(): boolean {
-    const redirectHref = resolveViewerAuthRedirect(viewerAuth, `/recs/${recRequestId}`);
+    const redirectHref = resolveViewerAuthRedirect(viewerAuth, `/ask/${recRequestId}`);
     if (redirectHref) {
       router.push(redirectHref);
       return false;
@@ -367,7 +367,7 @@ export function RecThreadClient({
     );
   }
 
-  const signInReplyHref = resolveViewerAuthRedirect(viewerAuth, `/recs/${recRequestId}`);
+  const signInReplyHref = resolveViewerAuthRedirect(viewerAuth, `/ask/${recRequestId}`);
   const canSubmitReply =
     taggedFragrances.length >= REC_REPLY_MIN_FRAGRANCES &&
     explanation.trim().length >= REC_REPLY_EXPLANATION_MIN_LENGTH &&

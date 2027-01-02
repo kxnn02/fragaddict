@@ -30,10 +30,11 @@ export type ShelfViewMode = (typeof SHELF_VIEW_MODES)[number];
 
 export const WALL_CLIMATE_FILTERS = [
   'All',
-  'Commute / Heat',
-  'Aircon / Office',
-  'Night Out / Date',
-  'Rainy / Cool',
+  'Hot & Humid',
+  'Office & Aircon',
+  'Rainy Days',
+  'Date & Night',
+  'Everyday',
 ] as const;
 export type WallClimateFilter = (typeof WALL_CLIMATE_FILTERS)[number];
 
@@ -48,10 +49,11 @@ export type WallClimateOption = {
 
 export const WALL_CLIMATE_OPTIONS: readonly WallClimateOption[] = [
   { value: 'All', label: 'All', querySlug: null, mood: 'day' },
-  { value: 'Commute / Heat', label: 'Commute / Heat', querySlug: 'heat', mood: 'heat' },
-  { value: 'Aircon / Office', label: 'Aircon / Office', querySlug: 'office', mood: 'office' },
-  { value: 'Night Out / Date', label: 'Night', querySlug: 'night', mood: 'night' },
-  { value: 'Rainy / Cool', label: 'Rain', querySlug: 'rain', mood: 'rain' },
+  { value: 'Hot & Humid', label: 'Hot & Humid', querySlug: 'heat', mood: 'heat' },
+  { value: 'Office & Aircon', label: 'Office & Aircon', querySlug: 'office', mood: 'office' },
+  { value: 'Rainy Days', label: 'Rainy Days', querySlug: 'rain', mood: 'rain' },
+  { value: 'Date & Night', label: 'Date & Night', querySlug: 'night', mood: 'night' },
+  { value: 'Everyday', label: 'Everyday', querySlug: 'everyday', mood: 'day' },
 ];
 
 export function getWallClimateOption(filter: WallClimateFilter): WallClimateOption {
@@ -101,17 +103,24 @@ export function parseShelfViewMode(raw?: string | null): ShelfViewMode {
 
 const CLIMATE_ALIASES: Record<string, WallClimateFilter> = {
   all: 'All',
-  heat: 'Commute / Heat',
-  'commute / heat': 'Commute / Heat',
-  'commute': 'Commute / Heat',
-  office: 'Aircon / Office',
-  'aircon / office': 'Aircon / Office',
-  aircon: 'Aircon / Office',
-  night: 'Night Out / Date',
-  'night out / date': 'Night Out / Date',
-  rain: 'Rainy / Cool',
-  'rainy / cool': 'Rainy / Cool',
-  rainy: 'Rainy / Cool',
+  heat: 'Hot & Humid',
+  'hot & humid': 'Hot & Humid',
+  'commute / heat': 'Hot & Humid',
+  commute: 'Hot & Humid',
+  office: 'Office & Aircon',
+  'office & aircon': 'Office & Aircon',
+  'aircon / office': 'Office & Aircon',
+  aircon: 'Office & Aircon',
+  rain: 'Rainy Days',
+  'rainy days': 'Rainy Days',
+  'rainy / cool': 'Rainy Days',
+  rainy: 'Rainy Days',
+  night: 'Date & Night',
+  'date & night': 'Date & Night',
+  'night out / date': 'Date & Night',
+  everyday: 'Everyday',
+  casual: 'Everyday',
+  'casual / everyday': 'Everyday',
 };
 
 export function parseWallClimateFilter(raw?: string | null): WallClimateFilter {
@@ -240,7 +249,7 @@ export function normalizePrivateNote(raw?: string | null): string | null {
 }
 
 export function buildLoginRedirectHref(returnPath: string): string {
-  const safePath = sanitizeCallbackUrl(returnPath, '/shelf');
+  const safePath = sanitizeCallbackUrl(returnPath, '/collection');
   return `/login?next=${encodeURIComponent(safePath)}`;
 }
 

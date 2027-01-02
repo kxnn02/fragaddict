@@ -68,7 +68,7 @@ describe('catalog search domain helpers', () => {
   it('parses URL search params strictly and drops invalid entries', () => {
     const parsed = parseCatalogSearchParams({
       q: ['  kamrah  ', 'ignored'],
-      wear: 'Commute / Heat',
+      wear: 'Hot & Humid',
       origin: 'Middle Eastern',
       price: '₱₱',
       concentration: 'EDP',
@@ -77,7 +77,7 @@ describe('catalog search domain helpers', () => {
 
     expect(parsed).toEqual({
       q: 'kamrah',
-      wear: 'Commute / Heat',
+      wear: 'Hot & Humid',
       origin: 'Middle Eastern',
       price: '₱₱',
       concentration: 'EDP',
@@ -107,11 +107,11 @@ describe('catalog search domain helpers', () => {
         concentration: 'Extrait',
         price: '₱₱₱₱',
         origin: 'Global Niche',
-        wear: 'Night Out / Date',
+        wear: 'Date & Night',
         q: '  aventis  ',
       }),
     ).toBe(
-      '/catalog?q=aventis&wear=Night+Out+%2F+Date&origin=Global+Niche&price=%E2%82%B1%E2%82%B1%E2%82%B1%E2%82%B1&concentration=Extrait&dupe=has-dupes',
+      '/catalog?q=aventis&wear=Date+%26+Night&origin=Global+Niche&price=%E2%82%B1%E2%82%B1%E2%82%B1%E2%82%B1&concentration=Extrait&dupe=has-dupes',
     );
   });
 
@@ -254,7 +254,7 @@ describe('catalog search domain helpers', () => {
       buildCatalogHref(
         {
           q: 'aventis',
-          wear: 'Commute / Heat',
+          wear: 'Hot & Humid',
           origin: 'Middle Eastern',
           price: '₱₱',
           concentration: 'EDP',
@@ -263,7 +263,7 @@ describe('catalog search domain helpers', () => {
         { page: 3 },
       ),
     ).toBe(
-      '/catalog?q=aventis&wear=Commute+%2F+Heat&origin=Middle+Eastern&price=%E2%82%B1%E2%82%B1&concentration=EDP&dupe=is-dupe&page=3',
+      '/catalog?q=aventis&wear=Hot+%26+Humid&origin=Middle+Eastern&price=%E2%82%B1%E2%82%B1&concentration=EDP&dupe=is-dupe&page=3',
     );
     expect(buildCatalogHref({}, { page: 2 })).toBe('/catalog?page=2');
   });

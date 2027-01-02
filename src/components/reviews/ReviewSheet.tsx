@@ -55,7 +55,7 @@ export function ReviewSheet({
   const [prevSessionSig, setPrevSessionSig] = useState<string>(sessionSig);
   const [rating, setRating] = useState<number>(existingReview?.rating ?? 4);
   const [wearContexts, setWearContexts] = useState<WearContext[]>(
-    existingReview?.wearContexts ?? ['Commute / Heat'],
+    existingReview?.wearContexts ?? ['Hot & Humid'],
   );
   const [longevity, setLongevity] = useState<LongevityBand>(
     existingReview?.longevity ?? '6–8h',
@@ -76,7 +76,7 @@ export function ReviewSheet({
       setWearContexts(
         existingReview?.wearContexts.length
           ? [...existingReview.wearContexts]
-          : ['Commute / Heat'],
+          : ['Hot & Humid'],
       );
       setLongevity(existingReview?.longevity ?? '6–8h');
       setProjection(existingReview?.projection ?? 'Moderate');

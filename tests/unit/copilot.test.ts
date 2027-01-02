@@ -4,6 +4,9 @@ import {
   COPILOT_DRAFT_URL_PATH_MAX_LENGTH,
   COPILOT_EMBEDDING_DIMENSIONS,
   COPILOT_TEST_HALLUCINATE_SENTINEL,
+  PH_WEATHER_OPTIONS,
+  WEAR_TODAY_PLAN_OPTIONS,
+  WhatToWearRequestSchema,
   buildCanonicalOwnedShelfKey,
   buildFragranceSearchDocument,
   buildGroundedShelfAuditOutputSchema,
@@ -71,12 +74,12 @@ const SAMPLE_CANDIDATE_1: CopilotRetrievedCandidate = {
     },
     inspiredTargetName: 'Creed Aventus',
     dupeCount: 0,
-    inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+    inferredWearContexts: ['Hot & Humid', 'Office & Aircon'],
   },
   description: 'Smoky citrus birch powerhouse inspired by Creed Aventus.',
   reviewCount: 4,
   avgRating: 4.5,
-  topWearContexts: ['Commute / Heat', 'Aircon / Office'],
+  topWearContexts: ['Hot & Humid', 'Office & Aircon'],
   topLongevity: '8h+',
   topProjection: 'Strong',
   commentaryExcerpts: ['Cuts through humid Manila afternoons with strong smoky pineapple.'],
@@ -115,12 +118,12 @@ const SAMPLE_CANDIDATE_2: CopilotRetrievedCandidate = {
     },
     inspiredTargetName: 'Jo Malone Wood Sage & Sea Salt',
     dupeCount: 0,
-    inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+    inferredWearContexts: ['Hot & Humid', 'Office & Aircon'],
   },
   description: 'Airy sea salt and sage daily driver built for Philippine humidity.',
   reviewCount: 2,
   avgRating: 4.2,
-  topWearContexts: ['Commute / Heat'],
+  topWearContexts: ['Hot & Humid'],
   topLongevity: '4–6h',
   topProjection: 'Moderate',
   commentaryExcerpts: ['Effortless clean BGC commute scent.'],
@@ -161,13 +164,13 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
       accords: ['Citrus', 'Smoky', 'Woody'],
       notes: { top: ['Lemon', 'Pineapple'], heart: ['Birch'], base: ['Musk'] },
       description: 'Smoky pineapple birch alternative to Creed Aventus.',
-      inferredWearContexts: ['Commute / Heat', 'Aircon / Office'],
+      inferredWearContexts: ['Hot & Humid', 'Office & Aircon'],
       inspiredTargetNames: ['Creed Aventus'],
       dupeNames: [],
       reviewSummary: {
         reviewCount: 3,
         avgRating: 4.6,
-        topWearContexts: ['Commute / Heat'],
+        topWearContexts: ['Hot & Humid'],
         topLongevity: '8h+',
         topProjection: 'Strong',
         commentaryExcerpts: ['Lasts all day in humid Manila commute.'],
@@ -286,7 +289,7 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     const okResult = await generateGroundedVibeDupeRecommendations({
       prompt: 'Affordable smoky pineapple dupe for Creed Aventus',
       mode: 'dupe',
-      wearContext: 'Commute / Heat',
+      wearContext: 'Hot & Humid',
       priceTier: '₱₱',
       candidates: [SAMPLE_CANDIDATE_1, SAMPLE_CANDIDATE_2],
     });
@@ -388,10 +391,10 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
 
     const href = buildRecRequestBridgeHref({
       prompt: 'Rare hinoki incense for Baguio fog',
-      wearContext: 'Rainy / Cool',
+      wearContext: 'Rainy Days',
       priceTier: '₱₱₱',
     });
-    expect(href).toContain('/recs?');
+    expect(href).toContain('/ask?');
     expect(href).toContain('compose=1');
     expect(href).toContain('prompt=Rare+hinoki+incense+for+Baguio+fog');
   });
@@ -507,8 +510,8 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     expect(auditRes.ok).toBe(true);
 
     const wearRes = await generateGroundedWhatToWearRecommendation({
-      wearContext: 'Commute / Heat',
       weather: 'Hot & Humid',
+      plan: 'Commute',
       note: 'Morning commute to BGC',
       ownedEntries: [ownedEntryWithAttachedPrivateNote],
     });
@@ -523,8 +526,8 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
 
     // Also prove What to Wear Today rejects non-owned IDs via mock sentinel
     const rejectedWear = await generateGroundedWhatToWearRecommendation({
-      wearContext: 'Commute / Heat',
       weather: 'Hot & Humid',
+      plan: 'Commute',
       note: COPILOT_TEST_HALLUCINATE_SENTINEL,
       ownedEntries: [ownedEntryWithAttachedPrivateNote],
     });
@@ -551,7 +554,7 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
         wearContext: null,
         priceTier: null,
       }),
-    ).toBe('/copilot');
+    ).toBe('/guide');
     expect(
       serializeCopilotDraftForStorage({
         mode: 'vibe',
@@ -565,11 +568,11 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     const draft = {
       mode: 'dupe' as const,
       prompt: 'Affordable smoky pineapple dupe for Creed Aventus in Manila heat',
-      wearContext: 'Commute / Heat' as const,
+      wearContext: 'Hot & Humid' as const,
       priceTier: '₱₱' as const,
     };
     const path = serializeCopilotDraftToPath(draft);
-    expect(path.startsWith('/copilot?')).toBe(true);
+    expect(path.startsWith('/guide?')).toBe(true);
     expect(path.length).toBeLessThan(500);
 
     const parsedFromUrl = parseCopilotDraftFromSearchParams(
@@ -581,13 +584,13 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     const parsedFromRecord = parseCopilotDraftFromSearchParams({
       mode: ['dupe', 'vibe'],
       prompt: ['Clean BGC office scent'],
-      wearContext: 'Aircon / Office',
+      wearContext: 'Office & Aircon',
       priceTier: '₱',
     });
     expect(parsedFromRecord).toEqual({
       mode: 'dupe',
       prompt: 'Clean BGC office scent',
-      wearContext: 'Aircon / Office',
+      wearContext: 'Office & Aircon',
       priceTier: '₱',
     });
 
@@ -610,7 +613,7 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     const longPath = serializeCopilotDraftToPath({
       mode: 'dupe',
       prompt: longPrompt,
-      wearContext: 'Night Out / Date',
+      wearContext: 'Date & Night',
       priceTier: '₱₱₱₱',
     });
     expect(longPath.length).toBeLessThanOrEqual(COPILOT_DRAFT_URL_PATH_MAX_LENGTH);
@@ -626,18 +629,18 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
       const serialized = serializeCopilotDraftToPath({
         mode: 'dupe',
         prompt: trickyPrompt,
-        wearContext: 'Night Out / Date',
+        wearContext: 'Date & Night',
         priceTier: '₱₱₱₱',
       });
       expect(serialized.length).toBeLessThanOrEqual(COPILOT_DRAFT_URL_PATH_MAX_LENGTH);
-      expect(serialized.startsWith('/copilot?')).toBe(true);
+      expect(serialized.startsWith('/guide?')).toBe(true);
 
       const roundTripped = parseCopilotDraftFromSearchParams(
         new URLSearchParams(serialized.split('?')[1]),
       );
       expect(roundTripped).not.toBeNull();
       expect(roundTripped?.mode).toBe('dupe');
-      expect(roundTripped?.wearContext).toBe('Night Out / Date');
+      expect(roundTripped?.wearContext).toBe('Date & Night');
       expect(roundTripped?.priceTier).toBe('₱₱₱₱');
       // Verify no unpaired UTF-16 surrogates were produced during trimming
       expect(roundTripped!.prompt).toBe(roundTripped!.prompt.toWellFormed());
@@ -647,14 +650,14 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
     const storedJson = serializeCopilotDraftForStorage({
       mode: 'dupe',
       prompt: longPrompt,
-      wearContext: 'Night Out / Date',
+      wearContext: 'Date & Night',
       priceTier: '₱₱₱₱',
     });
     expect(storedJson).toBeTruthy();
     const restoredFromStorage = parseCopilotDraftFromStorage(storedJson);
     expect(restoredFromStorage?.prompt).toHaveLength(480);
     expect(restoredFromStorage?.mode).toBe('dupe');
-    expect(restoredFromStorage?.wearContext).toBe('Night Out / Date');
+    expect(restoredFromStorage?.wearContext).toBe('Date & Night');
     expect(restoredFromStorage?.priceTier).toBe('₱₱₱₱');
 
     // Corrupt storage JSON fails closed to null
@@ -733,5 +736,44 @@ describe('Copilot domain & retrieval foundation (#26)', () => {
         OPENAI_API_KEY: 'sk-test',
       }),
     ).toBe('openai:text-embedding-3-small:768');
+  });
+
+  it('enforces orthogonal Weather and Plans rows with zero overlap in Wear Today (#73)', () => {
+    expect(PH_WEATHER_OPTIONS).toEqual([
+      'Hot & Humid',
+      'Breezy',
+      'Rainy',
+      'Cool / Aircon',
+    ]);
+    expect(WEAR_TODAY_PLAN_OPTIONS).toEqual([
+      'Commute',
+      'Work / School',
+      'Casual',
+      'Date / Night Out',
+      'Formal',
+    ]);
+
+    const weatherSet = new Set<string>(PH_WEATHER_OPTIONS);
+    const overlaps = WEAR_TODAY_PLAN_OPTIONS.filter((plan) => weatherSet.has(plan));
+    expect(overlaps).toEqual([]);
+
+    const valid = WhatToWearRequestSchema.safeParse({
+      weather: 'Rainy',
+      plan: 'Date / Night Out',
+      note: 'Dinner in Poblacion',
+    });
+    expect(valid.success).toBe(true);
+
+    const invalidWeather = WhatToWearRequestSchema.safeParse({
+      weather: 'Cold Aircon',
+      plan: 'Work / School',
+    });
+    expect(invalidWeather.success).toBe(false);
+
+    const invalidPlan = WhatToWearRequestSchema.safeParse({
+      weather: 'Hot & Humid',
+      plan: 'Rainy Days',
+    });
+    expect(invalidPlan.success).toBe(false);
   });
 });

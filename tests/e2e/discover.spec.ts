@@ -200,13 +200,36 @@ test.describe('Discover (/)', () => {
 
     for (const [label, expectedPath] of [
       ['Catalog', '/catalog'],
-      ['Recs', '/recs'],
-      ['Copilot', '/copilot'],
-      ['Shelf', '/shelf'],
+      ['Ask', '/ask'],
+      ['Guide', '/guide'],
+      ['Collection', '/collection'],
       ['Discover', '/'],
     ] as const) {
       await nav.getByRole('link', { name: label }).click();
       await expect(page).toHaveURL(expectedPath);
+    }
+  });
+
+  test('permanently redirects (308) legacy /recs, /recs/[id], /copilot, and /shelf routes while preserving query params (#73)', async ({
+    request,
+  }) => {
+    const cases: Array<[string, string]> = [
+      ['/recs?wearContext=Hot+%26+Humid&compose=1', '/ask?wearContext=Hot+%26+Humid&compose=1'],
+      [
+        '/recs/a5000001-0000-4000-8000-000000000001?ref=share',
+        '/ask/a5000001-0000-4000-8000-000000000001?ref=share',
+      ],
+      ['/copilot?tool=what-to-wear', '/guide?tool=what-to-wear'],
+      ['/shelf?next=%2Fcatalog', '/collection?next=%2Fcatalog'],
+    ];
+
+    for (const [from, expectedLocation] of cases) {
+      const res = await request.get(from, { maxRedirects: 0 });
+      expect(res.status(), `expected 308 for ${from}`).toBe(308);
+      const location = res.headers()['location'] ?? '';
+      expect(location, `expected ${from} to redirect to ${expectedLocation}`).toBe(
+        expectedLocation,
+      );
     }
   });
 });

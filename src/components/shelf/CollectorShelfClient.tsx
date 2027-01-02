@@ -630,9 +630,9 @@ export function CollectorShelfClient({
 
       const wearCountFor = (context: string) =>
         liveBreakdown.wearContextCoverage.find((item) => item.context === context)?.count ?? 0;
-      const heatCount = wearCountFor('Commute / Heat');
-      const officeCount = wearCountFor('Aircon / Office');
-      const nightCount = wearCountFor('Night Out / Date');
+      const heatCount = wearCountFor('Hot & Humid');
+      const officeCount = wearCountFor('Office & Aircon');
+      const nightCount = wearCountFor('Date & Night');
 
       return (
         <section

@@ -115,7 +115,7 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile 390x844 ergonomics assertion');
 
-    await page.goto('/copilot', { waitUntil: 'load' });
+    await page.goto('/guide', { waitUntil: 'load' });
 
     const submitBtn = page.locator('[data-copilot-submit="true"]');
     await expect(submitBtn).toBeVisible();
@@ -139,7 +139,7 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
     await expect(filtersToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(filtersPanel).toBeVisible();
 
-    await page.locator('[data-copilot-wear="Commute / Heat"]').click();
+    await page.locator('[data-copilot-wear="Hot & Humid"]').click();
     await page.locator('[data-copilot-price="₱₱"]').click();
 
     const countBadge = page.locator('[data-copilot-filter-count]');
@@ -234,7 +234,7 @@ test.describe('Mobile Ergonomics (#50 — F7, F10, F16, F18)', () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile 390x844 ergonomics assertion');
 
-    await page.goto('/recs', { waitUntil: 'load' });
+    await page.goto('/ask', { waitUntil: 'load' });
 
     // Compact 1-row 100% Human Replies notice
     const humanNotice = page.locator('[data-human-only-notice="true"]');

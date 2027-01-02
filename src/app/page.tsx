@@ -152,7 +152,7 @@ export default async function DiscoverPage({ searchParams }: HomePageProps) {
             r/fragheadph, Facebook groups, or TikTok.
           </p>
         </div>
-        <Link href="/shelf" className="btn-primary">
+        <Link href="/collection" className="btn-primary">
           Open Your Shelf
         </Link>
       </section>

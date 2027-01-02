@@ -203,7 +203,7 @@ const STARTER_REC_REQUESTS: readonly StarterRecRequestSeed[] = [
     collectorHandle: 'mikoscent',
     prompt:
       'Need a clean daily driver that survives a humid BGC commute and stays polite in cold office aircon.',
-    wearContext: 'Commute / Heat',
+    wearContext: 'Hot & Humid',
     priceTier: '₱₱',
     preferredNotes: ['sea salt', 'sage', 'crisp citrus'],
     avoidedNotes: ['heavy oud', 'syrupy vanilla'],
@@ -225,7 +225,7 @@ const STARTER_REC_REQUESTS: readonly StarterRecRequestSeed[] = [
     collectorHandle: 'claire.sniffs',
     prompt:
       'Looking for a quiet signature scent for Makati boardrooms that stays crisp through an 8-hour workday.',
-    wearContext: 'Aircon / Office',
+    wearContext: 'Office & Aircon',
     priceTier: '₱₱₱',
     preferredNotes: ['cedar', 'grapefruit', 'clean musk'],
     avoidedNotes: ['heavy smoke'],
@@ -247,7 +247,7 @@ const STARTER_REC_REQUESTS: readonly StarterRecRequestSeed[] = [
     collectorHandle: 'jelo.fragcom',
     prompt:
       'Best cozy date-night pick for Poblacion evenings or cool Tagaytay weekends under ₱3,000?',
-    wearContext: 'Night Out / Date',
+    wearContext: 'Date & Night',
     priceTier: '₱₱',
     preferredNotes: ['warm spice', 'vanilla', 'praline'],
     avoidedNotes: ['sharp aquatics'],

@@ -66,8 +66,8 @@ export async function POST(request: Request) {
     }
 
     const generation = await generateGroundedWhatToWearRecommendation({
-      wearContext: parsed.data.wearContext,
       weather: parsed.data.weather,
+      plan: parsed.data.plan,
       note: parsed.data.note,
       ownedEntries,
     });

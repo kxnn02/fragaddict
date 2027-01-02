@@ -43,7 +43,7 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
       pageErrors.push(String(err));
     });
 
-    const res = await page.goto('/shelf', { waitUntil: 'load' });
+    const res = await page.goto('/collection', { waitUntil: 'load' });
     expect(res?.status()).toBe(200);
 
     for (const handle of ['/@mikoscent', '/@claire.sniffs', '/@jelo.fragcom']) {
@@ -222,7 +222,7 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     const accordCard = breakdownSection.locator('[data-breakdown-card="accords"]');
     await expect(accordCard).toContainText('Smoky');
     const wearCard = breakdownSection.locator('[data-breakdown-card="wear-contexts"]');
-    await expect(wearCard).toContainText('Commute / Heat');
+    await expect(wearCard).toContainText('Hot & Humid');
     await expect(wearCard).toContainText('All 5 tropical contexts covered');
 
     // Status tabs: Wishlist (2), Tried (2), back to Owned (6)

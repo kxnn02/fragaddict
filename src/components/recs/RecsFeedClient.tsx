@@ -81,7 +81,7 @@ export function RecsFeedClient({
           {activeFilters ? (
             <>
               {' · '}
-              <Link href="/recs" className="recs-clear-link">
+              <Link href="/ask" className="recs-clear-link">
                 Clear filters
               </Link>
             </>

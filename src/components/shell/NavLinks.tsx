@@ -19,9 +19,9 @@ type NavItem = {
 const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'Discover', icon: 'discover' },
   { href: '/catalog', label: 'Catalog', icon: 'catalog' },
-  { href: '/recs', label: 'Recs', icon: 'recs' },
-  { href: '/copilot', label: 'Copilot', icon: 'copilot' },
-  { href: '/shelf', label: 'Shelf', icon: 'shelf' },
+  { href: '/ask', label: 'Ask', icon: 'recs' },
+  { href: '/guide', label: 'Guide', icon: 'copilot' },
+  { href: '/collection', label: 'Collection', icon: 'shelf' },
 ];
 
 function isRouteActive(pathname: string, href: string): boolean {
@@ -36,9 +36,10 @@ function isRouteActive(pathname: string, href: string): boolean {
       pathname.startsWith('/houses')
     );
   }
-  if (href === '/shelf') {
+  if (href === '/collection') {
     return (
-      pathname === '/shelf' ||
+      pathname === '/collection' ||
+      pathname.startsWith('/collection/') ||
       pathname === '/onboarding' ||
       pathname.startsWith('/onboarding/') ||
       pathname.startsWith('/@') ||

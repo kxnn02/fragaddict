@@ -228,7 +228,7 @@ test.describe('Admin Moderation Queue (/admin) (#24)', () => {
       data: {
         fragranceId: cdnim!.id,
         rating: 1,
-        wearContexts: ['Commute / Heat'],
+        wearContexts: ['Hot & Humid'],
         longevity: '2–4h',
         projection: 'Skin Scent',
         commentary: flaggedCommentary,

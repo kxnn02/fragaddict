@@ -21,6 +21,7 @@ import {
   type GroundedWhatToWearOutput,
   type HybridRetrievalMetrics,
   type PhWeatherOption,
+  type WearTodayPlanOption,
 } from '@/domain/copilot';
 import { isDeployedAppEnv } from '@/domain/env';
 import type { OwnedShelfBreakdown, PublicShelfEntry } from '@/domain/shelf';
@@ -332,7 +333,7 @@ function buildMockGroundedResponse(input: {
     const wearLabel =
       candidate.topWearContexts[0] ??
       f.inferredWearContexts[0] ??
-      'Casual / Everyday';
+      'Everyday';
 
     const matchLabel =
       index === 0
@@ -687,7 +688,7 @@ function buildMockShelfAuditResponse(input: {
   const picks = input.candidates.slice(0, 3);
   const gaps = input.breakdown.wearContextGaps;
   const primaryGap =
-    gaps[0] ?? input.breakdown.lightestWearContext ?? 'Commute / Heat';
+    gaps[0] ?? input.breakdown.lightestWearContext ?? 'Hot & Humid';
 
   const gapHighlights: string[] = [];
   if (gaps.length > 0) {
@@ -888,9 +889,24 @@ export type WhatToWearGenerationResult =
       rejectedIds?: string[];
     };
 
+const PLAN_TARGET_CONTEXTS: Record<WearTodayPlanOption, readonly WearContext[]> = {
+  Commute: ['Hot & Humid', 'Everyday'],
+  'Work / School': ['Office & Aircon', 'Everyday'],
+  Casual: ['Everyday', 'Hot & Humid'],
+  'Date / Night Out': ['Date & Night'],
+  Formal: ['Date & Night', 'Office & Aircon'],
+};
+
+const WEATHER_TARGET_CONTEXT: Record<PhWeatherOption, WearContext> = {
+  'Hot & Humid': 'Hot & Humid',
+  Breezy: 'Everyday',
+  Rainy: 'Rainy Days',
+  'Cool / Aircon': 'Office & Aircon',
+};
+
 function buildMockWhatToWearResponse(input: {
-  wearContext: WearContext;
   weather: PhWeatherOption;
+  plan: WearTodayPlanOption;
   note: string;
   ownedEntries: readonly PublicShelfEntry[];
 }): string {
@@ -906,10 +922,19 @@ function buildMockWhatToWearResponse(input: {
     });
   }
 
+  const targetContexts = new Set<WearContext>([
+    WEATHER_TARGET_CONTEXT[input.weather],
+    ...PLAN_TARGET_CONTEXTS[input.plan],
+  ]);
+
   const scored = [...input.ownedEntries].sort((a, b) => {
-    const aMatch = a.fragrance.inferredWearContexts.includes(input.wearContext) ? 1 : 0;
-    const bMatch = b.fragrance.inferredWearContexts.includes(input.wearContext) ? 1 : 0;
-    if (bMatch !== aMatch) return bMatch - aMatch;
+    const aMatches = a.fragrance.inferredWearContexts.filter((ctx) =>
+      targetContexts.has(ctx),
+    ).length;
+    const bMatches = b.fragrance.inferredWearContexts.filter((ctx) =>
+      targetContexts.has(ctx),
+    ).length;
+    if (bMatches !== aMatches) return bMatches - aMatches;
     const ratingDiff = (b.personalRating ?? 0) - (a.personalRating ?? 0);
     if (ratingDiff !== 0) return ratingDiff;
     return a.displayOrder - b.displayOrder;
@@ -922,33 +947,33 @@ function buildMockWhatToWearResponse(input: {
   const sprayGuide =
     input.weather === 'Hot & Humid'
       ? '2–3 light sprays (neck & back of neck) so it stays crisp in Manila heat.'
-      : input.weather === 'Cold Aircon'
-        ? '3–4 sprays; cold office aircon tames projection and extends skin life.'
+      : input.weather === 'Cool / Aircon'
+        ? '3–4 sprays; cool indoor aircon tames projection and extends skin life.'
         : '3–4 sprays on pulse points for steady projection.';
 
   return JSON.stringify({
-    summary: `For ${input.wearContext} in ${input.weather} weather, reach for ${primary.fragrance.house.name} ${primary.fragrance.name} from your Owned Shelf.`,
+    summary: `For ${input.plan} in ${input.weather} weather, reach for ${primary.fragrance.house.name} ${primary.fragrance.name} from your Owned Collection.`,
     primaryPick: {
       fragranceId: primary.fragrance.id,
-      reason: `Its ${primaryAccords} profile (${primary.fragrance.concentration}, ${primary.bottleFormat}) fits ${input.wearContext} under ${input.weather} Philippine conditions.`,
+      reason: `Its ${primaryAccords} profile (${primary.fragrance.concentration}, ${primary.bottleFormat}) fits ${input.plan} under ${input.weather} Philippine conditions.`,
       sprayGuide,
     },
     runnerUp: secondary
       ? {
           fragranceId: secondary.fragrance.id,
-          reason: `${secondary.fragrance.house.name} ${secondary.fragrance.name} (${secondary.bottleFormat}) is a solid backup from your Owned Shelf if you want a slightly different mood.`,
+          reason: `${secondary.fragrance.house.name} ${secondary.fragrance.name} (${secondary.bottleFormat}) is a solid backup from your Owned Collection if you want a slightly different mood.`,
         }
       : null,
   });
 }
 
 /**
- * Generates a What to Wear Today recommendation constrained strictly to the
- * signed-in Collector's Owned Shelf via Zod ID validation, never sending private notes.
+ * Generates a Wear Today recommendation constrained strictly to the
+ * signed-in Collector's Owned Collection via Zod ID validation, never sending private notes.
  */
 export async function generateGroundedWhatToWearRecommendation(input: {
-  wearContext: WearContext;
   weather: PhWeatherOption;
+  plan: WearTodayPlanOption;
   note: string;
   ownedEntries: readonly PublicShelfEntry[];
 }): Promise<WhatToWearGenerationResult> {
@@ -1013,8 +1038,8 @@ export async function generateGroundedWhatToWearRecommendation(input: {
   ].join(' ');
 
   const userPrompt = JSON.stringify({
-    wearContext: input.wearContext,
     weather: input.weather,
+    plan: input.plan,
     collectorNote: input.note || null,
     ownedShelf: safeOwnedShelf,
   });

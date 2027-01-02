@@ -41,7 +41,7 @@ const GLOBAL_TIERS: ReadonlySet<HouseOriginTier> = new Set<HouseOriginTier>([
 export function OnboardingClient({
   initialDisplayName,
   catalog,
-  nextPath = '/shelf',
+  nextPath = '/collection',
 }: OnboardingClientProps) {
   const [handleInput, setHandleInput] = useState('');
   const [handleStatus, setHandleStatus] = useState<HandleStatus>({ kind: 'idle' });

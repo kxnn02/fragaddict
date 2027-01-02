@@ -45,11 +45,11 @@ function FacebookMark() {
 
 function getReturnContextCopy(nextPath: string): string | null {
   const pathname = nextPath.split('?')[0].split('#')[0];
-  if (!pathname || pathname === '/' || pathname === '/shelf') {
+  if (!pathname || pathname === '/' || pathname === '/collection' || pathname === '/shelf') {
     return null;
   }
   if (pathname.startsWith('/fragrances/')) {
-    return 'Sign in to return to this Fragrance and save it to your Shelf.';
+    return 'Sign in to return to this Fragrance and save it to your Collection.';
   }
   if (pathname.startsWith('/houses/')) {
     return 'Sign in to return to this House page.';
@@ -57,14 +57,14 @@ function getReturnContextCopy(nextPath: string): string | null {
   if (pathname.startsWith('/admin')) {
     return 'Sign in with a moderator account to open the Moderation Queue.';
   }
-  if (pathname.startsWith('/recs')) {
-    return 'Sign in to return to Recommendations.';
+  if (pathname.startsWith('/ask') || pathname.startsWith('/recs')) {
+    return 'Sign in to return to Ask.';
   }
-  if (pathname.startsWith('/copilot')) {
-    return 'Sign in to return to Scent Copilot.';
+  if (pathname.startsWith('/guide') || pathname.startsWith('/copilot')) {
+    return 'Sign in to return to Guide.';
   }
   if (pathname.startsWith('/onboarding')) {
-    return 'Sign in to claim your @handle and set up your Shelf.';
+    return 'Sign in to claim your @handle and set up your Collection.';
   }
   if (pathname.startsWith('/@')) {
     return `Sign in to return to ${pathname}.`;

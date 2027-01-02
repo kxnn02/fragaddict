@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       );
     }
 
-    revalidatePath('/recs');
+    revalidatePath('/ask');
 
     return NextResponse.json(
       { recRequest: result.recRequest },

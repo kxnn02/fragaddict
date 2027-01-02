@@ -22,12 +22,12 @@ import '@/styles/beli-recs-copilot.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Copilot · Vibe & Dupe Finder, Shelf Audit & What to Wear Today',
+  title: 'Guide · Find a Match, Collection Check & Wear Today',
   description:
-    'Catalog-grounded AI Copilot for FragCom PH: Vibe & Dupe Finder, shelfHash-cached Shelf Audit, and Owned-Shelf What to Wear Today.',
+    'Halimuyak Guide for Philippine fragrance collectors: Find a Match, Collection Check, and Wear Today.',
 };
 
-type CopilotPageProps = {
+type GuidePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -41,7 +41,7 @@ function parseInitialTab(
   return 'vibe-dupe';
 }
 
-export default async function CopilotPage({ searchParams }: CopilotPageProps) {
+export default async function GuidePage({ searchParams }: GuidePageProps) {
   const rawParams = await searchParams;
   const initialTab = parseInitialTab(rawParams.tool);
   const initialDraft = parseCopilotDraftFromSearchParams(rawParams);

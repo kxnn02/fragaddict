@@ -71,12 +71,15 @@ describe('Collector @handle claim validation', () => {
     const reservedSamples = [
       'admin',
       'api',
+      'ask',
       'auth',
       'catalog',
+      'collection',
       'collectors',
       'copilot',
       'discover',
       'fragrances',
+      'guide',
       'houses',
       'login',
       'logout',
@@ -162,39 +165,41 @@ describe('Auth provider feature flags', () => {
 
 describe('Callback URL sanitization, OAuth errors & auth guards', () => {
   it('allows safe relative paths and rejects open redirects or auth loop targets', () => {
-    expect(sanitizeCallbackUrl('/shelf')).toBe('/shelf');
+    expect(sanitizeCallbackUrl('/collection')).toBe('/collection');
     expect(sanitizeCallbackUrl('/@mikoscent')).toBe('/@mikoscent');
     expect(sanitizeCallbackUrl('/onboarding')).toBe('/onboarding');
     expect(sanitizeCallbackUrl('/fragrances/creed-aventus?tab=reviews')).toBe(
       '/fragrances/creed-aventus?tab=reviews',
     );
 
-    expect(sanitizeCallbackUrl('https://evil.example/phish')).toBe('/shelf');
-    expect(sanitizeCallbackUrl('//evil.example/phish')).toBe('/shelf');
-    expect(sanitizeCallbackUrl('/\\evil.example')).toBe('/shelf');
-    expect(sanitizeCallbackUrl('/login')).toBe('/shelf');
-    expect(sanitizeCallbackUrl('/login?tab=register')).toBe('/shelf');
-    expect(sanitizeCallbackUrl('/api/auth/sign-out')).toBe('/shelf');
+    expect(sanitizeCallbackUrl('https://evil.example/phish')).toBe('/collection');
+    expect(sanitizeCallbackUrl('//evil.example/phish')).toBe('/collection');
+    expect(sanitizeCallbackUrl('/\\evil.example')).toBe('/collection');
+    expect(sanitizeCallbackUrl('/login')).toBe('/collection');
+    expect(sanitizeCallbackUrl('/login?tab=register')).toBe('/collection');
+    expect(sanitizeCallbackUrl('/api/auth/sign-out')).toBe('/collection');
     expect(sanitizeCallbackUrl(undefined, '/@mikoscent')).toBe('/@mikoscent');
   });
 
-  it('routes non-/shelf post-auth targets through /shelf?next=... so un-onboarded Collectors hit /onboarding', () => {
-    expect(buildPostAuthRedirectTarget('/shelf')).toBe('/shelf');
-    expect(buildPostAuthRedirectTarget('/shelf?foo=1')).toBe('/shelf');
+  it('routes non-/collection post-auth targets through /collection?next=... so un-onboarded Collectors hit /onboarding', () => {
+    expect(buildPostAuthRedirectTarget('/collection')).toBe('/collection');
+    expect(buildPostAuthRedirectTarget('/collection?foo=1')).toBe('/collection');
+    expect(buildPostAuthRedirectTarget('/shelf')).toBe('/collection');
     expect(buildPostAuthRedirectTarget('/onboarding')).toBe('/onboarding');
     expect(buildPostAuthRedirectTarget('/fragrances/lattafa-khamrah')).toBe(
-      '/shelf?next=%2Ffragrances%2Flattafa-khamrah',
+      '/collection?next=%2Ffragrances%2Flattafa-khamrah',
     );
-    expect(buildPostAuthRedirectTarget('https://evil.example/phish')).toBe('/shelf');
+    expect(buildPostAuthRedirectTarget('https://evil.example/phish')).toBe('/collection');
   });
 
-  it('preserves safe next paths through /onboarding and falls back to /@handle for /shelf, /onboarding, or unsafe URLs', () => {
+  it('preserves safe next paths through /onboarding and falls back to /@handle for /collection, /shelf, /onboarding, or unsafe URLs', () => {
     expect(buildOnboardingRedirectHref('/fragrances/lattafa-khamrah')).toBe(
       '/onboarding?next=%2Ffragrances%2Flattafa-khamrah',
     );
     expect(buildOnboardingRedirectHref('/catalog?q=kamrah&dupe=is-dupe')).toBe(
       '/onboarding?next=%2Fcatalog%3Fq%3Dkamrah%26dupe%3Dis-dupe',
     );
+    expect(buildOnboardingRedirectHref('/collection')).toBe('/onboarding');
     expect(buildOnboardingRedirectHref('/shelf')).toBe('/onboarding');
     expect(buildOnboardingRedirectHref('/onboarding')).toBe('/onboarding');
     expect(buildOnboardingRedirectHref('https://evil.example/phish')).toBe('/onboarding');
@@ -208,6 +213,7 @@ describe('Callback URL sanitization, OAuth errors & auth guards', () => {
     expect(
       resolveOnboardingRedirectTarget('@MikoScent', '/catalog?q=kamrah'),
     ).toBe('/catalog?q=kamrah');
+    expect(resolveOnboardingRedirectTarget('mikoscent', '/collection')).toBe('/@mikoscent');
     expect(resolveOnboardingRedirectTarget('mikoscent', '/shelf')).toBe('/@mikoscent');
     expect(resolveOnboardingRedirectTarget('mikoscent', '/onboarding')).toBe('/@mikoscent');
     expect(

@@ -37,8 +37,8 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     });
     page.on('pageerror', (err) => pageErrors.push(String(err)));
 
-    await page.goto('/recs', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { name: 'Rec Requests', level: 1 })).toBeVisible();
+    await page.goto('/ask', { waitUntil: 'load' });
+    await expect(page.getByRole('heading', { name: 'Ask', level: 1 })).toBeVisible();
     await expect(page.locator('[data-human-only-notice="true"]')).toContainText(
       '100% Human Replies',
     );
@@ -67,11 +67,11 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     // Filter by Wear Context + positive matching Price Tier (₱₱)
     if (isMobile) {
       await page.locator('[data-rec-wear-select="true"]').click();
-      await page.getByRole('option', { name: 'Commute / Heat', exact: true }).click();
+      await page.getByRole('option', { name: 'Hot & Humid', exact: true }).click();
     } else {
-      await page.locator('[data-rec-wear-filter="Commute / Heat"]').click();
+      await page.locator('[data-rec-wear-filter="Hot & Humid"]').click();
     }
-    await expect(page).toHaveURL(/wearContext=Commute/);
+    await expect(page).toHaveURL(/wearContext=Hot/);
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(1);
     await expect(page.locator(`[data-rec-card-id="${SEEDED_REC_ID}"]`)).toBeVisible();
 
@@ -94,32 +94,32 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     }
     await expect(page.locator('[data-recs-empty="true"]')).toBeVisible();
     await page.getByRole('link', { name: 'Clear all filters' }).click();
-    await expect(page).toHaveURL(/\/recs$/);
+    await expect(page).toHaveURL(/\/ask$/);
     await expect(page.locator('[data-rec-card-id]')).toHaveCount(3);
 
-    // Signed-out click on Post Rec Request redirects to /login?next=/recs
+    // Signed-out click on Post Rec Request redirects to /login?next=/ask
     await page.locator('[data-post-rec-btn="true"]').click();
-    await expect(page).toHaveURL(/\/login\?next=%2Frecs/);
+    await expect(page).toHaveURL(/\/login\?next=%2Fask/);
 
-    // Public load of seeded /recs/[id]
-    await page.goto(`/recs/${SEEDED_REC_ID}`, { waitUntil: 'load' });
+    // Public load of seeded /ask/[id]
+    await page.goto(`/ask/${SEEDED_REC_ID}`, { waitUntil: 'load' });
     await expect(page.locator('[data-rec-detail-id]')).toBeVisible();
     await expect(page.locator('[data-shelf-snapshot="true"]')).toContainText(
-      'Public Owned Shelf Snapshot',
+      'Public Owned Collection Snapshot',
     );
     await expect(page.locator('[data-tagged-fragrance="scent-therapy-woody-sage"]')).toBeVisible();
 
     // Signed-out click on 1-click Add to Wishlist redirects cleanly with return path
     await page.locator('[data-wishlist-btn="scent-therapy-woody-sage"]').click();
     await expect(page).toHaveURL(
-      new RegExp(`/login\\?next=${encodeURIComponent(`/recs/${SEEDED_REC_ID}`)}`),
+      new RegExp(`/login\\?next=${encodeURIComponent(`/ask/${SEEDED_REC_ID}`)}`),
     );
 
     // Signed-out click on Helpful upvote redirects cleanly with return path
-    await page.goto(`/recs/${SEEDED_REC_ID}`, { waitUntil: 'load' });
+    await page.goto(`/ask/${SEEDED_REC_ID}`, { waitUntil: 'load' });
     await page.locator('[data-upvote-reply-id]').first().click();
     await expect(page).toHaveURL(
-      new RegExp(`/login\\?next=${encodeURIComponent(`/recs/${SEEDED_REC_ID}`)}`),
+      new RegExp(`/login\\?next=${encodeURIComponent(`/ask/${SEEDED_REC_ID}`)}`),
     );
 
     expect(consoleErrors).toEqual([]);
@@ -202,8 +202,8 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     });
     expect(saveWishRes.status()).toBe(201);
 
-    // 2. Open Post Rec Request ResponsiveSheet on /recs
-    await page.goto('/recs', { waitUntil: 'load' });
+    // 2. Open Post Rec Request ResponsiveSheet on /ask
+    await page.goto('/ask', { waitUntil: 'load' });
     await page.locator('[data-post-rec-btn="true"]').click();
 
     const expectedSheetKind = isMobile ? 'drawer' : 'dialog';
@@ -230,7 +230,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     // Fill Rec Request
     const promptText = `Need an evening gourmand or smoky scent for Manila date nights (${stamp}) that stays balanced.`;
     await sheetPopup.locator('textarea').fill(promptText);
-    await sheetPopup.getByRole('button', { name: 'Night Out / Date' }).click();
+    await sheetPopup.getByRole('button', { name: 'Date & Night' }).click();
     await sheetPopup
       .getByRole('group', { name: 'Price Tier budget' })
       .getByRole('button', { name: /₱₱\s*₱1,000/ })
@@ -245,7 +245,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     });
 
     await sheetPopup.getByRole('button', { name: 'Post Rec Request' }).click();
-    await expect(page).toHaveURL(/\/recs\/[0-9a-f-]{36}$/);
+    await expect(page).toHaveURL(/\/ask\/[0-9a-f-]{36}$/);
 
     const recUrl = new URL(page.url()).pathname;
     const recId = recUrl.split('/').pop()!;
@@ -262,7 +262,7 @@ test.describe('Human-Only Rec Requests (/recs, /recs/[id]) with Catalog-Linked R
     await expect(page.locator('main')).toContainText('Human Replies (0)');
 
     // Verify private note is strictly excluded from /recs and /recs/[id] HTML & RSC for anonymous visitors
-    for (const checkPath of ['/recs', recUrl]) {
+    for (const checkPath of ['/ask', recUrl]) {
       const anonHtml = await (await request.get(checkPath)).text();
       expect(anonHtml).not.toContain(secretNote);
 
