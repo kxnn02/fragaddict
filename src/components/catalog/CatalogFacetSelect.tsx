@@ -19,10 +19,10 @@ export const CATALOG_PRICE_OPTIONS = [
 ] as const;
 
 export const CATALOG_DUPE_OPTIONS = [
-  { value: 'All', label: 'All Dupe Status' },
-  { value: 'has-dupes', label: 'Has Dupes' },
-  { value: 'is-dupe', label: 'Is Dupe Of' },
-  { value: 'any', label: 'Has or Is Dupe' },
+  { value: 'All', label: 'All matches' },
+  { value: 'has-dupes', label: 'Has alternatives' },
+  { value: 'is-dupe', label: 'Inspired by another' },
+  { value: 'any', label: 'Any alternative link' },
 ] as const;
 
 export const CATALOG_CONCENTRATION_OPTIONS = [

@@ -127,8 +127,8 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
     );
     expect(overflow).toBe(false);
 
-    // Filter by Price Tier (₱₱) + Concentration (EDP) + House origin tier (Middle Eastern) + Is Dupe Of
-    await page.getByRole('combobox', { name: 'PHP Price Tier' }).click();
+    // Filter by Price Tier (₱₱) + Concentration (EDP) + House category (Middle Eastern) + Inspired by another
+    await page.getByRole('combobox', { name: 'Price tier' }).click();
     await page.getByRole('option', { name: '₱₱ (₱1k–₱3k)' }).click();
     await expect(page).toHaveURL(/price=%E2%82%B1%E2%82%B1/);
 
@@ -136,12 +136,12 @@ test.describe('Catalog Search & Filters (/catalog) + Discover Autocomplete', () 
     await page.getByRole('option', { name: 'EDP', exact: true }).click();
     await expect(page).toHaveURL(/concentration=EDP/);
 
-    await page.getByRole('combobox', { name: 'House origin tier' }).click();
+    await page.getByRole('combobox', { name: 'House category' }).click();
     await page.getByRole('option', { name: 'Middle Eastern', exact: true }).click();
     await expect(page).toHaveURL(/origin=Middle\+Eastern/);
 
-    await page.getByRole('combobox', { name: 'Inspired-By status' }).click();
-    await page.getByRole('option', { name: 'Is Dupe Of', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Inspired-by matches' }).click();
+    await page.getByRole('option', { name: 'Inspired by another', exact: true }).click();
     await expect(page).toHaveURL(/dupe=is-dupe/);
 
     await expect(page.locator('[data-specimen-slug="french-avenue-liquid-brun"]')).toBeVisible();

@@ -428,7 +428,7 @@ export function SubmitFragranceSheet({
       if (uploadSeq !== photoUploadSeqRef.current) return;
       setPhotoState({
         status: 'error',
-        message: 'Network error while uploading bottle photo. Please try again.',
+        message: 'Unable to upload bottle photo. Check your connection and try again.',
       });
     } finally {
       if (photoUploadAbortRef.current === controller) {
@@ -480,7 +480,7 @@ export function SubmitFragranceSheet({
     }
     if (inspiredQuery.trim().length > 0 && !selectedInspired) {
       setError(
-        'Select a published Fragrance from the Inspired-By list, or clear the field.',
+        'Select a fragrance from the Inspired-by list, or clear the field.',
       );
       return;
     }
@@ -528,7 +528,7 @@ export function SubmitFragranceSheet({
 
       if (!response.ok || !payload?.entry) {
         setError(
-          payload?.error ?? 'Unable to submit this Fragrance right now. Please try again.',
+          payload?.error ?? 'Unable to submit this fragrance right now. Try again in a moment.',
         );
         setSubmitting(false);
         return;
@@ -539,11 +539,11 @@ export function SubmitFragranceSheet({
       toastManager.add({
         id: `catalog-submission-${payload.fragrance.id}`,
         title: 'Submitted as Pending',
-        description: `${payload.house.name} ${payload.fragrance.name} added to your Shelf while awaiting moderation.`,
+        description: `${payload.house.name} ${payload.fragrance.name} added to your collection while awaiting review.`,
         timeout: 4200,
       });
     } catch {
-      setError('Network error while submitting. Please try again.');
+      setError('Unable to submit right now. Check your connection and try again.');
       setSubmitting(false);
     }
   }
@@ -568,7 +568,7 @@ export function SubmitFragranceSheet({
           ? 'Uploading photo…'
           : submitting
             ? 'Submitting…'
-            : 'Submit & Add to Shelf'}
+            : 'Submit & Add to Collection'}
       </button>
     </div>
   );
@@ -578,7 +578,7 @@ export function SubmitFragranceSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Submit Missing Fragrance"
-      description="Appears immediately on your own Shelf as Pending while staying hidden publicly until moderation."
+      description="Appears immediately in your collection as Pending while staying hidden publicly until reviewed."
       footer={footer}
       snapPoints={[0.78, 1]}
       defaultSnapPoint={1}
@@ -620,7 +620,7 @@ export function SubmitFragranceSheet({
               {housesLoadFailed ? (
                 <div className="rsheet-alert" role="alert">
                   <div className="rsheet-alert-row">
-                    <span>Could not load published Houses.</span>
+                    <span>Could not load houses.</span>
                     <button
                       type="button"
                       className="rsheet-retry-btn"
@@ -662,8 +662,8 @@ export function SubmitFragranceSheet({
                       aria-label="Search existing House"
                       placeholder={
                         loadingHouses
-                          ? 'Loading published Houses…'
-                          : 'Search published House (e.g., Wren Atelier, Lattafa)…'
+                          ? 'Loading houses…'
+                          : 'Search house (e.g., Wren Atelier, Lattafa)…'
                       }
                       disabled={submitting || loadingHouses}
                     />
@@ -688,7 +688,7 @@ export function SubmitFragranceSheet({
                     >
                       <Combobox.Popup className="rsheet-combobox-popup">
                         <Combobox.Empty className="rsheet-combobox-empty">
-                          No published House matches. Switch to “Propose New House” above.
+                          No house matches. Switch to “Propose New House” above.
                         </Combobox.Empty>
                         <Combobox.List className="rsheet-combobox-list">
                           {(house: PublishedHouseOption) => (
@@ -733,7 +733,7 @@ export function SubmitFragranceSheet({
                 disabled={submitting}
               />
 
-              <span className="rsheet-sublabel">Origin Classification</span>
+              <span className="rsheet-sublabel">Category</span>
               <div
                 className="rsheet-chip-grid"
                 role="group"
@@ -932,10 +932,10 @@ export function SubmitFragranceSheet({
                 <Combobox.Popup className="rsheet-combobox-popup">
                   <Combobox.Empty className="rsheet-combobox-empty">
                     {loadingInspired
-                      ? 'Searching published Fragrances…'
+                      ? 'Searching fragrances…'
                       : inspiredQuery.trim().length > 0
-                        ? `No published Fragrances matching “${inspiredQuery.trim()}”.`
-                        : 'Type to search published catalog Fragrances.'}
+                        ? `No fragrances matching “${inspiredQuery.trim()}”.`
+                        : 'Type to search catalog fragrances.'}
                   </Combobox.Empty>
                   <Combobox.List className="rsheet-combobox-list">
                     {(item: CatalogAutocompleteItem) => (

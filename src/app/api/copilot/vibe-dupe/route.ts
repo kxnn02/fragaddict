@@ -84,7 +84,7 @@ export async function POST(request: Request) {
         {
           kind: 'sparse' as const,
           summary:
-            'No strong matches found in the published catalog for this exact request. Rather than guessing uncataloged bottles, post a human Rec Request so FragCom PH collectors can weigh in.',
+            'No strong matches found in our catalog for this exact request. Post a question on Ask so Filipino collectors can weigh in.',
           recommendations: [],
           recRequestHref,
           quota: currentQuota,
@@ -164,7 +164,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[POST /api/copilot/vibe-dupe] Failed:', error);
     return NextResponse.json(
-      { error: 'Unable to run Copilot right now. Please try again.' },
+      { error: 'Unable to run Guide right now. Try again in a moment.' },
       { status: 500, headers: PRIVATE_SHELF_HEADERS },
     );
   }

@@ -254,7 +254,7 @@ export function mapAuthErrorMessage(rawError?: string | null): string | null {
     case 'state_mismatch':
     case 'invalid_state':
     case 'state_not_found':
-      return 'Your sign-in session expired. Please try signing in again.';
+      return 'Your sign-in session expired. Try signing in again.';
     case 'email_not_found':
     case 'no_email':
     case 'unable_to_get_user_info':
@@ -263,9 +263,9 @@ export function mapAuthErrorMessage(rawError?: string | null): string | null {
     case 'invalid_code':
     case 'oauth_code_missing':
     case 'please_restart_the_process':
-      return 'Sign-in could not be completed. Please start again or continue with email.';
+      return 'Sign-in could not be completed. Start again or continue with email.';
     default:
-      return 'Sign-in could not be completed. Please try again or continue with email.';
+      return 'Sign-in could not be completed. Try again or continue with email.';
   }
 }
 

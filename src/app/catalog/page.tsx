@@ -74,10 +74,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const rankOffset = (pagination.page - 1) * pagination.pageSize;
   const toolbarLabel =
     pagination.totalItems === 0
-      ? 'No matching Fragrances'
+      ? 'No matching fragrances'
       : pagination.totalPages > 1
         ? `Page ${pagination.page} of ${pagination.totalPages}`
-        : `${pagination.totalItems.toLocaleString('en-US')} ${pagination.totalItems === 1 ? 'Fragrance' : 'Fragrances'}`;
+        : `${pagination.totalItems.toLocaleString('en-US')} ${pagination.totalItems === 1 ? 'fragrance' : 'fragrances'}`;
 
   return (
     <>
@@ -88,7 +88,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         </Link>
         <nav className="detail-breadcrumb" aria-label="Breadcrumb">
           <span aria-current="page">
-            {totalPublished.toLocaleString('en-US')} published Fragrances
+            {totalPublished.toLocaleString('en-US')} fragrances
           </span>
         </nav>
       </div>
@@ -98,14 +98,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           <div>
             <h1 className="catalog-title">Catalog</h1>
             <p className="catalog-subtitle">
-              Typo-tolerant search across published Houses, Fragrances, and aliases.
+              Search local, Middle Eastern, and global fragrances by name, house, or nickname.
             </p>
           </div>
           <CatalogSubmitTrigger
             viewerAuth={viewerAuth}
             initialQuery={filters.q ?? ''}
             variant="secondary"
-            label="Submit missing Fragrance"
+            label="Submit missing fragrance"
           />
         </div>
       </header>
@@ -136,14 +136,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 <div className="catalog-empty beli-empty-recovery">
                   <h2 className="beli-empty-recovery-title">
                     {filters.q
-                      ? `No published matches for “${filters.q}”`
-                      : 'No published Fragrances match those filters'}
+                      ? `No matches for “${filters.q}”`
+                      : 'No fragrances match those filters'}
                   </h2>
                   <p className="beli-empty-recovery-copy">
                     {filters.q
-                      ? `No published Fragrances match “${filters.q}” with the selected filters.`
-                      : 'No published Fragrances match those filters yet.'}{' '}
-                    You can submit a missing Fragrance to add it immediately to your own Shelf as
+                      ? `No fragrances match “${filters.q}” with the selected filters.`
+                      : 'No fragrances match those filters yet.'}{' '}
+                    You can submit a missing fragrance to add it immediately to your collection as
                     Pending, or adjust your filters.
                   </p>
                   <div className="catalog-empty-actions">

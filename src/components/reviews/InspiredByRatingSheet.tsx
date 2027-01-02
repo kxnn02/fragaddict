@@ -107,7 +107,7 @@ export function InspiredByRatingSheet({
       } | null;
 
       if (!response.ok || !payload?.aggregate || !payload?.viewerRating) {
-        setError(payload?.error ?? 'Could not save your rating. Please try again.');
+        setError(payload?.error ?? 'Could not save your rating. Try again in a moment.');
         setSubmitting(false);
         return;
       }

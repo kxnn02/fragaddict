@@ -249,7 +249,7 @@ test.describe('Public Collector Shelf (/@[handle])', () => {
     await expect(spotlight.locator('.c-floating-plinth')).toBeVisible();
     await expect(spotlight.locator('[data-rail-entry]')).toHaveCount(6);
     await expect(spotlight.locator('.c-rail-num').first()).toHaveText('01.');
-    await expect(spotlight.getByRole('link', { name: 'Full Detail →' })).toBeVisible();
+    await expect(spotlight.getByRole('link', { name: 'View fragrance →' })).toBeVisible();
 
     // F17: Spotlight public catalog description renders in regular UI sans (no italic blockquote)
     await expect(spotlight.locator('blockquote')).toHaveCount(0);

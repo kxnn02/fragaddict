@@ -43,8 +43,8 @@ export default async function CollectionPage({ searchParams }: CollectionPagePro
       <section className="shelf-directory-hero">
         <h1 className="shelf-directory-title">Your Collection</h1>
         <p className="shelf-directory-body">
-          Sign in or claim your unique @handle to build a personal Collection across Wall, Tray, and
-          Spotlight modes. You can also explore public Collector Collections below without an account.
+          Sign in or claim your @handle to organize your fragrance collection across Wall, Tray, and
+          Spotlight views, or browse featured collections below.
         </p>
         <div className="shelf-directory-actions">
           <Link href="/login" className="btn-primary">
@@ -59,9 +59,9 @@ export default async function CollectionPage({ searchParams }: CollectionPagePro
         </div>
       </section>
 
-      <section className="shelf-directory-section" aria-label="Public Collector Collections">
+      <section className="shelf-directory-section" aria-label="Featured Collections">
         <div className="section-head">
-          <h2 className="section-title">Sample Public Collections</h2>
+          <h2 className="section-title">Featured Collections</h2>
           <span className="section-sub mono-num">{collectors.length} public profiles</span>
         </div>
 

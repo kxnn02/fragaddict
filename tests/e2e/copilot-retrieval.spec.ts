@@ -71,7 +71,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
 
     await page.goto('/guide', { waitUntil: 'load' });
     await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
-    await expect(page.locator('[data-copilot-quota="true"]')).toContainText('5 daily calls');
+    await expect(page.locator('[data-copilot-quota="true"]')).toContainText('5 free searches daily');
     await expect(page.locator('[data-copilot-submit="true"]')).toContainText(
       'Sign in to Find Matches',
     );
@@ -248,7 +248,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     // Navigate to /copilot and verify 5 / 5 daily calls remaining
     await page.goto('/guide', { waitUntil: 'load' });
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '5 / 5 daily calls remaining',
+      '5 searches left today',
     );
 
     // 3. Pending exclusion + Sparse match -> /recs bridge (0 calls consumed)
@@ -257,7 +257,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     await expect(page.locator('[data-copilot-sparse="true"]')).toBeVisible();
     await expect(page.locator('[data-copilot-results="true"]')).toHaveCount(0);
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '5 / 5 daily calls remaining',
+      '5 searches left today',
     );
 
     // Verify sparse CTA href bridges cleanly to /recs?compose=1&prompt=...
@@ -278,7 +278,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
       page.locator('[data-copilot-rec-slug="scent-therapy-woody-sage"]'),
     ).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '4 / 5 daily calls remaining',
+      '4 searches left today',
     );
 
     // 5. Call #2: Dupe Finder mode + clickable catalog cards + 2-tap Add to Shelf
@@ -289,7 +289,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     await page.locator('[data-copilot-submit="true"]').click();
     await expect(page.locator('[data-copilot-results="true"]')).toBeVisible();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '3 / 5 daily calls remaining',
+      '3 searches left today',
     );
 
     const firstRecCard = page.locator('[data-copilot-rec-slug]').first();
@@ -325,7 +325,7 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     );
     await expect(page.locator('[data-copilot-results="true"]')).toHaveCount(0);
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '2 / 5 daily calls remaining',
+      '2 searches left today',
     );
 
     // 7. Calls #4 and #5: Exhaust daily quota and verify call #6 is cleanly blocked (UI + API 429)
@@ -333,13 +333,13 @@ test.describe('AI Copilot Retrieval Foundation & Vibe / Dupe Finder (#26)', () =
     await page.locator('[data-copilot-prompt="true"]').fill('Warm vanilla praline date night');
     await page.locator('[data-copilot-submit="true"]').click();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '1 / 5 daily calls remaining',
+      '1 search left today',
     );
 
     await page.locator('[data-copilot-prompt="true"]').fill('Clean cedar grapefruit office scent');
     await page.locator('[data-copilot-submit="true"]').click();
     await expect(page.locator('[data-copilot-quota="true"]')).toContainText(
-      '0 / 5 daily calls remaining',
+      '0 searches left today',
     );
     await expect(page.locator('[data-copilot-quota-blocked="true"]')).toBeVisible();
     await expect(page.locator('[data-copilot-submit="true"]')).toBeDisabled();

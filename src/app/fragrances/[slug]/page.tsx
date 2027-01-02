@@ -129,10 +129,10 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
   const hasAlternatives = fragrance.inspiredByAlternatives.length > 0;
   const inspiredByHeading =
     hasOriginals && hasAlternatives
-      ? 'Inspired-By Links & Alternatives'
+      ? 'Inspired-by links & alternatives'
       : hasOriginals
-        ? 'Inspired-By Link'
-        : 'Dupes & Inspired-By Alternatives';
+        ? 'Inspired-by link'
+        : 'Inspired-by alternatives';
 
   const fragranceTarget = {
     id: fragrance.id,
@@ -241,13 +241,13 @@ export default async function FragranceDetailPage({ params }: FragrancePageProps
                   <FragranceDetailShelfButton />
                   <WriteReviewButton variant="secondary" />
                   <Link href={`/houses/${fragrance.house.slug}`} className="btn-secondary">
-                    View House Lineup
+                    More from {fragrance.house.name}
                   </Link>
                 </div>
 
                 {fragrance.needsSpotCheck && fragrance.spotCheckNote ? (
                   <div className="spotcheck-note">
-                    <strong>Primary-source spot check flagged:</strong> {fragrance.spotCheckNote}
+                    Note: Details for this fragrance are still being verified.
                   </div>
                 ) : null}
               </header>

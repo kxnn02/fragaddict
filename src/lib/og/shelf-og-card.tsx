@@ -535,7 +535,7 @@ export function renderShelfOgCard({
               letterSpacing: '0.06em',
             }}
           >
-            COLLECTOR SHELF
+            COLLECTION
           </div>
         </div>
       </div>
@@ -654,7 +654,7 @@ export function renderShelfOgCard({
                 color: BELI.ink2,
               }}
             >
-              {`Curating first Fragrances on ${BRAND.name}`}
+              {`Building a fragrance collection on ${BRAND.name}`}
             </span>
           </div>
         )}

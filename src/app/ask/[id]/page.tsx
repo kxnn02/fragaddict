@@ -146,28 +146,28 @@ export default async function AskDetailPage({ params }: AskDetailPageProps) {
 
         <section
           className="rec-snapshot-panel"
-          aria-label="Requester public Owned Collection snapshot"
+          aria-label="Requester collection snapshot"
           data-shelf-snapshot="true"
         >
           <div className="rec-snapshot-head">
             <div className="rec-snapshot-title-group">
               <Books size={15} weight="light" aria-hidden="true" />
               <span className="rec-spec-key">
-                Public Owned Collection Snapshot ({rec.shelfSnapshot.length})
+                Collection attached ({rec.shelfSnapshot.length})
               </span>
             </div>
             <Link
               href={`/@${rec.collector.handle}`}
               className="recs-clear-link"
             >
-              View @{rec.collector.handle}&apos;s full Collection →
+              View @{rec.collector.handle}&apos;s collection →
             </Link>
           </div>
 
           {rec.shelfSnapshot.length === 0 ? (
             <p className="rec-snapshot-empty">
-              No public Owned Fragrances were in @{rec.collector.handle}&apos;s Collection when
-              this request was posted.
+              No owned fragrances were in @{rec.collector.handle}&apos;s collection when
+              this question was posted.
             </p>
           ) : (
             <ul className="rec-snapshot-list">

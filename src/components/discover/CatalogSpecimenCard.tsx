@@ -60,14 +60,6 @@ export function CatalogSpecimenCard({
                 {item.concentration}
                 {item.priceTier ? ` · ${item.priceTier}` : ''}
               </span>
-              {item.needsSpotCheck ? (
-                <span
-                  className="frag-spot-note"
-                  title="Pending spot-check against official PH source"
-                >
-                  Spot-check
-                </span>
-              ) : null}
             </div>
           </div>
         </Link>
@@ -107,11 +99,6 @@ export function CatalogSpecimenCard({
               {item.concentration}
               {item.priceTier ? ` · ${item.priceTier}` : ''}
             </span>
-            {item.needsSpotCheck ? (
-              <span className="frag-spot-note" title="Pending spot-check against official PH source">
-                Spot-check
-              </span>
-            ) : null}
             <ScoreRing score={score5} scale="5" size="sm" />
           </div>
         </div>

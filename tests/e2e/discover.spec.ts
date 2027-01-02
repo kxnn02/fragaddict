@@ -136,7 +136,7 @@ test.describe('Discover (/)', () => {
     ]);
 
     await page.getByRole('combobox', { name: 'Inspired-By status' }).click();
-    await page.getByRole('option', { name: 'Has or Is Dupe', exact: true }).click();
+    await page.getByRole('option', { name: 'Any alternative link', exact: true }).click();
     await expect(page).toHaveURL(/dupe=any/);
     const filteredCount = await page.locator('[data-specimen-slug]').count();
     expect(filteredCount).toBeGreaterThan(0);

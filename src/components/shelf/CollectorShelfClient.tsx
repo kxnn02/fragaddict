@@ -601,9 +601,9 @@ export function CollectorShelfClient({
               className={`climate-dock-note tabular ${isSpotlightOn && matchCount === 0 ? 'is-gap' : ''}`.trim()}
             >
               {climateFilter === 'All'
-                ? 'Tap any artifact for Spotlight · select Night for backlit vitrine'
+                ? 'Tap any bottle to inspect · try Night lighting'
                 : matchCount === 0
-                  ? `0 of ${filteredEntries.length} fit ${climateFilter} — Shelf gap`
+                  ? `0 of ${filteredEntries.length} fit ${climateFilter} — Collection gap`
                   : `${matchCount} of ${filteredEntries.length} fit ${climateFilter}`}
             </span>
           </div>
@@ -780,7 +780,7 @@ export function CollectorShelfClient({
                 <span style={{ flex: Math.max(0.5, nightCount), backgroundColor: '#4B3D5C' }} />
               </div>
               <span className="balance-legend mono-num">
-                Owned PH balance · Heat {heatCount} · Office {officeCount} · Night {nightCount}
+                Climate mix · Heat {heatCount} · Office {officeCount} · Night {nightCount}
               </span>
             </div>
           </div>
@@ -867,7 +867,7 @@ export function CollectorShelfClient({
 
             {activeEntry.fragrance.catalogStatus === 'pending' ? (
               <div className="c-pending-notice" data-pending-notice="true">
-                Pending moderation — visible only on your Shelf until approved. Public catalog
+                Pending review — visible only in your collection until approved. Public catalog
                 search and other visitors cannot view this entry yet.
               </div>
             ) : null}
@@ -898,7 +898,7 @@ export function CollectorShelfClient({
 
             {pairedEntries.length > 0 ? (
               <div className="paired-strip">
-                <span>Dupe pair on this Shelf:</span>
+                <span>Alternative pair in this collection:</span>
                 {pairedEntries.map((paired) => (
                   <button
                     key={paired.id}
@@ -940,7 +940,7 @@ export function CollectorShelfClient({
                   onClick={() => openEditSheet(activeEntry)}
                 >
                   <PencilSimple size={14} weight="light" aria-hidden="true" />
-                  <span>Edit Entry</span>
+                  <span>Edit entry</span>
                 </button>
               ) : null}
               {activeEntry.fragrance.catalogStatus !== 'pending' ? (
@@ -949,7 +949,7 @@ export function CollectorShelfClient({
                   className="btn-primary"
                   prefetch={false}
                 >
-                  Full Detail →
+                  View fragrance →
                 </Link>
               ) : null}
             </div>
